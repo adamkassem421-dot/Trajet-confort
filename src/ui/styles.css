@@ -1,6 +1,7 @@
 @import '@fontsource/atkinson-hyperlegible-next/400.css';
 @import '@fontsource/atkinson-hyperlegible-next/600.css';
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
+@import '@fontsource/atkinson-hyperlegible-next/800.css';
 @import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
 
 :root {
@@ -15,10 +16,12 @@
   --ocre-tint: #fbf0df;
   --ok: #23703f;
   --ok-tint: #e3f1e7;
-  --line: #ccd6d9;
+  --line: #d3dcdf;
+  --rhone-deep: #0a5662;
   --focus: #0b4f9c;
-  --radius: 10px;
-  --radius-s: 6px;
+  /* shapes: soft but not bubbly; bigger things get rounder corners */
+  --radius: 14px;
+  --radius-s: 10px;
   --col: 27rem;
   --step--1: 0.8rem;
   --step-0: 1rem;
@@ -253,11 +256,19 @@ textarea {
   font: inherit;
   color: inherit;
   width: 100%;
-  min-height: 44px;
-  padding: 0.5rem 0.65rem;
+  min-height: 48px;
+  padding: 0.55rem 0.8rem;
   border: 1.5px solid var(--stone);
   border-radius: var(--radius-s);
   background: var(--white);
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--ink);
+}
+input::placeholder {
+  color: #6b7a81;
 }
 textarea {
   min-height: 6rem;
@@ -289,25 +300,31 @@ input[aria-invalid='true'] {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
+  min-height: 48px;
+  padding: 0.55rem 1.15rem;
   border-radius: var(--radius-s);
   border: 1.5px solid var(--rhone);
   background: var(--rhone);
   color: var(--white);
   cursor: pointer;
   text-decoration: none;
+  line-height: 1.2;
+  text-align: center;
 }
 .btn:hover {
-  background: #0a5662;
+  background: var(--rhone-deep);
+  border-color: var(--rhone-deep);
   color: var(--white);
+}
+.btn:active:not([disabled]) {
+  transform: translateY(1px);
 }
 .btn[disabled] {
   opacity: 0.55;
   cursor: not-allowed;
 }
 .btn--quiet {
-  background: transparent;
+  background: var(--white);
   color: var(--rhone);
 }
 .btn--quiet:hover {
@@ -478,9 +495,19 @@ input[aria-invalid='true'] {
   position: relative;
   background: var(--white);
   border: 1px solid var(--line);
-  border-left: 6px solid var(--route-colour, var(--rhone));
   border-radius: var(--radius);
-  padding: 0.85rem 0.9rem 0.9rem;
+  padding: 1rem 1rem 1rem 1.25rem;
+}
+/* the route's colour on the map, as a bar along the card */
+.route::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 1rem;
+  bottom: 1rem;
+  width: 5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--route-colour, var(--rhone));
 }
 .route[data-selected='true'] {
   border-color: var(--route-colour);
@@ -505,8 +532,10 @@ input[aria-invalid='true'] {
   outline-offset: 2px;
 }
 .route__duration {
-  font-size: var(--step-2);
-  font-weight: 700;
+  font-size: var(--step-3);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .route__times {
@@ -544,6 +573,7 @@ input[aria-invalid='true'] {
 }
 .score strong {
   font-size: var(--step-2);
+  font-weight: 800;
 }
 .criteria {
   list-style: none;
@@ -949,7 +979,7 @@ html,
 @media (max-height: 30rem) {
   .submit-bar {
     position: static;
-    box-shadow: none;
+    border-top: 0;
   }
 }
 .submit-bar {
@@ -957,9 +987,13 @@ html,
   bottom: 0;
   z-index: 5;
   background: var(--paper);
-  padding: 0.6rem 0 0.75rem;
-  margin: 0 0 0.5rem;
-  box-shadow: 0 -10px 12px -8px rgba(23, 36, 44, 0.18);
+  padding: 0.75rem 1rem 0.9rem;
+  margin: 0 -1rem 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.submit-bar .btn {
+  min-height: 52px;
+  font-size: var(--step-1);
 }
 .submit-bar .error {
   margin: 0 0 0.6rem;
@@ -1042,4 +1076,238 @@ html,
     transform: translateX(-50%);
     box-shadow: 0 2px 8px rgba(23, 36, 44, 0.35);
   }
+}
+
+/* ---------- visual pass ---------- */
+
+.intro {
+  border-left: 0;
+  padding: 0.25rem 0 0;
+  margin: 0 0 1.25rem;
+}
+.intro h2 {
+  font-size: var(--step-2);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  margin-bottom: 0.5rem;
+}
+
+/* the trip: from A to B, joined like a route */
+.trip-card {
+  display: grid;
+  grid-template-columns: 1.1rem minmax(0, 1fr) 44px;
+  column-gap: 0.7rem;
+  row-gap: 0.35rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 0.8rem 0.2rem 0.75rem;
+  margin: 0 0 1.4rem;
+}
+.trip-card > .field {
+  grid-column: 2;
+  position: relative;
+  margin: 0;
+}
+.trip-card > .field:first-child {
+  grid-row: 1;
+}
+.trip-card > .field:last-child {
+  grid-row: 2;
+}
+.trip-card > .field::before {
+  content: '';
+  position: absolute;
+  left: calc(-0.7rem - 1.1rem + 0.15rem);
+  top: calc(1.5rem + 0.25rem + 24px - 7px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 4.5px var(--ink);
+}
+.trip-card > .field:last-child::before {
+  background: var(--rhone);
+  box-shadow: 0 0 0 3px var(--white), 0 0 0 4.5px var(--rhone);
+}
+.trip-card > .field:first-child::after {
+  content: '';
+  position: absolute;
+  left: calc(-0.7rem - 1.1rem + 0.15rem + 6px);
+  top: calc(1.5rem + 0.25rem + 24px + 12px);
+  height: calc(100% + 0.35rem - 24px);
+  border-left: 2px dashed #8fa3a9;
+}
+.trip-card .swap-btn {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0.6rem 0 0;
+  border-color: var(--line);
+}
+.field-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  min-height: 1.75rem;
+}
+.field-foot .hint {
+  margin: 0.2rem 0;
+}
+.link-btn {
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.15rem;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--rhone);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.link-btn:hover {
+  color: var(--ink);
+}
+
+/* profiles as tiles: a picture first, then the words */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr));
+  gap: 0.5rem;
+}
+.tile {
+  position: relative;
+  display: flex;
+  margin: 0;
+  font-weight: 600;
+}
+.tile input {
+  position: absolute;
+  z-index: 1;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.tile span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-height: 5rem;
+  padding: 0.65rem 0.75rem 0.6rem;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  line-height: 1.2;
+}
+.tile .profile-icon {
+  color: var(--stone);
+}
+.tile input:hover + span {
+  border-color: var(--stone);
+}
+.tile input:checked + span {
+  border-color: var(--rhone);
+  background: var(--rhone-tint);
+  box-shadow: inset 0 0 0 1.5px var(--rhone);
+}
+.tile input:checked + span .profile-icon {
+  color: var(--rhone);
+}
+/* chosen = a tick too, not only a colour */
+.tile input:checked + span::after {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--rhone) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+.tile input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.profile-desc {
+  margin-top: 0.5rem;
+}
+
+.choice span {
+  padding: 0.35rem 0.95rem;
+}
+fieldset {
+  margin-bottom: 1.4rem;
+}
+legend {
+  font-size: var(--step-0);
+  margin-bottom: 0.55rem;
+}
+
+.route[data-selected='true'] {
+  box-shadow: 0 0 0 1.5px var(--route-colour);
+}
+.route__head {
+  align-items: center;
+}
+.route__times {
+  margin: 0.35rem 0 0.6rem;
+}
+.reasons {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.1rem;
+}
+.reasons li {
+  padding: 0.05rem 0;
+}
+.facts {
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  background: var(--paper);
+  border-radius: var(--radius-s);
+  padding: 0.65rem 0.75rem;
+  margin: 0.6rem 0;
+}
+.route__actions .btn {
+  flex: 1 1 auto;
+}
+.route__actions .btn:first-child {
+  flex-basis: 100%;
+}
+.warnings li,
+.status {
+  border-radius: var(--radius-s);
+}
+.panel {
+  border-radius: var(--radius);
+  padding: 1.1rem 1.15rem;
+}
+.nav a {
+  border-radius: var(--radius-s);
+}
+.map-legend {
+  border-radius: var(--radius-s);
+  max-width: 14rem;
+  padding: 0.45rem 0.65rem;
+  line-height: 1.45;
+  box-shadow: 0 1px 2px rgba(23, 36, 44, 0.12);
+}
+.btn.map-close {
+  border-radius: 999px;
+  padding-inline: 1.4rem;
+}
+.toast {
+  border-radius: var(--radius-s);
 }
