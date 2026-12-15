@@ -2,10 +2,55 @@
  * Downloads every WFS source for one area into data-raw/<area>/<source>.geojson.
  * Usage: npm run data:fetch -- [areaId] [sourceId...]
  */
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FeatureCollection } from 'geojson';
-import { AREAS, SOURCES, type Area, type WfsSource } from './sources.ts';
+import { AREAS, OVERPASS_ENDPOINT, OVERPASS_SOURCES, SOURCES, type Area, type OverpassSource, type WfsSource } from './sources.ts';
+
+/** One download attempt, kept so the build can tell "checked, unchanged" from "failed". */
+export interface Attempt {
+  attemptedAt: string;
+  ok: boolean;
+  count?: number;
+  /** hash of the downloaded content, to detect real changes */
+  hash?: string;
+  error?: string;
+}
+
+export function contentHash(fc: FeatureCollection): string {
+  return createHash('sha256').update(JSON.stringify(fc.features)).digest('hex').slice(0, 16);
+}
+
+/** OpenStreetMap ways through Overpass, turned into GeoJSON lines with their tags. */
+export async function fetchOverpass(area: Area, src: OverpassSource): Promise<FeatureCollection> {
+  const [minLon, minLat, maxLon, maxLat] = area.bbox;
+  const query = src.query.replace('{{bbox}}', `${minLat},${minLon},${maxLat},${maxLon}`);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(OVERPASS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'User-Agent': 'ton-trajet-confort-pipeline', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ data: query }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} (Overpass)`);
+      const json = (await res.json()) as { elements: { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] }[] };
+      const features = json.elements
+        .filter((el) => el.type === 'way' && el.geometry && el.geometry.length > 1)
+        .map((el) => ({
+          type: 'Feature' as const,
+          id: el.id,
+          properties: { highway: el.tags?.highway ?? '', lit: el.tags?.lit ?? '' },
+          geometry: { type: 'LineString' as const, coordinates: el.geometry!.map((g) => [g.lon, g.lat]) },
+        }));
+      process.stdout.write(`  ${src.id}: ${features.length} voies\n`);
+      return { type: 'FeatureCollection', features };
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      await new Promise((r) => setTimeout(r, 10_000 * attempt));
+    }
+  }
+}
 
 const PAGE = 5000;
 
@@ -57,12 +102,31 @@ async function main() {
   const dir = join('data-raw', area.id);
   await mkdir(dir, { recursive: true });
   const meta: Record<string, { fetchedAt: string; count: number }> = {};
-  for (const src of SOURCES.filter((s) => only.length === 0 || only.includes(s.id))) {
-    const fc = await fetchSource(area, src);
-    await writeFile(join(dir, `${src.id}.geojson`), JSON.stringify(fc));
-    meta[src.id] = { fetchedAt: new Date().toISOString(), count: fc.features.length };
+  const attempts: Record<string, Attempt> = {};
+  const wanted = (id: string) => only.length === 0 || only.includes(id);
+  const jobs: { id: string; run: () => Promise<FeatureCollection> }[] = [
+    ...SOURCES.filter((s) => wanted(s.id)).map((src) => ({ id: src.id, run: () => fetchSource(area, src) })),
+    ...OVERPASS_SOURCES.filter((s) => wanted(s.id)).map((src) => ({ id: src.id, run: () => fetchOverpass(area, src) })),
+  ];
+  let failures = 0;
+  for (const job of jobs) {
+    const attemptedAt = new Date().toISOString();
+    try {
+      const fc = await job.run();
+      await writeFile(join(dir, `${job.id}.geojson`), JSON.stringify(fc));
+      meta[job.id] = { fetchedAt: attemptedAt, count: fc.features.length };
+      attempts[job.id] = { attemptedAt, ok: true, count: fc.features.length, hash: contentHash(fc) };
+    } catch (err) {
+      // keep the last good file: the build goes on with it and the status says how old it is
+      failures++;
+      attempts[job.id] = { attemptedAt, ok: false, error: (err as Error).message.slice(0, 200) };
+      console.error(`  ${job.id} : échec (${(err as Error).message}) — les dernières données valides sont conservées`);
+    }
   }
-  await writeFile(join(dir, `_fetch-${Date.now()}.json`), JSON.stringify(meta, null, 2));
+  const stamp = Date.now();
+  await writeFile(join(dir, `_fetch-${stamp}.json`), JSON.stringify(meta, null, 2));
+  await writeFile(join(dir, `_attempts-${stamp}.json`), JSON.stringify(attempts, null, 2));
+  if (failures === jobs.length && jobs.length > 0) throw new Error('Aucune source n’a pu être téléchargée.');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, useStore } from './store';
 import { Planner } from './pages/Planner';
-import { ProfilePage } from './pages/ProfilePage';
+import { resolvedTheme } from './theme';
+import { Logo } from './components/Logo';
+import { avatarColour } from './avatars';
 
 // pages away from the planner are downloaded when first opened (and kept by the offline cache)
 const WhyPage = lazy(() => import('./pages/WhyPage').then((m) => ({ default: m.WhyPage })));
@@ -9,15 +11,20 @@ const GuidancePage = lazy(() => import('./pages/GuidancePage').then((m) => ({ de
 const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
 const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
-const MethodPage = lazy(() => import('./pages/MethodPage').then((m) => ({ default: m.MethodPage })));
+const SpacePage = lazy(() => import('./pages/SpacePage').then((m) => ({ default: m.SpacePage })));
+const ModePage = lazy(() => import('./pages/ModePage').then((m) => ({ default: m.ModePage })));
+const WelcomePage = lazy(() => import('./pages/WelcomePage').then((m) => ({ default: m.WelcomePage })));
+const SourcesPage = lazy(() => import('./pages/SourcesPage').then((m) => ({ default: m.SourcesPage })));
 
 const NAV = [
   { path: '', label: 'Itinéraire' },
-  { path: 'profil', label: 'Mon profil' },
+  { path: 'espace', label: 'Mon espace' },
   { path: 'signaler', label: 'Signaler' },
-  { path: 'compte', label: 'Compte' },
-  { path: 'methode', label: 'Méthode et sources' },
+  { path: 'sources', label: 'Sources' },
 ];
+
+/** Older addresses keep working. */
+const ALIASES: Record<string, string> = { profil: 'espace', methode: 'sources' };
 
 const TITLES: Record<string, string> = {
   '': 'Itinéraire',
@@ -25,19 +32,33 @@ const TITLES: Record<string, string> = {
   guidage: 'Guidage',
   avis: 'Avis sur le trajet',
   signaler: 'Signaler un problème',
-  profil: 'Mon profil',
+  espace: 'Mon espace',
+  modes: 'Régler un mode',
+  bienvenue: 'Bienvenue',
   compte: 'Compte',
-  methode: 'Méthode et sources',
+  sources: 'Sources et données',
 };
+
+/** The launch screen in index.html leaves once the app is drawn: it never waits longer than the real loading. */
+function hideLaunch() {
+  const el = document.getElementById('launch');
+  if (!el) return;
+  el.dataset.state = 'done';
+  window.setTimeout(() => el.remove(), 260);
+}
 
 export function App() {
   const route = useRoute();
-  const page = route[0] ?? '';
-  const index = Number(route[1] ?? 0) || 0;
-  const { toast } = useStore();
+  const raw = route[0] ?? '';
+  const page = ALIASES[raw] ?? raw;
+  const param = route[1] ?? '';
+  const index = Number(param) || 0;
+  const { toast, theme, setTheme, identity } = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(hideLaunch, []);
 
   // Each view gets its own document title; focus moves to the main region on navigation.
   useEffect(() => {
@@ -48,7 +69,7 @@ export function App() {
       return;
     }
     main.current?.focus();
-  }, [page, index]);
+  }, [page, param]);
 
   let view;
   switch (page) {
@@ -67,14 +88,20 @@ export function App() {
     case 'signaler':
       view = <ReportPage />;
       break;
-    case 'profil':
-      view = <ProfilePage />;
+    case 'espace':
+      view = <SpacePage />;
+      break;
+    case 'modes':
+      view = <ModePage id={param} />;
+      break;
+    case 'bienvenue':
+      view = <WelcomePage />;
       break;
     case 'compte':
       view = <AccountPage />;
       break;
-    case 'methode':
-      view = <MethodPage />;
+    case 'sources':
+      view = <SourcesPage />;
       break;
     default:
       view = (
@@ -87,6 +114,10 @@ export function App() {
       );
   }
 
+  const shown = resolvedTheme(theme);
+  const initial = identity.name.trim().charAt(0).toUpperCase();
+  const current = (path: string) => page === path || (path === 'espace' && (page === 'modes' || page === 'compte' || page === 'bienvenue'));
+
   return (
     <>
       <a className="skip-link" href="#contenu" onClick={(e) => (e.preventDefault(), main.current?.focus())}>
@@ -95,13 +126,27 @@ export function App() {
       <header className="site-header">
         <div className="site-header__inner">
           <a className="wordmark" href="#/">
-            <svg className="wordmark__mark" width="38" height="26" viewBox="0 0 38 26" aria-hidden="true">
-              <path d="M3.5 2h24.2c.8 0 1.5.4 2 1l5.6 8.2c.7 1 .7 2.4 0 3.5L29.7 23c-.5.6-1.2 1-2 1H3.5A2.5 2.5 0 0 1 1 21.5v-17A2.5 2.5 0 0 1 3.5 2z" fill="#f2c230" />
-              <path d="M7 17.5c4.2 0 5-9 10-9s5.2 5.5 10 5.5" fill="none" stroke="#13201c" strokeWidth="2.6" strokeLinecap="round" />
-              <circle cx="7" cy="17.5" r="2.3" fill="#13201c" />
-            </svg>
-            <span>Ton Trajet Confort</span>
+            <Logo size={34} />
+            <span className="wordmark__name">Ton Trajet Confort</span>
           </a>
+          <button
+            type="button"
+            className="theme-btn"
+            onClick={() => setTheme(shown === 'dark' ? 'light' : 'dark')}
+            aria-label={shown === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
+            title={shown === 'dark' ? 'Thème clair' : 'Thème sombre'}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              {shown === 'dark' ? (
+                <>
+                  <circle cx="12" cy="12" r="4.2" />
+                  <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+                </>
+              ) : (
+                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+              )}
+            </svg>
+          </button>
           <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen((o) => !o)}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -112,7 +157,12 @@ export function App() {
             <ul className="nav">
               {NAV.map((n) => (
                 <li key={n.path}>
-                  <a href={`#/${n.path}`} onClick={() => setMenuOpen(false)} aria-current={page === n.path ? 'page' : undefined}>
+                  <a href={`#/${n.path}`} onClick={() => setMenuOpen(false)} aria-current={current(n.path) ? 'page' : undefined}>
+                    {n.path === 'espace' && initial && (
+                      <span className="avatar-dot" aria-hidden="true" style={{ background: avatarColour(identity.avatar) }}>
+                        {initial}
+                      </span>
+                    )}
                     {n.label}
                   </a>
                 </li>

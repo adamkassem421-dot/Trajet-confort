@@ -46,7 +46,10 @@ export interface Review {
   length: number;
   duration: number;
   rating: number; // 1-5
-  comfort: 'facile' | 'correct' | 'difficile';
+  /** optional since Sprint 4: only the rating is required */
+  comfort?: 'facile' | 'correct' | 'difficile';
+  /** how the trip ended: arrival detected, ended by hand, or abandoned */
+  end?: 'arrived' | 'ended' | 'abandoned';
   criteria: Record<string, number>; // 1-5 per criterion
   comment: string;
   ruleset: string;
@@ -112,7 +115,7 @@ export async function pushProfiles(profiles: Profile[]) {
 
 /* ---------- reviews ---------- */
 
-export async function submitReview(review: Omit<Review, 'id' | 'createdAt' | 'ruleset'>): Promise<{ ok: boolean; synced: boolean }> {
+export async function submitReview(review: Omit<Review, 'id' | 'createdAt' | 'ruleset'>): Promise<{ ok: boolean; synced: boolean; failed?: boolean }> {
   const supabase = await client();
   const full: Review = { ...review, id: crypto.randomUUID(), createdAt: new Date().toISOString(), ruleset: RULESET_VERSION };
   const list = load<Review[]>('reviews', []);
@@ -123,7 +126,7 @@ export async function submitReview(review: Omit<Review, 'id' | 'createdAt' | 'ru
     // addresses stay on the device: they can reveal where someone lives
     const { from: _from, to: _to, ...shared } = full;
     const { error } = await supabase.from('reviews').insert({ id: full.id, user_id: user.id, data: shared });
-    return { ok: true, synced: !error };
+    return { ok, synced: !error, failed: !!error };
   }
   return { ok, synced: false };
 }

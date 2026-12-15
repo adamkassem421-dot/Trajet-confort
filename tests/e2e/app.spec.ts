@@ -32,12 +32,31 @@ async function pick(page: Page, label: string, text: string) {
   await page.keyboard.press('Enter');
 }
 
-async function plan(page: Page, from: string, to: string, profile: string) {
+/** Opens the form again once results are shown (the search folds into a one-line summary). */
+async function editTrip(page: Page) {
+  const edit = page.getByRole('button', { name: 'Modifier le trajet' });
+  if (await edit.isVisible()) await edit.click();
+}
+
+async function chooseMode(page: Page, label: string) {
+  await page.locator('[aria-controls="mode-box"]').click();
+  await page.getByRole('radio', { name: label, exact: true }).click();
+  await expect(page.locator('#mode-value')).toContainText(label);
+}
+
+/** Accessibility modes are hidden by default: show them all for the tests that need one. */
+async function allModes(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem('ttc:shownModes', JSON.stringify(['quotidien', 'presse', 'prendre-air', 'decouverte', 'effort-limite', 'poussette', 'fauteuil', 'mobilite-reduite', 'personnalise'])),
+  );
+}
+
+async function plan(page: Page, from: string, to: string, mode = 'Mon quotidien') {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
   await pick(page, 'Départ', from);
   await pick(page, 'Arrivée', to);
-  await page.getByRole('radio', { name: profile, exact: true }).check();
+  if (mode !== 'Mon quotidien') await chooseMode(page, mode);
   await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
   await expect(page.locator('#results-title')).toBeVisible({ timeout: 30_000 });
 }
@@ -49,26 +68,67 @@ async function axe(page: Page) {
   expect(res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
 
-test.beforeEach(async ({ page }) => offline(page));
+test.beforeEach(async ({ page }) => {
+  await offline(page);
+  // vibrations were removed (Sprint 4): any call fails the test
+  await page.addInitScript(() => {
+    (window as unknown as { __vibrations: number }).__vibrations = 0;
+    Object.defineProperty(navigator, 'vibrate', { value: () => ((window as unknown as { __vibrations: number }).__vibrations++, true), configurable: true });
+  });
+});
 
-test('an everyday walk gives explained routes', async ({ page }) => {
-  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+/* ---------- planning and results ---------- */
+
+test('an everyday walk gives compact, explained routes', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
   await expect(page.getByRole('button', { name: 'Le plus adapté à vous' })).toBeVisible();
+  const card = page.locator('.route').first();
+  await expect(card.getByRole('link', { name: 'Démarrer' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Voir les détails' })).toBeVisible();
   await axe(page);
+  await card.getByRole('button', { name: 'Voir les détails' }).click();
+  await expect(page.locator('#details-title')).toBeFocused();
   await page.getByRole('link', { name: 'Pourquoi ce trajet ?' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pourquoi');
   await axe(page);
 });
 
+test('alternatives are named by what they do better, the same on cards and map legend', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  const titles = await page.locator('.route__select').allInnerTexts();
+  expect(titles.join(' ')).not.toContain('Autre possibilité');
+  const legend = await page.locator('.map-legend__route').allInnerTexts();
+  if (legend.length) expect(legend.map((t) => t.trim())).toEqual(titles.map((t) => t.trim()));
+});
+
+test('routes can be compared in figures', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  test.skip((await page.locator('.route').count()) < 2, 'only one route proposed');
+  await page.getByRole('button', { name: 'Comparer les trajets' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.locator('.compare__sentences li').first()).toContainText(/minute|pente|marches|grands axes|montée|pas de différence/);
+  await axe(page);
+});
+
 test('a wheelchair trip up the Croix-Rousse falls back to accessible transport', async ({ page }) => {
-  await plan(page, 'Bellecour', 'Croix-Rousse', 'Fauteuil roulant');
+  await allModes(page);
+  await plan(page, 'Bellecour', 'Croix-Rousse', 'En fauteuil roulant');
   await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté');
   await expect(page.getByRole('heading', { name: 'En transports en commun accessibles' })).toBeVisible();
   await axe(page);
 });
 
-for (const path of ['profil', 'signaler', 'compte', 'methode']) {
+test('changing mode updates the routes without searching again', async ({ page }) => {
+  await allModes(page);
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
+  await editTrip(page);
+  await chooseMode(page, 'En fauteuil roulant');
+  await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté', { timeout: 30_000 });
+});
+
+for (const path of ['espace', 'signaler', 'compte', 'sources', 'bienvenue', 'modes/quotidien']) {
   test(`page ${path} passes the automatic accessibility checks`, async ({ page }) => {
     await page.goto(`/#/${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -76,10 +136,19 @@ for (const path of ['profil', 'signaler', 'compte', 'methode']) {
   });
 }
 
+test('the dark theme passes the automatic accessibility checks too', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await axe(page);
+  await plan(page, 'Bellecour', 'Terreaux');
+  await axe(page);
+});
+
 test('text at 200 % keeps every page usable without horizontal scrolling', async ({ page }) => {
-  await page.goto('/#/profil');
+  await page.goto('/#/espace');
   await page.getByRole('radio', { name: 'Double' }).check();
-  for (const path of ['', 'profil', 'methode']) {
+  for (const path of ['', 'espace', 'sources', 'bienvenue']) {
     await page.goto(`/#/${path}`);
     await page.waitForTimeout(300);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -87,17 +156,14 @@ test('text at 200 % keeps every page usable without horizontal scrolling', async
   }
 });
 
-test('profile settings are saved on the device', async ({ page }) => {
-  await page.goto('/#/profil');
-  await page.getByRole('radio', { name: 'Personnalisé' }).check();
+test('mode settings are saved on the device', async ({ page }) => {
+  await page.goto('/#/modes/personnalise');
   await page.getByRole('group', { name: 'Les escaliers et les marches' }).getByRole('radio', { name: 'Impossible pour moi' }).check();
-  await page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+  await page.getByRole('button', { name: 'Enregistrer le mode' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'enregistré' }).first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole('group', { name: 'Les escaliers et les marches' }).getByRole('radio', { name: 'Impossible pour moi' })).toBeChecked();
 });
-
-/* ---------- v1.1 ---------- */
 
 test('an empty search moves focus to the field to fill and links the error', async ({ page }) => {
   await page.goto('/');
@@ -106,7 +172,7 @@ test('an empty search moves focus to the field to fill and links the error', asy
   const from = page.getByRole('combobox', { name: 'Départ' });
   await expect(from).toBeFocused();
   await expect(from).toHaveAttribute('aria-invalid', 'true');
-  await expect(from).toHaveAccessibleDescription(/Choisissez un point de départ/);
+  await expect(from).toHaveAccessibleDescription(/Indiquez un point de départ/);
 });
 
 test('typed addresses are used even when no suggestion was picked', async ({ page }) => {
@@ -116,21 +182,19 @@ test('typed addresses are used even when no suggestion was picked', async ({ pag
   await page.getByRole('combobox', { name: 'Arrivée' }).fill('Terreaux');
   await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
-  await expect(page.getByRole('combobox', { name: 'Départ' })).toHaveValue('Place Bellecour');
+  await expect(page.locator('.trip-summary')).toContainText('Place Bellecour');
 });
 
-test('changing profile updates the routes without searching again', async ({ page }) => {
-  await plan(page, 'Bellecour', 'Croix-Rousse', 'Quotidien');
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
-  await page.getByRole('radio', { name: 'Fauteuil roulant', exact: true }).check();
-  await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté', { timeout: 30_000 });
-});
-
-test('a reload shows the same trip again', async ({ page }) => {
-  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+test('a reload shows the same trip again, and the form keeps what was typed', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
   await page.reload();
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await editTrip(page);
   await expect(page.getByRole('combobox', { name: 'Arrivée' })).toHaveValue('Place des Terreaux');
+  await page.goto('/#/sources');
+  await page.goto('/#/');
+  await editTrip(page);
+  await expect(page.getByRole('combobox', { name: 'Départ' })).toHaveValue('Place Bellecour');
 });
 
 test('a time already past is refused with a way to leave now', async ({ page }) => {
@@ -138,6 +202,7 @@ test('a time already past is refused with a way to leave now', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
   await pick(page, 'Départ', 'Bellecour');
   await pick(page, 'Arrivée', 'Terreaux');
+  await page.locator('[aria-controls="when-box"]').click();
   await page.getByRole('radio', { name: 'Partir à' }).check();
   const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   await page.getByLabel('Date').fill(yesterday);
@@ -158,7 +223,7 @@ test('address search falls back to streets and stops when the service is unreach
 
 test('on a phone the map opens full screen and closes back to the list', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone layout only');
-  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+  await plan(page, 'Bellecour', 'Terreaux');
   const open = page.getByRole('button', { name: 'Voir les trajets sur la carte' });
   await open.click();
   const back = page.getByRole('button', { name: 'Revenir à la liste' });
@@ -171,12 +236,12 @@ test('on a phone the map opens full screen and closes back to the list', async (
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement?.closest('#map-pane') || document.activeElement === document.body)).toBe(true);
   }
-  // the sheet switches routes and opens more detail from the keyboard
+  // Démarrer is reachable without unfolding the sheet
+  await expect(page.locator('.map-sheet').getByRole('link', { name: 'Démarrer' })).toBeVisible();
   const more = page.getByRole('button', { name: 'Plus de détails' });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.click();
   await expect(page.getByRole('button', { name: 'Moins de détails' })).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#map-sheet-more').getByRole('link', { name: 'Démarrer le guidage' })).toBeVisible();
   await axe(page);
   await back.click();
   await expect(open).toBeFocused();
@@ -184,25 +249,27 @@ test('on a phone the map opens full screen and closes back to the list', async (
 
 test('on a phone the transit-only map still has its legend', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone layout only');
-  await plan(page, 'Bellecour', 'Croix-Rousse', 'Fauteuil roulant');
+  await allModes(page);
+  await plan(page, 'Bellecour', 'Croix-Rousse', 'En fauteuil roulant');
   await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté');
   await page.getByRole('button', { name: 'Voir les trajets sur la carte' }).click();
   await expect(page.locator('#map-pane .map-legend')).toContainText('Marche vers et depuis l’arrêt');
 });
 
-test('the first visit offers a real example trip', async ({ page }) => {
+test('the home screen greets the person and offers a real example trip', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Votre ville, à votre rythme.' })).toBeVisible();
-  const example = page.getByRole('button', { name: /Essayer un exemple/ });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Où allons-nous aujourd’hui ?');
+  const example = page.getByRole('button', { name: /De Bellecour à la Croix-Rousse/ });
   await expect(example).toBeEnabled({ timeout: 30_000 });
+  await axe(page);
   await example.click();
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
-  await expect(page.getByRole('combobox', { name: 'Départ' })).toHaveValue('Place Bellecour');
-  await expect(page.getByRole('combobox', { name: 'Arrivée' })).toHaveValue('Place de la Croix-Rousse');
+  await expect(page.locator('.trip-summary')).toContainText('Place de la Croix-Rousse');
 });
 
 test('the relief of the chosen route can be explored with the keyboard', async ({ page }) => {
-  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+  await plan(page, 'Bellecour', 'Terreaux');
+  await page.getByRole('button', { name: 'Voir les détails' }).first().click();
   const probe = page.getByRole('slider', { name: /Explorer le relief/ });
   await probe.focus();
   await page.keyboard.press('End');
@@ -211,18 +278,165 @@ test('the relief of the chosen route can be explored with the keyboard', async (
   await axe(page);
 });
 
-test('the comfort score says what it rests on', async ({ page }) => {
-  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+test('the comfort mark says what it rests on', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
   const first = page.locator('.route').first();
-  await expect(first.locator('.comfort .visually-hidden')).toHaveText(/(Confort \d+ sur 100, calculé sur \d+ %|Pas de note de confort)/);
+  await expect(first.locator('.mark').first()).toHaveText(/(\d+\/100 confort, calculé sur \d+ %|Non noté : \d+ %)/);
 });
 
 test('on a phone the menu is one button', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone layout only');
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Mon espace' })).toBeHidden();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('link', { name: 'Mon profil' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('profil');
-  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeHidden();
+  await page.getByRole('link', { name: 'Mon espace' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mon espace');
+  await expect(page.getByRole('link', { name: 'Mon espace' })).toBeHidden();
+});
+
+/* ---------- Sprint 4: personal space, welcome, guidance, review, sources ---------- */
+
+test('a first name greets the person and never changes the routes', async ({ page }) => {
+  await page.goto('/#/espace');
+  await page.getByLabel('Prénom ou pseudo').fill('Camille');
+  await page.getByRole('button', { name: 'Enregistrer mon identité' }).click();
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour Camille, où allons-nous aujourd’hui ?');
+});
+
+test('the theme can be switched from the header', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Passer au thème sombre' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('the welcome steps can be skipped, and strict needs apply only after the summary', async ({ page }) => {
+  await page.goto('/#/bienvenue');
+  await page.getByRole('button', { name: 'Passer cette question' }).click();
+  await page.getByRole('button', { name: 'Passer cette question' }).click();
+  await page.getByRole('button', { name: 'Passer cette question' }).click();
+  await page.getByRole('radio', { name: 'Impossible pour moi' }).check();
+  await page.goto('/#/');
+  // left before the summary: nothing applied
+  await expect(page.getByText('Toujours appliqué')).toHaveCount(0);
+  await page.goto('/#/bienvenue');
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Suivant' }).click();
+  await page.getByRole('radio', { name: 'Impossible pour moi' }).check();
+  await page.getByRole('button', { name: 'Voir le résumé' }).click();
+  await expect(page.locator('.summary-list')).toContainText('sans escaliers');
+  await page.getByRole('button', { name: 'Valider' }).click();
+  await expect(page.getByText(/Toujours appliqué : sans escaliers/)).toBeVisible();
+});
+
+test('the base map can be changed without losing the routes', async ({ page }, info) => {
+  await plan(page, 'Bellecour', 'Terreaux');
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Voir les trajets sur la carte' }).click();
+  await page.getByRole('button', { name: /^Fond :/ }).first().click();
+  await page.getByRole('radio', { name: 'Vue aérienne' }).check();
+  await expect(page.getByRole('button', { name: 'Fond : Vue aérienne' }).first()).toBeVisible();
+  await expect(page.locator('.route')).not.toHaveCount(0);
+});
+
+async function startGuidance(page: Page, at: { latitude: number; longitude: number }) {
+  await page.context().grantPermissions(['geolocation']);
+  await page.context().setGeolocation({ ...at, accuracy: 10 });
+  await plan(page, 'Bellecour', 'Terreaux');
+  await page.locator('.route').first().getByRole('link', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
+}
+
+test('guidance near the start runs, and ending it takes two actions without counting the walk', async ({ page }) => {
+  await startGuidance(page, { latitude: 45.7578, longitude: 4.832 });
+  await expect(page.locator('.instruction')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Terminer le trajet' }).click();
+  await page.getByRole('button', { name: 'Oui, terminer' }).click();
+  await expect(page.getByRole('heading', { name: 'Trajet arrêté' })).toBeVisible();
+  await expect(page.getByText('n’entre pas dans le calcul de votre rythme')).toBeVisible();
+  await expect(page.getByText('Vous voilà à destination')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __vibrations: number }).__vibrations)).toBe(0);
+  await axe(page);
+});
+
+test('guidance far from the start asks what to do first', async ({ page }) => {
+  await startGuidance(page, { latitude: 45.771, longitude: 4.86 });
+  await expect(page.getByRole('heading', { name: 'Vous êtes loin du départ' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Recalculer depuis ma position' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Suivre les étapes sans GPS' })).toBeVisible();
+  await page.getByRole('button', { name: 'Suivre les étapes sans GPS' }).click();
+  await expect(page.getByText(/Étape 1 sur/)).toBeVisible();
+  await axe(page);
+});
+
+test('guidance outside the covered area offers the steps only', async ({ page }) => {
+  await startGuidance(page, { latitude: 48.85, longitude: 2.35 });
+  await expect(page.getByRole('heading', { name: 'Vous êtes hors de la zone couverte' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /Utiliser ma position/ })).toHaveCount(0);
+});
+
+test('a trip planned for later asks before guiding', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await pick(page, 'Départ', 'Bellecour');
+  await pick(page, 'Arrivée', 'Terreaux');
+  await page.locator('[aria-controls="when-box"]').click();
+  await page.getByRole('radio', { name: 'Partir à' }).check();
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  await page.getByLabel('Date').fill(tomorrow);
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await page.locator('.route').first().getByRole('link', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
+  await expect(page.getByRole('heading', { name: 'Ce trajet est prévu plus tard' })).toBeVisible();
+  for (const name of ['Partir maintenant', 'Conserver le trajet prévu']) await expect(page.getByRole('button', { name })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Modifier l’heure' })).toBeVisible();
+});
+
+test('a review needs only the stars and says where it is kept', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
+  await page.goto('/#/avis/0');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Avis sur le trajet');
+  await page.getByRole('button', { name: 'Enregistrer mon avis' }).click();
+  await expect(page.getByRole('alert')).toContainText('étoiles');
+  await page.locator('label.star').nth(3).click();
+  await page.getByRole('button', { name: 'Enregistrer mon avis' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'sur cet appareil' }).first()).toBeVisible();
+});
+
+test('the sources page states when each source was checked', async ({ page }) => {
+  await page.goto('/#/sources');
+  await expect(page.locator('.source').first()).toBeVisible();
+  await expect(page.locator('.source__status').first()).toContainText(/Vérifiée|Pas encore vérifiée|échec/);
+  await expect(page.getByText('Méthode de calcul détaillée')).toBeVisible();
+});
+
+test('arrow keys move through the modes without closing the list', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('[aria-controls="mode-box"]').click();
+  const first = page.locator('#mode-box input[type="radio"]').first();
+  await first.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#mode-box')).toBeVisible();
+});
+
+test('the wheelchair need fills in the matching limits and never allows steps', async ({ page }) => {
+  await page.goto('/#/espace');
+  await page.getByRole('checkbox', { name: 'Je me déplace en fauteuil roulant' }).check();
+  await expect(page.getByRole('radio', { name: 'Impossible pour moi' }).first()).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Pas de problème' }).first()).toBeDisabled();
+  await expect(page.getByLabel('Pente maximale en %')).toHaveValue('5');
+  await page.getByRole('button', { name: 'Enregistrer mes besoins' }).click();
+  await page.goto('/#/');
+  await expect(page.getByText(/Toujours appliqué : en fauteuil roulant, sans escaliers/)).toBeVisible();
+});
+
+test('leaving a running guidance asks first', async ({ page }) => {
+  await startGuidance(page, { latitude: 45.7578, longitude: 4.832 });
+  await expect(page.locator('.instruction')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('link', { name: 'Revenir aux trajets' }).click();
+  await expect(page.getByRole('link', { name: 'Oui, arrêter le guidage et revenir aux trajets' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuer le guidage' }).click();
+  await expect(page.locator('.instruction')).toBeVisible();
 });

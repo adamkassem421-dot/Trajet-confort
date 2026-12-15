@@ -12,9 +12,9 @@ import type { ActiveReport, ActiveWork, CostInputs } from './cost';
 import type { LonLat } from './geo';
 import type { Graph } from './graph';
 import type { WorksFile } from './network';
-import type { Profile, TripContext, WeatherAtTime } from './profiles';
+import type { LightPhase, Profile, TripContext, WeatherAtTime } from './profiles';
 import { findRoutes } from './router';
-import { compareRoutes, explainDifference, summarize, type RouteSummary } from './summary';
+import { compareRoutes, explainDifference, nameAlternatives, summarize, type RouteSummary } from './summary';
 import { parisParts, schedule, type TimeMode } from './time';
 import { findTransit, type TransitOption } from './transit';
 
@@ -23,7 +23,19 @@ export type WeatherResult = { ok: true; weather: WeatherAtTime } | { ok: false; 
 /** Where the planner gets the conditions at a given time. */
 export interface Conditions {
   weatherAt(when: Date): Promise<WeatherResult>;
-  isNight(when: Date): boolean;
+  /** natural light at that time: day, twilight (sunset to civil dusk, civil dawn to sunrise) or night */
+  light(when: Date): LightPhase;
+}
+
+const DARKNESS: Record<LightPhase, number> = { day: 0, twilight: 1, night: 2 };
+const darkest = (a: LightPhase, b: LightPhase): LightPhase => (DARKNESS[a] >= DARKNESS[b] ? a : b);
+
+/** Natural light at the start and at the end of the walk, and the one the routes were planned for. */
+export interface LightInfo {
+  start: LightPhase;
+  end: LightPhase;
+  /** the darker of the two: a walk that ends after dark is planned for the dark */
+  planned: LightPhase;
 }
 
 export interface TripRequest {
@@ -54,7 +66,9 @@ export interface TripAnswer {
   transitReason: 'no-walk' | 'faster' | null;
   /** ISO instant the walk starts */
   start: string;
+  /** true when the routes were planned for night-time conditions */
   night: boolean;
+  light: LightInfo;
   weather: WeatherResult;
 }
 
@@ -85,15 +99,16 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
 
   const instant = new Date(req.instant);
   // leaving at a time: plan for that time. Arriving by a time: plan once with a guess, then
-  // again from the real start if that changes day/night.
+  // again from the real start. Then check the light at the end of the walk: a walk that
+  // ends after sunset or after dusk is planned for the darker of the two.
   let start = req.mode === 'depart' ? instant : new Date(instant.getTime() - 30 * 60_000);
   let weather = await conditions.weatherAt(start);
-  let night = conditions.isNight(start);
+  let light: LightPhase = conditions.light(start);
 
   const inputsAt = (when: Date): CostInputs => ({
     profile: req.profile,
     context: req.context,
-    conditions: { when, night, weather: weather.ok ? weather.weather : null },
+    conditions: { when, night: light === 'night', light, weather: weather.ok ? weather.weather : null },
     works: activeWorks(net.works, when),
     reports,
   });
@@ -101,21 +116,35 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   let inputs = inputsAt(start);
   let found = findRoutes(graph, { from: req.from, to: req.to }, inputs);
   if (found.ok && req.mode === 'arrive') {
-    // plan again at the real start: night, weather and the works day may all differ from the guess
+    // plan again at the real start: light, weather and the works day may all differ from the guess
     start = schedule('arrive', instant, found.routes[0]!.time).departure;
-    night = conditions.isNight(start);
+    light = conditions.light(start);
     weather = await conditions.weatherAt(start);
     inputs = inputsAt(start);
     found = findRoutes(graph, { from: req.from, to: req.to }, inputs);
     if (found.ok) start = schedule('arrive', instant, found.routes[0]!.time).departure;
   }
+  const startLight = conditions.light(start);
+  let endLight = startLight;
+  if (found.ok) {
+    endLight = conditions.light(new Date(start.getTime() + found.routes[0]!.time * 1000));
+    const planned = darkest(startLight, endLight);
+    if (planned !== light) {
+      light = planned;
+      inputs = inputsAt(start);
+      found = findRoutes(graph, { from: req.from, to: req.to }, inputs);
+      if (found.ok) endLight = conditions.light(new Date(start.getTime() + found.routes[0]!.time * 1000));
+    }
+  }
+  const lightInfo: LightInfo = { start: startLight, end: endLight, planned: light };
+  const night = light === 'night';
 
   if (!found.ok) {
     const transit = found.reason === 'no-route' ? transitView(graph, req, inputs) : null;
-    return { walk: { ok: false, reason: found.reason, message: found.message }, transit, transitReason: transit ? 'no-walk' : null, start: start.toISOString(), night, weather };
+    return { walk: { ok: false, reason: found.reason, message: found.message }, transit, transitReason: transit ? 'no-walk' : null, start: start.toISOString(), night, light: lightInfo, weather };
   }
 
-  const routes = compareRoutes(found.routes.map((r, i) => summarize(graph, r, inputs, i)));
+  const routes = compareRoutes(nameAlternatives(found.routes.map((r, i) => summarize(graph, r, inputs, i)), light !== 'day'));
   const best = routes[0]!;
   const fastest = routes.find((r) => r.role === 'fastest');
   const reasons = routes.map((r) => (r === best ? (fastest ? explainDifference(best, fastest) : []) : explainDifference(r, best)));
@@ -132,6 +161,7 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
     transitReason: transit ? 'faster' : null,
     start: start.toISOString(),
     night,
+    light: lightInfo,
     weather,
   };
 }

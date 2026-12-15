@@ -3,7 +3,7 @@
  * their data coverage, a global score only when the data supports it, warnings,
  * step-by-step directions and the comparison that explains the recommendation.
  */
-import { CostModel, Flag, type CostInputs } from './cost';
+import { CostModel, Flag, litClass, litDocumented, type CostInputs } from './cost';
 import { edgeId, type Graph } from './graph';
 import { haversine, LocalProjection, turnAngle, type LonLat } from './geo';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
@@ -25,7 +25,7 @@ export interface CriterionScore {
 }
 
 export interface Warning {
-  kind: 'stairs' | 'slope' | 'width' | 'works' | 'report' | 'surface' | 'night' | 'detour';
+  kind: 'stairs' | 'slope' | 'width' | 'works' | 'report' | 'surface' | 'night' | 'detour' | 'park';
   text: string;
   /** where on the route, as a point to show on the map */
   at?: LonLat;
@@ -63,7 +63,13 @@ export interface RouteSummary {
   shadePercent: number;
   busyRoadLength: number;
   unlitLength: number;
+  /** street lighting along the route, in metres: documented (OpenStreetMap), estimated from the street type, unknown */
+  lighting: { documentedLit: number; documentedUnlit: number; estimatedLit: number; estimatedUnlit: number; unknown: number };
   benches: number;
+  /** metres inside public parks and gardens */
+  parkLength: number;
+  /** heritage places within 40 m of the route, in walking order */
+  heritage: { name: string; at: LonLat }[];
   criteria: CriterionScore[];
   globalScore: number | null;
   globalCoverage: number;
@@ -90,8 +96,44 @@ export interface ReliefPoint {
 const ROLE_TITLES: Record<RouteRole, string> = {
   best: 'Le plus adapté à vous',
   fastest: 'Le plus rapide',
+  // replaced by what the route really does better (see nameAlternatives); never shown as is
   alternative: 'Autre possibilité',
 };
+
+/**
+ * What an alternative must do better than every other proposed route to earn a name.
+ * Checked in this order; the first one that holds names the route. No advantage: the route is dropped.
+ */
+export const ALTERNATIVE_RULES: { title: string; holds: (r: RouteSummary, others: RouteSummary[], dark: boolean) => boolean }[] = [
+  { title: 'Moins de marches', holds: (r, o) => o.every((x) => x.stairsVerified + x.stairsSuspected > r.stairsVerified + r.stairsSuspected) },
+  { title: 'Le moins pentu', holds: (r, o) => o.every((x) => (x.steepestUp?.grade ?? 0) - (r.steepestUp?.grade ?? 0) >= 2) },
+  { title: 'Le moins exigeant', holds: (r, o) => o.every((x) => x.effort > 0 && r.effort <= x.effort * 0.9) },
+  { title: 'Moins de montée', holds: (r, o) => o.every((x) => x.climb - r.climb >= 10) },
+  { title: 'Plus végétalisé', holds: (r, o, dark) => !dark && o.every((x) => r.parkLength - x.parkLength >= 150) },
+  { title: 'Plus ombragé', holds: (r, o, dark) => !dark && o.every((x) => r.shadePercent - x.shadePercent >= 10) },
+  { title: 'Plus de patrimoine', holds: (r, o) => o.every((x) => r.heritage.length - x.heritage.length >= 2) },
+  { title: 'Moins de grands axes', holds: (r, o) => o.every((x) => x.busyRoadLength - r.busyRoadLength >= 150) },
+  { title: 'Moins de travaux', holds: (r, o) => o.every((x) => x.works.length > r.works.length) },
+  { title: 'Plus de bancs', holds: (r, o) => o.every((x) => r.benches - x.benches >= 3) },
+];
+
+/**
+ * Gives each alternative a name that its figures justify, and drops an alternative that does
+ * nothing notably better than the other proposals.
+ */
+export function nameAlternatives(routes: RouteSummary[], dark: boolean): RouteSummary[] {
+  const out: RouteSummary[] = [];
+  for (const r of routes) {
+    if (r.role !== 'alternative') {
+      out.push(r);
+      continue;
+    }
+    const others = routes.filter((x) => x !== r);
+    const rule = ALTERNATIVE_RULES.find((k) => k.holds(r, others, dark) && !out.some((x) => x.title === k.title));
+    if (rule) out.push({ ...r, title: rule.title });
+  }
+  return out;
+}
 
 const W = [0, 1, 2, 4];
 
@@ -113,6 +155,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let busy = 0;
   let unlit = 0;
   let benches = 0;
+  let parkLength = 0;
+  let parkAtNight = 0;
   let steepestUp: RouteSummary['steepestUp'] = null;
   let steepestDown: RouteSummary['steepestDown'] = null;
   // coverage accumulators (metres with documented data)
@@ -121,6 +165,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let widthKnown = 0;
   let trafficKnown = 0;
   let litKnown = 0;
+  const lighting = { documentedLit: 0, documentedUnlit: 0, estimatedLit: 0, estimatedUnlit: 0, unknown: 0 };
   /** the steepest estimated piece left out of the headline figure as too short to be reliable */
   let shortSteep: { grade: number; length: number; at: LonLat } | null = null;
   let openSpaceUnknown = 0; // park paths and squares: no sidewalk to measure
@@ -183,9 +228,18 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     if (traffic >= 0) trafficKnown += len;
     if (traffic >= 2) busy += len;
     const lit = E.lit[e]!;
-    if (lit !== 0) litKnown += len;
-    if (lit === 2) unlit += len;
+    const cls = litClass(lit);
+    const documented = litDocumented(lit);
+    // documented lighting counts fully, an estimate from the street type for half
+    if (cls !== 'unknown') litKnown += documented ? len : len * 0.5;
+    if (cls === 'unlit') unlit += len;
+    if (cls === 'unknown') lighting.unknown += len;
+    else if (documented) lighting[cls === 'lit' ? 'documentedLit' : 'documentedUnlit'] += len;
+    else lighting[cls === 'lit' ? 'estimatedLit' : 'estimatedUnlit'] += len;
     benches += E.benches[e]!;
+    const parkShare = (E.park?.[e] ?? 0) / 100;
+    parkLength += parkShare * len;
+    if (ev.flags & Flag.ParkAtNight) parkAtNight += len;
 
     const ok =
       !(ev.flags & (Flag.StairsToVerify | Flag.SlopeToVerify | Flag.WidthToVerify | Flag.SurfaceToVerify)) &&
@@ -229,7 +283,11 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     warnings.push({ kind: 'width', text: `Largeur de trottoir non documentée sur ${fmtDist(widthUnknownLen)}` });
   if (profile.constraints.minSidewalk !== null && openSpaceUnknown > 30)
     warnings.push({ kind: 'width', text: `${fmtDist(openSpaceUnknown)} d’allées ou de chemins sans largeur connue (souvent larges, parfois en gravier)` });
-  if (conditions.night && unlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(unlit)} probablement peu éclairés (estimation)` });
+  const dark = conditions.night || conditions.light === 'twilight';
+  if (parkAtNight > 20) warnings.push({ kind: 'park', text: `${fmtDist(parkAtNight)} dans un parc ou un jardin : vérifiez qu’il est encore ouvert à cette heure` });
+  const heritage = heritageAlong(g, coords);
+  if (dark && lighting.documentedUnlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(lighting.documentedUnlit)} sans éclairage public selon OpenStreetMap` });
+  if (dark && lighting.estimatedUnlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(lighting.estimatedUnlit)} probablement peu éclairés (estimation d’après le type de voie)` });
   if (raw.overDetourLimit)
     warnings.push({ kind: 'detour', text: 'Vos contraintes obligatoires imposent un détour plus long que votre limite habituelle.' });
 
@@ -258,19 +316,20 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
         ? 'Aucune marche connue sur le trajet'
         : `${plural(stairsVerified, 'escalier connu', 'escaliers connus')}, ${plural(stairsSuspected, 'passage', 'passages')} avec marches possibles`,
   });
-  if (conditions.night) {
+  if (dark) {
+    const documentedPct = Math.round((100 * (lighting.documentedLit + lighting.documentedUnlit)) / L);
     criteria.push({
       key: 'safety',
-      label: CRITERIA_LABELS.safety,
+      label: 'Éclairage',
       score: litKnown > 0 ? clamp(Math.round(100 * (1 - unlit / L))) : null,
-      coverage: (litKnown / L) * 0.5, // lighting is only estimated: counts for half
+      coverage: litKnown / L, // an estimate from the street type counts for half
       weight: crit.safety,
-      note: 'De nuit : éclairage estimé d’après le type de voie (pas de donnée officielle)',
+      note: `${conditions.night ? 'De nuit' : 'Au crépuscule'} : éclairage documenté sur ${documentedPct} % du trajet (OpenStreetMap), estimé ailleurs. Un passage éclairé n’est pas une garantie de sécurité.`,
     });
   } else {
     criteria.push({
       key: 'safety',
-      label: CRITERIA_LABELS.safety,
+      label: 'Rues calmes',
       score: clamp(Math.round(100 * (1 - busy / L))),
       coverage: trafficKnown / L,
       weight: crit.safety,
@@ -281,11 +340,42 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   criteria.push({
     key: 'environment',
     label: CRITERIA_LABELS.environment,
-    score: conditions.night ? null : clamp(Math.round(40 + 0.6 * shadePct)),
-    coverage: conditions.night ? 0 : conditions.weather ? 1 : 0.8,
-    weight: conditions.night ? 0 : crit.environment,
-    note: conditions.night ? 'Non pris en compte la nuit' : `${shadePct} % à l’ombre des arbres`,
+    score: dark ? null : clamp(Math.round(40 + 0.6 * shadePct)),
+    coverage: dark ? 0 : conditions.weather ? 1 : 0.8,
+    weight: dark ? 0 : crit.environment,
+    note: dark ? 'L’ombre ne compte pas après le coucher du soleil' : `${shadePct} % à l’ombre des arbres`,
   });
+  if (crit.green > 0) {
+    const greenPct = Math.round((100 * (parkLength + 0.5 * shadeWeighted)) / L);
+    criteria.push({
+      key: 'green',
+      label: CRITERIA_LABELS.green,
+      score: dark ? null : clamp(Math.round(30 + 1.2 * greenPct)),
+      coverage: dark ? 0 : 1,
+      weight: dark ? 0 : crit.green,
+      note: dark ? 'Les parcs ne comptent pas après la tombée de la nuit' : `${fmtDist(parkLength)} dans des parcs ou jardins, ${Math.round((100 * shadeWeighted) / L)} % sous des arbres`,
+    });
+  }
+  if (crit.discovery > 0) {
+    criteria.push({
+      key: 'discovery',
+      label: CRITERIA_LABELS.discovery,
+      score: clamp(Math.round(35 + 15 * heritage.length)),
+      coverage: 1,
+      weight: crit.discovery,
+      note: heritage.length ? `${plural(heritage.length, 'lieu du patrimoine', 'lieux du patrimoine')} à moins de 40 m du trajet` : 'Aucun lieu du patrimoine répertorié près du trajet',
+    });
+  }
+  if (crit.calm > 0) {
+    criteria.push({
+      key: 'calm',
+      label: CRITERIA_LABELS.calm,
+      score: clamp(Math.round(100 * (1 - busy / L))),
+      coverage: trafficKnown / L,
+      weight: crit.calm,
+      note: `${fmtDist(busy)} le long de voies passantes (hiérarchie des voies, pas une mesure du bruit)`,
+    });
+  }
   criteria.push({
     key: 'time',
     label: CRITERIA_LABELS.time,
@@ -317,6 +407,9 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     shadePercent: shadePct,
     busyRoadLength: busy,
     unlitLength: unlit,
+    lighting,
+    parkLength,
+    heritage,
     benches,
     criteria,
     globalScore: null,
@@ -369,10 +462,37 @@ export function explainDifference(r: RouteSummary, ref: RouteSummary): string[] 
   const stairsDiff = ref.stairsVerified + ref.stairsSuspected - (r.stairsVerified + r.stairsSuspected);
   if (stairsDiff > 0) out.push(`évite ${plural(stairsDiff, 'passage')} avec marches`);
   if (r.shadePercent - ref.shadePercent >= 10) out.push(`${r.shadePercent} % à l’ombre au lieu de ${ref.shadePercent} %`);
+  if (r.parkLength - ref.parkLength >= 150) out.push(`${fmtDist(r.parkLength - ref.parkLength)} de plus dans des parcs ou jardins`);
+  if (r.heritage.length - ref.heritage.length >= 2) out.push(`${plural(r.heritage.length - ref.heritage.length, 'lieu du patrimoine', 'lieux du patrimoine')} de plus sur le chemin`);
   if (ref.busyRoadLength - r.busyRoadLength >= 100) out.push(`${fmtDist(ref.busyRoadLength - r.busyRoadLength)} de moins le long de grands axes`);
   if (ref.unlitLength - r.unlitLength >= 50) out.push(`${fmtDist(ref.unlitLength - r.unlitLength)} de moins sur des passages probablement peu éclairés`);
   if (ref.roughLength - r.roughLength >= 50) out.push(`${fmtDist(ref.roughLength - r.roughLength)} de pavés ou sols irréguliers en moins`);
   return out;
+}
+
+/** Heritage places within 40 m of the route, in the order they are passed. */
+export function heritageAlong(g: Graph, coords: LonLat[]): { name: string; at: LonLat }[] {
+  const list = g.net.pois.heritage ?? [];
+  if (list.length === 0 || coords.length === 0) return [];
+  const out: { name: string; at: LonLat; i: number }[] = [];
+  const lons = coords.map((c) => c[0]);
+  const lats = coords.map((c) => c[1]);
+  const pad = 0.0006;
+  const box = [Math.min(...lons) - pad, Math.min(...lats) - pad, Math.max(...lons) + pad, Math.max(...lats) + pad];
+  for (const h of list) {
+    if (h.lon < box[0]! || h.lon > box[2]! || h.lat < box[1]! || h.lat > box[3]!) continue;
+    let best = Infinity;
+    let at = 0;
+    for (let i = 0; i < coords.length; i++) {
+      const d = haversine(coords[i]!, [h.lon, h.lat]);
+      if (d < best) {
+        best = d;
+        at = i;
+      }
+    }
+    if (best <= 40 && !out.some((o) => o.name === h.name)) out.push({ name: h.name, at: [h.lon, h.lat], i: at });
+  }
+  return out.sort((a, b) => a.i - b.i).map(({ name, at }) => ({ name, at }));
 }
 
 /* ---------- directions ---------- */

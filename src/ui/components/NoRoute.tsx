@@ -3,19 +3,34 @@ import { useStore, type Outcome } from '../store';
 
 /** No compatible walking route: say why, then offer accessible public transport or a looser setting. */
 export function NoRoute({ outcome }: { outcome: Outcome }) {
-  const { profiles, saveProfile, activeProfile, notify } = useStore();
+  const { profiles, saveProfile, activeProfile, personal, setPersonal, notify } = useStore();
   const answer = outcome.answer;
   if (answer.ok) return null;
   const t = outcome.transit;
   const c = outcome.profile.constraints;
 
+  // the stricter of the mode and the person's permanent needs applies, so both are loosened to the
+  // proposed value: pressing the button is the person's consent for this one setting
   function relax(kind: 'slope' | 'width' | 'stairs') {
     const p = structuredClone(profiles.find((x) => x.id === activeProfile.id) ?? activeProfile);
-    if (kind === 'slope') p.constraints.maxSlope = Math.min(12, (p.constraints.maxSlope ?? 5) + 3);
-    if (kind === 'width') p.constraints.minSidewalk = Math.max(0.9, (p.constraints.minSidewalk ?? 1.4) - 0.4);
-    if (kind === 'stairs') p.constraints.stairs = 'avoid';
+    const need = structuredClone(personal);
+    if (kind === 'slope') {
+      const v = Math.min(12, (c.maxSlope ?? 5) + 3);
+      if (p.constraints.maxSlope !== null) p.constraints.maxSlope = Math.max(p.constraints.maxSlope, v);
+      if (need.constraints.maxSlope !== null || need.rolling) need.constraints.maxSlope = v;
+    }
+    if (kind === 'width') {
+      const v = Math.max(0.9, (c.minSidewalk ?? 1.4) - 0.4);
+      if (p.constraints.minSidewalk !== null) p.constraints.minSidewalk = Math.min(p.constraints.minSidewalk, v);
+      if (need.constraints.minSidewalk !== null || need.rolling) need.constraints.minSidewalk = v;
+    }
+    if (kind === 'stairs') {
+      if (p.constraints.stairs === 'forbid') p.constraints.stairs = 'avoid';
+      if (need.constraints.stairs === 'forbid') need.constraints.stairs = 'avoid';
+    }
     saveProfile(p);
-    notify('Réglage assoupli dans votre profil. Nouveau calcul en cours.');
+    if (JSON.stringify(need) !== JSON.stringify(personal)) setPersonal(need);
+    notify('Réglage assoupli. Il reste modifiable dans Mon espace. Nouveau calcul en cours.');
   }
 
   return (
@@ -42,7 +57,7 @@ export function NoRoute({ outcome }: { outcome: Outcome }) {
                   Accepter des trottoirs de {Math.max(0.9, c.minSidewalk - 0.4).toLocaleString('fr-FR')} m
                 </button>
               )}
-              {c.stairs === 'forbid' && (
+              {c.stairs === 'forbid' && !personal.rolling && (
                 <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('stairs')}>
                   Accepter quelques marches si inévitables
                 </button>

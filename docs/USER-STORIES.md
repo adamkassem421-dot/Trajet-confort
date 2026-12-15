@@ -22,7 +22,7 @@ Où chaque user story se trouve dans la version 1, et ce qui reste à faire.
 |---|---|---|---|
 | US-003 | Guidage vocal | ✅ | Guidage : consignes en français à voix haute |
 | US-004 | Bandes podotactiles | ⏳ | Aucune donnée ouverte trouvée pour Lyon |
-| US-005 | Guidage visuel et vibrant | ✅ | Guidage : grand texte + 3 motifs de vibration |
+| US-005 | Guidage visuel | ✅ | Guidage : grand texte et voix. Vibrations retirées au Sprint 4 (changement de périmètre) |
 | US-006 / US-008 | Sols réguliers | ✅ | Revêtement des trottoirs de la Métropole ; « éviter les pavés » dans le profil |
 | US-011 | Trottoirs larges | ✅ | Largeur minimale dans le profil |
 | US-040 | Temps supplémentaire accepté | ✅ | Détour réglable (% et minutes) |
@@ -35,3 +35,12 @@ US-009 bancs, US-012 valise (profil poussette ou valise), US-018 grands axes, US
 ## Pas encore
 
 US-027 bruit, US-028 air, US-029 espaces verts, US-044 intérêt touristique, ascenseurs et passages couverts dans le réseau piéton, reste de la Métropole.
+
+## Sprint 4 (aperçu, non publié)
+
+Le suivi détaillé (demande, user story, priorité, état initial, modification, test, résultat, limites) est dans l’onglet « Sprint 4 – Suivi » du tableau Excel du projet, et le résumé dans [SPRINT4.md](SPRINT4.md). Points qui changent l’état ci-dessus :
+
+- US-007 : le besoin permanent « fauteuil roulant » interdit maintenant toujours les marches (avant, seul le mode Fauteuil le faisait).
+- US-017 : éclairage tiré des étiquettes OpenStreetMap `lit` là où elles existent, avec la part documentée ; jour, crépuscule et nuit d’après le soleil réel.
+- US-029, US-044 : verdure (parcs) et découverte (lieux patrimoniaux) comptent dans le calcul selon le mode.
+- US-042 : 9 modes, besoins permanents, Mon espace, présentation en 4 questions.

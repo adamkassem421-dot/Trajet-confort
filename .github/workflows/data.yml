@@ -10,6 +10,10 @@ on:
         description: Tout retélécharger
         type: boolean
         default: false
+      deploy:
+        description: Mettre en ligne si les données ont changé
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -47,7 +51,9 @@ jobs:
         run: npm run data:build -- lyon-villeurbanne
       - name: Tests
         run: npx vitest run
-      - name: Enregistrer les nouvelles données
+      # status.json changes at every run (last check of each source), so the site can say
+      # "chantiers vérifiés aujourd'hui à 04 h 35, aucune modification" from a real result.
+      - name: Enregistrer les nouvelles données et l’état des sources
         id: commit
         run: |
           git config user.name "github-actions[bot]"
@@ -63,5 +69,5 @@ jobs:
           fi
   deploy:
     needs: refresh
-    if: needs.refresh.outputs.changed == 'true'
+    if: needs.refresh.outputs.changed == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.deploy)
     uses: ./.github/workflows/deploy.yml

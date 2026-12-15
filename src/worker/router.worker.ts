@@ -3,7 +3,7 @@ import { Graph } from '../core/graph';
 import type { NetworkFile, WorksFile } from '../core/network';
 import { PlaceIndex } from '../core/search';
 import { planTrip, type Conditions } from '../core/trip';
-import { isNight } from '../services/daylight';
+import { lightPhase } from '../services/daylight';
 import { weatherAt } from '../services/weather';
 import type { InitAnswer, WorkerRequest, WorkerResponse } from './messages';
 
@@ -12,7 +12,7 @@ let works: WorksFile | null = null;
 let places: PlaceIndex | null = null;
 
 /** Real conditions: Open-Meteo forecast and SunCalc daylight. */
-const live: Conditions = { weatherAt: (when) => weatherAt(when), isNight: (when) => isNight(when) };
+const live: Conditions = { weatherAt: (when) => weatherAt(when), light: (when) => lightPhase(when) };
 
 function loaded(): Graph {
   if (!graph) throw new Error('Réseau non chargé');

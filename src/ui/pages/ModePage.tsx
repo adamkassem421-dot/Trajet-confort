@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CRITERIA_LABELS, LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK, presetById, type Criteria, type Profile, type StairsRule, type Weight } from '../../core/profiles';
 import { measuredPace } from '../../services/community';
-import { useStore, type TextScale } from '../store';
+import { useStore } from '../store';
 
 const WEIGHTS: [Weight, string][] = [
   [0, 'Sans importance'],
@@ -16,23 +16,18 @@ const STAIRS: [StairsRule, string][] = [
   ['forbid', 'Impossible pour moi'],
 ];
 
-const SCALES: [TextScale, string][] = [
-  [1, 'Normale'],
-  [1.25, 'Grande'],
-  [1.5, 'Très grande'],
-  [2, 'Double'],
-];
-
-export function ProfilePage() {
-  const { profiles, activeProfile, setActiveProfileId, saveProfile, textScale, setTextScale, notify } = useStore();
-  const [draft, setDraft] = useState<Profile>(() => structuredClone(activeProfile));
+/** Settings of one travel mode. The person's permanent needs (Mon espace) are added on top of any mode. */
+export function ModePage({ id }: { id: string }) {
+  const { profiles, activeProfile, setActiveProfileId, saveProfile, notify } = useStore();
+  const mode = profiles.find((p) => p.id === id) ?? activeProfile;
+  const [draft, setDraft] = useState<Profile>(() => structuredClone(mode));
   const [status, setStatus] = useState('');
   const pace = measuredPace();
 
   useEffect(() => {
-    setDraft(structuredClone(activeProfile));
+    setDraft(structuredClone(mode));
     setStatus('');
-  }, [activeProfile]);
+  }, [mode]);
 
   const set = (p: Partial<Profile>) => {
     setDraft({ ...draft, ...p });
@@ -53,7 +48,7 @@ export function ProfilePage() {
     };
     setDraft(clean);
     const ok = saveProfile(clean);
-    const msg = ok ? `Profil « ${clean.label} » enregistré. Il servira à vos prochains trajets.` : 'Profil appliqué, mais il n’a pas pu être gardé sur cet appareil (stockage plein ou désactivé).';
+    const msg = ok ? `Mode « ${clean.label} » enregistré.` : 'Mode appliqué, mais il n’a pas pu être gardé sur cet appareil (stockage plein ou désactivé).';
     setStatus(msg);
     notify(msg);
   }
@@ -62,30 +57,28 @@ export function ProfilePage() {
     const p = presetById(draft.id);
     setDraft(p);
     saveProfile(p);
-    setStatus(`Profil « ${p.label} » remis à ses réglages d’origine.`);
+    setStatus(`Mode « ${p.label} » remis à ses réglages d’origine.`);
   }
 
   const keys = Object.keys(CRITERIA_LABELS) as (keyof Criteria)[];
 
   return (
     <div className="page">
-      <h1>Mon profil</h1>
-      <p className="lead">Vos réglages restent sur cet appareil et servent à chaque recherche.</p>
-
-      <fieldset>
-        <legend>Profil à régler</legend>
-        <div className="choices">
-          {profiles.map((p) => (
-            <label className="choice" key={p.id}>
-              <input type="radio" name="edit-profile" checked={activeProfile.id === p.id} onChange={() => setActiveProfileId(p.id)} />
-              <span>{p.label}</span>
-            </label>
-          ))}
-        </div>
-        <p className="hint" style={{ marginTop: '0.4rem' }}>
-          {draft.description} Ce profil devient aussi celui de vos recherches.
+      <p className="guide__back">
+        <a href="#/espace">Revenir à Mon espace</a>
+      </p>
+      <h1>Mode « {draft.label} »</h1>
+      <p className="lead">{draft.description}</p>
+      <p className="hint">
+        Ces réglages restent sur cet appareil. Vos besoins permanents, réglés dans Mon espace, s’ajoutent toujours à ceux du mode : le plus strict l’emporte.
+      </p>
+      {activeProfile.id !== draft.id && (
+        <p>
+          <button type="button" className="btn btn--quiet btn--small" onClick={() => setActiveProfileId(draft.id)}>
+            Utiliser ce mode pour mes trajets
+          </button>
         </p>
-      </fieldset>
+      )}
 
       <form onSubmit={submit}>
         <h2>Ce qui est impossible ou difficile</h2>
@@ -229,7 +222,7 @@ export function ProfilePage() {
         )}
         <div className="route__actions" style={{ marginTop: '1rem' }}>
           <button type="submit" className="btn">
-            Enregistrer le profil
+            Enregistrer le mode
           </button>
           <button type="button" className="btn btn--quiet" onClick={reset}>
             Revenir aux réglages d’origine
@@ -237,18 +230,6 @@ export function ProfilePage() {
         </div>
       </form>
 
-      <h2>Affichage</h2>
-      <fieldset>
-        <legend>Taille du texte</legend>
-        <div className="choices">
-          {SCALES.map(([v, l]) => (
-            <label className="choice" key={v}>
-              <input type="radio" name="text-scale" checked={textScale === v} onChange={() => setTextScale(v)} />
-              <span>{l}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
     </div>
   );
 }

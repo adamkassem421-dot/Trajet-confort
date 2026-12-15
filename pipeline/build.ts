@@ -24,9 +24,12 @@ import {
   SurfaceClass,
   type NetworkFile,
   type SourceInfo,
+  type SourceStatus,
+  type StatusFile,
   type WorksFile,
 } from '../src/core/network.ts';
-import { AREAS, SOURCES } from './sources.ts';
+import { AREAS, OVERPASS_SOURCES, SOURCES } from './sources.ts';
+import { existsSync } from 'node:fs';
 
 type XY = [number, number];
 
@@ -119,6 +122,11 @@ async function main() {
   const stopsFc = await load(raw, 'tcl-arrets');
   const sda = await load(raw, 'gl-itineraires-sda');
   const works = await load(raw, 'gl-chantiers');
+  const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
+  const optional = async (id: string) => (existsSync(join(raw, `${id}.geojson`)) ? load(raw, id) : (console.log(`  (pas de fichier ${id} : ignoré)`), empty));
+  const parks = await optional('gl-parcs');
+  const tourism = await optional('gl-lieux-tourisme');
+  const osmLit = await optional('osm-eclairage');
 
   const inseeSet = new Set(area.insee);
 
@@ -262,6 +270,35 @@ async function main() {
   console.log('Index spatiaux…');
   const canopyIdx = polyIndex(canopy);
   const heatIdx = polyIndex(heat);
+  const parkIdx = polyIndex(parks);
+
+  // heritage places to discover on the way (Apidae "patrimoine culturel")
+  const heritage = (tourism.features as Feature<Point>[])
+    .filter((f) => f.geometry && f.properties?.type === 'PATRIMOINE_CULTUREL' && f.properties?.nom)
+    .map((f) => ({ name: String(f.properties!.nom), lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]!, xy: P(f.geometry.coordinates) }));
+  const heritageIdx = new Flatbush(Math.max(1, heritage.length));
+  for (const h of heritage) heritageIdx.add(h.xy[0], h.xy[1], h.xy[0], h.xy[1]);
+  if (heritage.length === 0) heritageIdx.add(0, 0, 0, 0);
+  heritageIdx.finish();
+
+  // OpenStreetMap lighting: way segments with a documented lit tag
+  const litSegs: { ax: number; ay: number; bx: number; by: number; axis: number; lit: number }[] = [];
+  for (const f of osmLit.features as Feature<LineString>[]) {
+    const tag = String(f.properties?.lit ?? '');
+    const code = ['yes', '24/7', 'automatic', 'sunset-sunrise'].includes(tag) ? 3 : ['no', 'disused'].includes(tag) ? 4 : 0;
+    if (!code || !f.geometry) continue;
+    const line = f.geometry.coordinates;
+    for (let k = 1; k < line.length; k++) {
+      const [ax, ay] = P(line[k - 1]!);
+      const [bx, by] = P(line[k]!);
+      litSegs.push({ ax, ay, bx, by, axis: axisBearing(ax, ay, bx, by), lit: code });
+    }
+  }
+  const litIdx = new Flatbush(Math.max(1, litSegs.length));
+  for (const g of litSegs) litIdx.add(Math.min(g.ax, g.bx), Math.min(g.ay, g.by), Math.max(g.ax, g.bx), Math.max(g.ay, g.by));
+  if (litSegs.length === 0) litIdx.add(0, 0, 0, 0);
+  litIdx.finish();
+  let litDocumented = 0;
 
   const pointsXY = (fc: FeatureCollection) =>
     (fc.features as Feature<Point>[]).filter((f) => f.geometry).map((f) => P(f.geometry.coordinates));
@@ -290,7 +327,7 @@ async function main() {
     a: [], b: [], geomStart: [0], geom: [], length: [], kind: [], name: [],
     walkAB: [], walkBA: [], wheelAB: [], wheelBA: [], climbAB: [], climbBA: [], maxUpAB: [], maxUpBA: [],
     slopeSource: [], slopeDocumented: [], stairs: [], sidewalkMax: [], sidewalkMin: [], surface: [], speed: [],
-    traffic: [], shade: [], heat: [], benches: [], lit: [], accessPlan: [],
+    traffic: [], shade: [], heat: [], benches: [], lit: [], accessPlan: [], park: [], heritage: [],
   };
   const edgeXY: XY[][] = [];
 
@@ -467,7 +504,7 @@ async function main() {
     }
 
     // night lighting estimate: urban streets are normally lit, paths and tracks often are not
-    const lit =
+    let lit =
       s.kind === EdgeKind.Street || s.kind === EdgeKind.MajorRoad || s.kind === EdgeKind.Roundabout
         ? gl || s.name
           ? 1
@@ -475,6 +512,52 @@ async function main() {
         : s.kind === EdgeKind.Path || s.kind === EdgeKind.Track
           ? 2
           : 0;
+
+    // documented lighting from OpenStreetMap wins over the estimate: vote across the samples
+    {
+      const votes = new Map<number, number>();
+      for (const sm of samples) {
+        let best = 0;
+        let bestD = 12;
+        for (const i of litIdx.search(sm.x - 12, sm.y - 12, sm.x + 12, sm.y + 12)) {
+          const g = litSegs[i];
+          if (!g || axisDiff(g.axis, sm.axis) > 30) continue;
+          const [d] = pointSegment(sm.x, sm.y, g.ax, g.ay, g.bx, g.by);
+          if (d < bestD) {
+            bestD = d;
+            best = g.lit;
+          }
+        }
+        if (best) votes.set(best, (votes.get(best) ?? 0) + 1);
+      }
+      const top = [...votes.entries()].sort((x, y) => y[1] - x[1])[0];
+      if (top && (top[1] >= 2 || len < 30)) {
+        lit = top[0];
+        litDocumented++;
+      }
+    }
+
+    // parks: share of the section inside a public park or garden
+    let inPark = 0;
+    for (const sm of samples) if (parkIdx.hit(sm.x, sm.y)) inPark++;
+    const park = Math.round((100 * inPark) / samples.length);
+
+    // heritage places within 40 m
+    let heritageCount = 0;
+    {
+      const xs = xy.map((p) => p[0]);
+      const ys = xy.map((p) => p[1]);
+      for (const i of heritageIdx.search(Math.min(...xs) - 40, Math.min(...ys) - 40, Math.max(...xs) + 40, Math.max(...ys) + 40)) {
+        const h = heritage[i];
+        if (!h) continue;
+        for (let k = 1; k < xy.length; k++) {
+          if (pointSegment(h.xy[0], h.xy[1], xy[k - 1]![0], xy[k - 1]![1], xy[k]![0], xy[k]![1])[0] <= 40) {
+            heritageCount++;
+            break;
+          }
+        }
+      }
+    }
 
     // write
     const [na, nb] = ends[si]!;
@@ -511,6 +594,8 @@ async function main() {
     E.heat.push(heatVal);
     E.benches.push(benchCount);
     E.lit.push(lit);
+    E.park!.push(park);
+    E.heritage!.push(Math.min(heritageCount, 9));
     E.accessPlan.push(inPlan);
     edgeXY.push(xy);
   });
@@ -606,6 +691,7 @@ async function main() {
         .filter((f) => f.geometry)
         .map((f) => ({ name: String((f.properties as Record<string, unknown>).nom), lon: f.geometry.coordinates[0]!, lat: f.geometry.coordinates[1]! })),
       stops,
+      heritage: heritage.map((h) => ({ name: h.name, lon: Math.round(h.lon * 1e6) / 1e6, lat: Math.round(h.lat * 1e6) / 1e6 })),
     },
   };
   const out = join('public', 'data', area.id);
@@ -623,7 +709,60 @@ async function main() {
     const worksFile: WorksFile = { builtAt: new Date().toISOString(), works: worksOut };
     await writeFile(worksPath, JSON.stringify(worksFile));
   }
+  await writeStatus(raw, out, area.id);
+  console.log(`  éclairage documenté (OpenStreetMap) sur ${litDocumented} tronçons`);
   console.log(`Écrit ${out}/network.json (${outNodes.length / 2} nœuds, ${edgeCount} tronçons) et ${worksOut.length} chantiers`);
+}
+
+/**
+ * Updates status.json from the download attempts: last attempt, last success, last real
+ * change of content. Dates only move when something really happened.
+ */
+async function writeStatus(raw: string, out: string, areaId: string) {
+  const path = join(out, 'status.json');
+  const previous = await readFile(path, 'utf8').then((t) => JSON.parse(t) as StatusFile).catch(() => null);
+  const prev = new Map((previous?.sources ?? []).map((x) => [x.id, x]));
+  const files = (await readdir(raw)).sort();
+  const attempts: Record<string, { attemptedAt: string; ok: boolean; count?: number; hash?: string; error?: string }[]> = {};
+  for (const f of files.filter((n) => n.startsWith('_attempts-'))) {
+    const one = JSON.parse(await readFile(join(raw, f), 'utf8')) as Record<string, { attemptedAt: string; ok: boolean }>;
+    for (const [k, v] of Object.entries(one)) (attempts[k] ??= []).push(v);
+  }
+  // older pipeline runs only wrote _fetch files: a fetch there was a success
+  const fetched: Record<string, { fetchedAt: string; count: number }> = {};
+  for (const f of files.filter((n) => n.startsWith('_fetch-'))) Object.assign(fetched, JSON.parse(await readFile(join(raw, f), 'utf8')));
+  const all = [...SOURCES, ...OVERPASS_SOURCES];
+  const sources: SourceStatus[] = all.map((src) => {
+    const base: SourceStatus = prev.get(src.id) ?? {
+      id: src.id, label: src.label, producer: src.producer, licence: src.licence, url: src.url, purpose: src.purpose, refresh: src.refresh,
+      lastAttempt: null, lastSuccess: null, lastChange: null, state: 'never', count: null,
+    };
+    const st: SourceStatus = { ...base, label: src.label, producer: src.producer, licence: src.licence, url: src.url, purpose: src.purpose, refresh: src.refresh };
+    const list = (attempts[src.id] ?? []).filter((a) => !st.lastAttempt || a.attemptedAt > st.lastAttempt).sort((a, b) => a.attemptedAt.localeCompare(b.attemptedAt));
+    if (list.length === 0 && st.state === 'never' && fetched[src.id]) {
+      const f = fetched[src.id]!;
+      Object.assign(st, { lastAttempt: f.fetchedAt, lastSuccess: f.fetchedAt, lastChange: f.fetchedAt, state: 'ok', count: f.count });
+    }
+    for (const a of list) {
+      st.lastAttempt = a.attemptedAt;
+      if (a.ok) {
+        st.lastSuccess = a.attemptedAt;
+        st.state = 'ok';
+        st.count = a.count ?? st.count;
+        delete st.error;
+        if (a.hash && a.hash !== st.hash) {
+          st.lastChange = a.attemptedAt;
+          st.hash = a.hash;
+        }
+      } else {
+        st.state = 'failed';
+        st.error = a.error;
+      }
+    }
+    return st;
+  });
+  const status: StatusFile = { area: areaId, updatedAt: new Date().toISOString(), sources };
+  await writeFile(path, JSON.stringify(status, null, 1));
 }
 
 main().catch((err) => {

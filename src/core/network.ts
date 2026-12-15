@@ -4,7 +4,7 @@
  * in micro-degrees (1e-6°, about 10 cm).
  */
 
-export const NETWORK_VERSION = 1;
+export const NETWORK_VERSION = 2;
 
 export const enum EdgeKind {
   Street = 0,
@@ -95,8 +95,15 @@ export interface NetworkFile {
     heat: number[];
     /** benches within 20 m */
     benches: number[];
-    /** night lighting estimate: 0 unknown, 1 likely lit (urban street), 2 unlikely (unlit path) */
+    /**
+     * street lighting: 0 unknown, 1 estimated lit (named urban street), 2 estimated unlit (path, track),
+     * 3 documented lit, 4 documented unlit (OpenStreetMap lit tag)
+     */
     lit: number[];
+    /** share of the section inside a public park or garden, 0-100 (absent in version 1 files) */
+    park?: number[];
+    /** heritage places (Apidae "patrimoine culturel") within 40 m, capped at 9 */
+    heritage?: number[];
     /** 1 if part of the Métropole accessibility master plan routes */
     accessPlan: number[];
   };
@@ -106,7 +113,36 @@ export interface NetworkFile {
     fountains: number[];
     metro: { name: string; lon: number; lat: number }[];
     stops: { name: string; lon: number; lat: number; pmr: boolean; lift: boolean; escalator: boolean; lines: string[] }[];
+    /** heritage places to discover, with their name (absent in version 1 files) */
+    heritage?: { name: string; lon: number; lat: number }[];
   };
+}
+
+/** How fresh each open data source is: written by the pipeline at every run, read by the Sources page. */
+export interface SourceStatus {
+  id: string;
+  label: string;
+  producer: string;
+  licence: string;
+  url: string;
+  purpose: string;
+  refresh: 'daily' | 'weekly';
+  /** last download attempt (ISO), successful or not */
+  lastAttempt: string | null;
+  /** last successful download (ISO) */
+  lastSuccess: string | null;
+  /** last time the downloaded content was different from the previous download (ISO) */
+  lastChange: string | null;
+  state: 'ok' | 'failed' | 'never';
+  count: number | null;
+  error?: string;
+  hash?: string;
+}
+
+export interface StatusFile {
+  area: string;
+  updatedAt: string;
+  sources: SourceStatus[];
 }
 
 export interface WorksFile {
