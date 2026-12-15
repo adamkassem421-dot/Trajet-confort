@@ -137,5 +137,5 @@ export function comfortGapNote(best: RouteSummary, others: RouteSummary[]): stri
   const higher = others.find((o) => o.globalScore !== null && o.globalScore - best.globalScore! >= FELT.comfort);
   if (!higher) return null;
   const why = differences(best, higher).filter((x) => !x.gain && x.key !== 'time' && x.key !== 'comfort' && x.key !== 'checks')[0];
-  return `Sa note de confort (${best.globalScore}) est plus basse que celle de « ${higher.title.charAt(0).toLowerCase()}${higher.title.slice(1)} » (${higher.globalScore})${why ? `, surtout pour ${why.text}` : ''}. Il reste proposé en premier pour ce qu’il évite.`;
+  return `Note de confort plus basse que « ${higher.title.charAt(0).toLowerCase()}${higher.title.slice(1)} » (${higher.globalScore})${why ? `, surtout pour ${why.text}` : ''}.`;
 }

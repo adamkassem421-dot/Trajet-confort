@@ -78,7 +78,7 @@ describe('the recommended route explains itself', () => {
   });
 
   it('says why its comfort mark is lower when another route scores clearly higher', () => {
-    expect(comfortGapNote(best, [fast])).toContain('Sa note de confort (81) est plus basse que celle de « le plus rapide » (91), surtout pour une pente maximale de 22 % au lieu de 18 %');
+    expect(comfortGapNote(best, [fast])).toBe('Note de confort plus basse que « le plus rapide » (91), surtout pour une pente maximale de 22 % au lieu de 18 %.');
     expect(comfortGapNote(mk({ globalScore: 90 }), [fast])).toBeNull();
   });
 });

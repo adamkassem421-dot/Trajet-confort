@@ -1273,7 +1273,7 @@ details > summary:hover {
   inset: 0 auto 0 0;
   border-radius: 3px 0 0 3px;
   /* neutral: this bar measures the data, not the comfort */
-  background: var(--ink-2);
+  background: var(--line-strong);
 }
 .comfort[data-scored='false'] .coverage__known {
   background: var(--line-strong);
