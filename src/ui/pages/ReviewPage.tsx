@@ -120,7 +120,7 @@ export function ReviewPage({ index }: { index: number }) {
         ))}
         <div className="field">
           <label htmlFor="review-comment">
-            Commentaire <span className="hint">(facultatif, 1000 caractères au plus, sans données personnelles)</span>
+            Commentaire <span className="hint">(facultatif, 1000 caractères au plus ; évitez les données personnelles)</span>
           </label>
           <textarea id="review-comment" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
         </div>

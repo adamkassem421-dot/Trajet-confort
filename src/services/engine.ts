@@ -21,6 +21,15 @@ class Engine {
         if (ev.data.ok) p.resolve(ev.data.result);
         else p.reject(new Error(ev.data.error));
       };
+      // a worker that fails to load must not leave the interface waiting forever
+      const fail = () => {
+        for (const p of this.pending.values()) p.reject(new Error('le moteur de calcul n’a pas pu démarrer'));
+        this.pending.clear();
+        this.worker?.terminate();
+        this.worker = null;
+      };
+      this.worker.onerror = fail;
+      this.worker.onmessageerror = fail;
     }
     const id = ++this.seq;
     return new Promise<T>((resolve, reject) => {

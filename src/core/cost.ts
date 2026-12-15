@@ -33,6 +33,8 @@ export interface ActiveReport {
   category: ReportCategory;
   status: 'new' | 'confirmed';
   edge: number;
+  /** where it was reported: the edge is found again from here, since edge numbers change when the network is rebuilt */
+  at?: [number, number];
 }
 
 export type ReportCategory =

@@ -38,6 +38,8 @@ interface Store {
   activeProfile: Profile;
   setActiveProfileId: (id: string) => void;
   saveProfile: (p: Profile) => boolean;
+  /** replace all profiles (after syncing with the account) */
+  replaceProfiles: (list: Profile[]) => void;
   context: TripContext;
   setContext: (c: TripContext) => void;
   plan: Plan;
@@ -111,7 +113,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setActiveId(id);
         save('activeProfile', id);
       },
-      saveProfile: (p) => {
+      replaceProfiles: (list) => {
+        const next = PRESETS.map((p) => list.find((x) => x.id === p.id) ?? profiles.find((x) => x.id === p.id) ?? structuredClone(p));
+        setProfiles(next);
+        save('profiles', next);
+      },
+      saveProfile: (saved) => {
+        const p = { ...saved, updatedAt: new Date().toISOString() };
         const next = profiles.map((x) => (x.id === p.id ? p : x));
         setProfiles(next);
         void pushProfiles(next);

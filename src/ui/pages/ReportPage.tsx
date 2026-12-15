@@ -5,6 +5,8 @@ import { REPORT_LABELS } from '../../core/summary';
 import { accountsAvailable, confirmReport, currentUser, submitReport } from '../../services/community';
 import { engine } from '../../services/engine';
 import { MapView, type MapMarker } from '../components/MapView';
+import { AddressField } from '../components/AddressField';
+import type { Place } from '../../services/geocode';
 import { useStore } from '../store';
 
 const CATEGORIES = Object.keys(REPORT_LABELS) as ReportCategory[];
@@ -20,6 +22,7 @@ export function ReportPage() {
   const [busy, setBusy] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [place, setPlace] = useState<Place | null>(null);
 
   useEffect(() => {
     currentUser().then((u) => setSignedIn(!!u));
@@ -114,6 +117,7 @@ export function ReportPage() {
           <button type="button" className="btn btn--quiet" onClick={useMyPosition} disabled={locating}>
             {locating ? 'Localisation…' : 'Utiliser ma position'}
           </button>
+          <AddressField label="Ou l’adresse du problème" value={place} onChange={(p) => { setPlace(p); if (p) setAt(p.position); }} />
           <p className="hint" style={{ marginTop: '0.4rem' }}>
             Ou touchez la carte à l’endroit exact.
             {at && ` Point choisi : ${at[1].toFixed(5)}, ${at[0].toFixed(5)}.`}

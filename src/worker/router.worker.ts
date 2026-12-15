@@ -4,14 +4,15 @@ import type { NetworkFile, WorksFile } from '../core/network';
 import { findRoutes } from '../core/router';
 import { compareRoutes, explainDifference, summarize } from '../core/summary';
 import { findTransit } from '../core/transit';
-import type { CostInputs } from '../core/cost';
+import type { ActiveReport, CostInputs } from '../core/cost';
+import { parisParts } from '../core/time';
 import type { InitAnswer, RouteAnswer, RouteQuery, TransitView, WorkerRequest, WorkerResponse } from './messages';
 
 let graph: Graph | null = null;
 let works: WorksFile | null = null;
 
 function activeWorks(when: Date) {
-  const day = when.toISOString().slice(0, 10);
+  const day = parisParts(when).date; // works dates are local (Europe/Paris) days
   return (works?.works ?? []).filter((w) => (!w.start || w.start <= day) && (!w.end || w.end >= day));
 }
 
@@ -22,8 +23,14 @@ function inputsFor(q: RouteQuery): CostInputs {
     context: q.context,
     conditions: { when, night: q.night, weather: q.weather },
     works: activeWorks(when),
-    reports: q.reports,
+    reports: q.reports.map(resnap).filter((r) => r.edge >= 0),
   };
+}
+
+function resnap(r: ActiveReport): ActiveReport {
+  if (!graph || !r.at) return r;
+  const edge = graph.nearestEdge(r.at, 25);
+  return { ...r, edge };
 }
 
 function transitView(g: Graph, q: RouteQuery): TransitView | null {

@@ -66,7 +66,14 @@ export async function syncProfiles(local: Profile[]): Promise<Profile[]> {
   if (!supabase || !user) return local;
   const { data } = await supabase.from('user_profiles').select('data').eq('user_id', user.id).maybeSingle();
   const remote = (data?.data as Profile[] | undefined) ?? [];
-  const merged = [...remote, ...local.filter((p) => !remote.some((r) => r.id === p.id))];
+  // per profile, keep the most recently changed copy
+  const newer = (a: Profile, b: Profile) => ((a.updatedAt ?? '') >= (b.updatedAt ?? '') ? a : b);
+  const ids = [...new Set([...local, ...remote].map((p) => p.id))];
+  const merged = ids.map((id) => {
+    const l = local.find((p) => p.id === id);
+    const r = remote.find((p) => p.id === id);
+    return l && r ? newer(l, r) : (l ?? r)!;
+  });
   await supabase.from('user_profiles').upsert({ user_id: user.id, data: merged });
   return merged;
 }
@@ -85,7 +92,9 @@ export async function submitReview(review: Omit<Review, 'id' | 'createdAt' | 'ru
   const ok = save('reviews', list.slice(0, 200));
   const user = await currentUser();
   if (supabase && user) {
-    const { error } = await supabase.from('reviews').insert({ id: full.id, user_id: user.id, data: full });
+    // addresses stay on the device: they can reveal where someone lives
+    const { from: _from, to: _to, ...shared } = full;
+    const { error } = await supabase.from('reviews').insert({ id: full.id, user_id: user.id, data: shared });
     return { ok: true, synced: !error };
   }
   return { ok, synced: false };
@@ -106,6 +115,7 @@ export async function submitReport(r: { category: ReportCategory; lon: number; l
   if (supabase && user) {
     const { error } = await supabase.from('reports').insert({ id: report.id, user_id: user.id, category: r.category, lon: r.lon, lat: r.lat, edge: r.edge, comment: r.comment });
     if (!error) return { ok: true, shared: true, message: 'Signalement envoyé. Il sera confirmé quand d’autres personnes le verront aussi.' };
+    return { ok: true, shared: false, message: `Signalement enregistré sur cet appareil, mais l’envoi a échoué (${error.message}). Réessayez plus tard.` };
   }
   return {
     ok: true,

@@ -17,8 +17,8 @@ export async function planTrip(plan: Plan, profile: Profile, context: TripContex
   if (!t.ok) return { ok: false, message: t.message, field: 'time' };
 
   const active: ActiveReport[] = reports
-    .filter((r) => r.edge >= 0 && (r.status === 'new' || r.status === 'confirmed'))
-    .map((r) => ({ id: r.id, category: r.category, status: r.status === 'confirmed' ? 'confirmed' : 'new', edge: r.edge }));
+    .filter((r) => (r.status === 'new' || r.status === 'confirmed'))
+    .map((r) => ({ id: r.id, category: r.category, status: r.status === 'confirmed' ? 'confirmed' : 'new', edge: r.edge, at: [r.lon, r.lat] }));
 
   // first pass with the requested instant to estimate the duration, then conditions at the real start
   const estimateStart = plan.mode === 'depart' ? t.instant : new Date(t.instant.getTime() - 30 * 60000);

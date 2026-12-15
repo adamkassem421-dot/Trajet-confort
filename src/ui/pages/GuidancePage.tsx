@@ -7,7 +7,7 @@ import { load, save } from '../../services/storage';
 import { MapView, type MapMarker } from '../components/MapView';
 import { ROUTE_COLOURS } from '../components/Results';
 import { planTrip } from '../plan';
-import { useStore } from '../store';
+import { nowPlan, useStore } from '../store';
 
 type Phase = 'ready' | 'running' | 'arrived' | 'denied' | 'unavailable';
 
@@ -58,13 +58,21 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   const detector = useRef(new OffRouteDetector());
   const started = useRef<{ at: number; along: number } | null>(null);
   const alongRef = useRef(0);
+  const offRef = useRef(false);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
   useEffect(() => {
     save('guidance', settings);
   }, [settings]);
-  useEffect(() => () => stop(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // after a reroute, keep guiding without asking for another tap
+    if (sessionStorage.getItem('ttc:autostart')) {
+      sessionStorage.removeItem('ttc:autostart');
+      void start();
+    }
+    return () => stop();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function say(text: string, pattern?: number[]) {
     setAnnouncement(text);
@@ -91,10 +99,9 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     setMe({ at, accuracy });
     const p = tracker.locate(at, alongRef.current);
     const isOff = detector.current.update(p.offset, accuracy);
-    setOffRoute((was) => {
-      if (isOff && !was) say('Vous avez quitté le trajet prévu.', VIBRATE.off);
-      return isOff;
-    });
+    if (isOff && !offRef.current) say('Vous avez quitté le trajet prévu.', VIBRATE.off);
+    offRef.current = isOff;
+    setOffRoute(isOff);
     if (isOff) return;
     // never move backwards by GPS noise of a few metres
     const a = Math.max(p.along, alongRef.current - 15);
@@ -157,12 +164,13 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     const o = store.outcome;
     if (!o || !me) return;
     setRerouting(true);
-    const plan = { ...o.plan, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
+    const plan = { ...o.plan, ...nowPlan(), to: o.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
     const res = await planTrip(plan, o.profile, o.context, store.reports);
     setRerouting(false);
     if (res.ok && res.outcome.answer.ok) {
       stop();
       store.setOutcome(res.outcome);
+      sessionStorage.setItem('ttc:autostart', '1');
       location.hash = '#/guidage/0';
       store.notify('Nouveau trajet calculé depuis votre position.');
     } else {

@@ -56,7 +56,7 @@ function Conditions({ outcome }: { outcome: Outcome }) {
 
 function RouteCard({ route, index, reasons, outcome, selected, onSelect }: { route: RouteSummary; index: number; reasons: string[]; outcome: Outcome; selected: boolean; onSelect: () => void }) {
   const colour = ROUTE_COLOURS[route.role];
-  const sched = schedule(outcome.plan.mode, new Date(outcome.plan.mode === 'depart' ? outcome.requestedInstant : outcome.requestedInstant), route.duration);
+  const sched = schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration);
   const nextDay = crossesMidnight(sched.departure, sched.arrival);
   const titleId = `route-${index}-title`;
   return (

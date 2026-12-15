@@ -68,12 +68,12 @@ export function NoRoute({ outcome }: { outcome: Outcome }) {
             <h3>Ou assouplir un réglage</h3>
             <p className="hint">Seulement si c’est possible pour vous. Le réglage reste modifiable dans votre profil.</p>
             <div className="route__actions">
-              {c.maxSlope !== null && (
+              {c.maxSlope !== null && c.maxSlope < 12 && (
                 <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('slope')}>
                   Accepter des pentes jusqu’à {Math.min(12, c.maxSlope + 3)} %
                 </button>
               )}
-              {c.minSidewalk !== null && (
+              {c.minSidewalk !== null && c.minSidewalk > 0.9 && (
                 <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('width')}>
                   Accepter des trottoirs de {Math.max(0.9, c.minSidewalk - 0.4).toLocaleString('fr-FR')} m
                 </button>

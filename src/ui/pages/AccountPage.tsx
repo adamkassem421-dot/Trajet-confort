@@ -7,7 +7,7 @@ import type { Report } from '../../services/community';
 import { useStore } from '../store';
 
 export function AccountPage() {
-  const { profiles, notify } = useStore();
+  const { profiles, replaceProfiles, notify } = useStore();
   const [user, setUser] = useState<User | null>(null);
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -23,7 +23,7 @@ export function AccountPage() {
   }, []);
 
   useEffect(() => {
-    if (user) void syncProfiles(profiles);
+    if (user) void syncProfiles(profiles).then(replaceProfiles);
     // sync once per sign-in
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);

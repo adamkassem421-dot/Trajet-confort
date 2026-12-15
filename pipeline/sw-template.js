@@ -1,8 +1,12 @@
 /* Offline support: the app shell and the walking network are cached so routing keeps
    working without a connection. Data files are refreshed from the network when possible. */
-const CACHE = 'ttc-v1';
+// Filled in at build time by the Vite plugin in vite.config.ts.
+const VERSION = '__VERSION__';
+const PRECACHE = __PRECACHE__;
+const CACHE = `ttc-${VERSION}`;
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])).then(() => self.skipWaiting()));
+  // everything needed to plan a trip offline, from the very first visit
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', ...PRECACHE])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(

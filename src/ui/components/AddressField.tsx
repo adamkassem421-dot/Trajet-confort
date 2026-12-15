@@ -22,15 +22,22 @@ export function AddressField({ label, value, onChange, invalid, allowMyPosition 
   const timer = useRef<number>(0);
   const abort = useRef<AbortController | null>(null);
 
+  // follow a place set elsewhere (swap, reroute) but never erase what is being typed
+  const typing = useRef(false);
   useEffect(() => {
-    setText(value?.label ?? '');
+    if (value) setText(value.label);
+    else if (!typing.current) setText('');
+    typing.current = false;
   }, [value]);
 
   const bbox = network?.area.bbox ?? [4.768, 45.707, 4.921, 45.809];
 
   function onInput(v: string) {
     setText(v);
-    if (value) onChange(null);
+    if (value) {
+      typing.current = true;
+      onChange(null);
+    }
     window.clearTimeout(timer.current);
     if (v.trim().length < 3) {
       setOptions([]);

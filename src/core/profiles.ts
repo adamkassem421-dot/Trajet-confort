@@ -41,6 +41,8 @@ export interface Profile {
   detour: { maxRatio: number; maxExtraMinutes: number };
   /** secondary criteria shown under "Voir plus" */
   extras: { benches: boolean; toilets: boolean; fountains: boolean; preferAccessPlan: boolean };
+  /** last change made by the person (ISO), to merge copies from several devices */
+  updatedAt?: string;
 }
 
 export const LEGAL_MAX_SLOPE = 5;
