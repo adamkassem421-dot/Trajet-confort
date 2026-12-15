@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { REPORT_LABELS, fmtDist, fmtDuration } from '../../core/summary';
-import { accountsAvailable, currentUser, myReviews, sendMagicLink, signOut, supabase, syncProfiles } from '../../services/community';
+import { accountsAvailable, currentUser, myReviews, sendMagicLink, onAuthChange, signOut, syncProfiles } from '../../services/community';
 import { clearAll, load } from '../../services/storage';
 import type { Report } from '../../services/community';
 import { useStore } from '../store';
@@ -18,8 +18,7 @@ export function AccountPage() {
 
   useEffect(() => {
     currentUser().then(setUser);
-    const sub = supabase?.auth.onAuthStateChange((_e, session) => setUser(session?.user ?? null));
-    return () => sub?.data.subscription.unsubscribe();
+    return onAuthChange(setUser);
   }, []);
 
   useEffect(() => {

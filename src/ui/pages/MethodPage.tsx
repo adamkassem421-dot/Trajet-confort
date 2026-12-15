@@ -1,6 +1,13 @@
-import { LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK } from '../../core/profiles';
-import { RULESET_VERSION } from '../../core/summary';
+import { DEFAULT_DETOUR, LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK } from '../../core/profiles';
+import { MAX_OVERLAP } from '../../core/router';
+import { ESTIMATE_MIN_LENGTH, ESTIMATE_MIN_RISE, RULESET_VERSION, SCORE_COVERAGE_THRESHOLD } from '../../core/summary';
+import { TRANSFER_RADIUS } from '../../core/transit';
+import { LONG_WALK_SECONDS, TRANSIT_SAVING_SECONDS } from '../../core/trip';
 import { useStore } from '../store';
+
+// figures below are read from the calculation itself, so this page cannot drift from it
+const pct = (ratio: number) => `${Math.round(ratio * 100)} %`;
+const minutes = (s: number) => `${Math.round(s / 60)} minutes`;
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -49,15 +56,18 @@ export function MethodPage() {
         <li>Toilettes et fontaines s’affichent sur la carte ; elles n’influencent pas encore le calcul.</li>
       </ul>
       <p>
-        Le détour reste limité : au plus 25 % de temps en plus que le trajet le plus rapide qui respecte vos limites, et jamais plus de 10 minutes (réglable dans votre profil). Trois trajets au plus sont proposés, à condition qu’ils partagent moins de 70 % de leur longueur.
+        Le détour reste limité : au plus {pct(DEFAULT_DETOUR.maxRatio - 1)} de temps en plus que le trajet le plus rapide qui respecte vos limites, et jamais plus de {DEFAULT_DETOUR.maxExtraMinutes} minutes (réglable dans votre profil). Trois trajets au plus sont proposés, à condition qu’ils partagent moins de {pct(MAX_OVERLAP)} de leur longueur.
       </p>
       <p>
-        Chaque critère est noté de 0 à 100 avec la part du trajet où la donnée existe. Le score global n’est affiché que si au moins 70 % des données pondérées sont connues ; sinon seuls les critères sont montrés.
+        Chaque critère est noté de 0 à 100 avec la part du trajet où la donnée existe. Le score global n’est affiché que si au moins {pct(SCORE_COVERAGE_THRESHOLD)} des données pondérées sont connues ; sinon seuls les critères sont montrés.
+      </p>
+      <p>
+        La pente la plus raide affichée ne retient une pente estimée que sur au moins {ESTIMATE_MIN_LENGTH} m et {ESTIMATE_MIN_RISE.toLocaleString('fr-FR')} m de dénivelé : en dessous, l’écart est de l’ordre de l’erreur du modèle d’altitude. Ces passages comptent quand même dans le calcul.
       </p>
 
-      <h2>4. Quand aucun trajet à pied ne convient</h2>
+      <h2>4. Transports en commun</h2>
       <p>
-        Le site cherche une ligne TCL directe entre deux arrêts déclarés accessibles (et équipés d’un ascenseur pour le métro et le funiculaire). Le temps à bord est estimé sans les horaires réels. L’état des ascenseurs en temps réel est sur{' '}
+        Quand aucun trajet à pied ne convient, ou quand la marche dépasse {minutes(LONG_WALK_SECONDS)} et que les TCL font gagner au moins {minutes(TRANSIT_SAVING_SECONDS)}, le site propose un trajet entre arrêts déclarés accessibles (et équipés d’un ascenseur pour le métro et le funiculaire), avec au plus une correspondance entre arrêts de même nom distants de moins de {TRANSFER_RADIUS} m. Le temps à bord est estimé sans les horaires réels. L’état des ascenseurs en temps réel est sur{' '}
         <a href="https://www.tcl.fr/se-deplacer/accessibilite" target="_blank" rel="noreferrer">
           tcl.fr
         </a>

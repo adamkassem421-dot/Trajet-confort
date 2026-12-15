@@ -99,7 +99,7 @@ function path(g: Graph, via: Int32Array, source: number, target: number, reverse
 const TRANSFER_TIME = 180;
 /** A change is only proposed when it saves more than this over the best direct option. */
 const TRANSFER_PENALTY = 300;
-const TRANSFER_RADIUS = 250; // m between two stops of the same name
+export const TRANSFER_RADIUS = 250; // m between two stops of the same name
 
 function rideTime(a: Stop, b: Stop, mode: TransitLeg['mode']): number {
   return (haversine([a.lon, a.lat], [b.lon, b.lat]) * 1.3) / ((SPEED[mode] * 1000) / 3600);

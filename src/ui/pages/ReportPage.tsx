@@ -4,7 +4,7 @@ import { haversine, type LonLat } from '../../core/geo';
 import { REPORT_LABELS } from '../../core/summary';
 import { accountsAvailable, confirmReport, currentUser, submitReport } from '../../services/community';
 import { engine } from '../../services/engine';
-import { MapView, type MapMarker } from '../components/MapView';
+import { LazyMap as MapView, type MapMarker } from '../components/LazyMap';
 import { AddressField } from '../components/AddressField';
 import type { Place } from '../../services/geocode';
 import { useStore } from '../store';

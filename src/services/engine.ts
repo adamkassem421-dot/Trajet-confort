@@ -1,6 +1,6 @@
 /** Promise-based client for the routing worker. */
 import type { LonLat } from '../core/geo';
-import type { InitAnswer, RouteAnswer, RouteQuery, TransitView, WorkerRequest, WorkerResponse } from '../worker/messages';
+import type { InitAnswer, LocalPlace, TripAnswer, TripRequest, WorkerRequest, WorkerResponse } from '../worker/messages';
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 type Distribute<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -47,14 +47,16 @@ class Engine {
     return this.ready;
   }
 
-  async route(query: RouteQuery): Promise<RouteAnswer> {
+  /** Plans a whole trip (walk, conditions, transit) in the worker. */
+  async plan(request: TripRequest): Promise<TripAnswer> {
     await this.init();
-    return this.send<RouteAnswer>({ type: 'route', query });
+    return this.send<TripAnswer>({ type: 'plan', request });
   }
 
-  async transit(query: RouteQuery): Promise<TransitView | null> {
+  /** Streets and stops of the network matching the text; works offline once the network is loaded. */
+  async search(text: string, limit = 6): Promise<LocalPlace[]> {
     await this.init();
-    return this.send<TransitView | null>({ type: 'transit', query });
+    return this.send<LocalPlace[]>({ type: 'search', text, limit });
   }
 
   async nearestEdge(point: LonLat): Promise<number> {

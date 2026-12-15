@@ -1,13 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, useStore } from './store';
 import { Planner } from './pages/Planner';
-import { WhyPage } from './pages/WhyPage';
-import { GuidancePage } from './pages/GuidancePage';
-import { ReviewPage } from './pages/ReviewPage';
-import { ReportPage } from './pages/ReportPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { AccountPage } from './pages/AccountPage';
-import { MethodPage } from './pages/MethodPage';
+
+// pages away from the planner are downloaded when first opened (and kept by the offline cache)
+const WhyPage = lazy(() => import('./pages/WhyPage').then((m) => ({ default: m.WhyPage })));
+const GuidancePage = lazy(() => import('./pages/GuidancePage').then((m) => ({ default: m.GuidancePage })));
+const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
+const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
+const MethodPage = lazy(() => import('./pages/MethodPage').then((m) => ({ default: m.MethodPage })));
 
 const NAV = [
   { path: '', label: 'Itinéraire' },
@@ -35,9 +37,11 @@ export function App() {
   const { toast } = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Each view gets its own document title; focus moves to the main region on navigation.
   useEffect(() => {
+    setMenuOpen(false);
     document.title = `${TITLES[page] ?? 'Page introuvable'} · Ton Trajet Confort`;
     if (first.current) {
       first.current = false;
@@ -98,11 +102,17 @@ export function App() {
             </svg>
             Ton Trajet Confort
           </a>
-          <nav aria-label="Menu principal">
+          <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen((o) => !o)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+            Menu
+          </button>
+          <nav aria-label="Menu principal" id="main-nav" className={menuOpen ? 'is-open' : undefined}>
             <ul className="nav">
               {NAV.map((n) => (
                 <li key={n.path}>
-                  <a href={`#/${n.path}`} aria-current={page === n.path ? 'page' : undefined}>
+                  <a href={`#/${n.path}`} onClick={() => setMenuOpen(false)} aria-current={page === n.path ? 'page' : undefined}>
                     {n.label}
                   </a>
                 </li>
@@ -112,7 +122,7 @@ export function App() {
         </div>
       </header>
       <main id="contenu" ref={main} tabIndex={-1} className={page === '' ? 'main main--planner' : 'main'}>
-        {view}
+        <Suspense fallback={<p className="page hint">Chargement…</p>}>{view}</Suspense>
       </main>
       <div role="status" aria-live="polite" className={toast ? 'toast' : 'visually-hidden'}>
         {toast}
