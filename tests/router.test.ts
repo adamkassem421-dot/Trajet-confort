@@ -133,7 +133,7 @@ describe('hard constraints come before preferences', () => {
 
   it('no preference weight can buy back a forbidden staircase', () => {
     const p = presetById('fauteuil');
-    p.criteria = { effort: 0, accessibility: 0, safety: 0, environment: 0, time: 3 };
+    p.criteria = { effort: 0, accessibility: 0, safety: 0, environment: 0, time: 3, green: 3, discovery: 3, calm: 3 };
     const { g, out } = route(net, p);
     if (!out.ok) throw new Error(out.message);
     expect(nodesOf(g, out.routes[0]!.edges)).toBe('ADEFC');

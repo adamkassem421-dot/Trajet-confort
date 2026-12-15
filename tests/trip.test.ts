@@ -4,6 +4,7 @@ import { Graph } from '../src/core/graph';
 import type { NetworkFile, WorksFile } from '../src/core/network';
 import { NO_CONTEXT, presetById } from '../src/core/profiles';
 import { activeWorks, planTrip, TRANSIT_SAVING_SECONDS, type Conditions, type TripRequest, type WeatherResult } from '../src/core/trip';
+import { nameAlternatives, type RouteSummary } from '../src/core/summary';
 
 /**
  * The trip planner on the real Lyon + Villeurbanne network, with fixed weather and daylight
@@ -28,7 +29,7 @@ function fixed(nightFromUtcHour = 17): Conditions & { asked: Date[] } {
       asked.push(when);
       return MILD;
     },
-    isNight: (when) => when.getUTCHours() >= nightFromUtcHour || when.getUTCHours() < 7,
+    light: (when) => (when.getUTCHours() >= nightFromUtcHour || when.getUTCHours() < 7 ? 'night' : 'day'),
   };
 }
 
@@ -67,7 +68,7 @@ describe('planTrip', () => {
     expect(trip.transitReason).toBeNull();
   });
 
-  it('arriving by a time: the start is the arrival minus the walk, and night is judged at the real start', async () => {
+  it('arriving by a time: the start is the arrival minus the walk, and the light is judged at both ends', async () => {
     // arrive 17:10 UTC; night from 17:00 UTC. The first guess (16:40) is day, the real start
     // (17:10 minus about 25 min) is day too: no re-plan, but conditions asked at the real start.
     const c = fixed(17);
@@ -79,14 +80,20 @@ describe('planTrip', () => {
     expect(arrival - start).toBeGreaterThan(10 * 60_000);
     expect(arrival - start).toBeLessThan(60 * 60_000);
     expect(c.asked.at(-1)!.getTime()).toBe(start);
-    expect(trip.night).toBe(false);
+    // starts by day, arrives after dark: planned for the dark
+    expect(trip.light.start).toBe('day');
+    expect(trip.light.end).toBe('night');
+    expect(trip.night).toBe(true);
   });
 
-  it('arriving just after nightfall is planned as a night walk only if the start is after dark', async () => {
-    const early = await planTrip(network, request({ mode: 'arrive', instant: '2026-12-16T17:05:00Z' }), fixed(17));
+  it('a walk entirely by day is a day walk; one that ends after dark is planned for the dark', async () => {
+    const day = await planTrip(network, request({ mode: 'arrive', instant: '2026-12-16T16:30:00Z' }), fixed(17));
+    const across = await planTrip(network, request({ mode: 'arrive', instant: '2026-12-16T17:05:00Z' }), fixed(17));
     const late = await planTrip(network, request({ mode: 'arrive', instant: '2026-12-16T18:30:00Z' }), fixed(17));
-    expect(early.night).toBe(false);
-    expect(late.night).toBe(true);
+    expect(day.night).toBe(false);
+    expect(across.night).toBe(true);
+    expect(across.light.start).toBe('day');
+    expect(late.light).toEqual({ start: 'night', end: 'night', planned: 'night' });
   });
 
   it('a street report is found again from where it was made, whatever segment number it carried', async () => {
@@ -132,14 +139,39 @@ describe('planTrip', () => {
 
   it('arriving by a time when night falls during the guess: the start matches the route actually planned', async () => {
     // the guess (arrival minus 30 min) is by day, the real start (about 25 min before) is night
-    const c: Conditions = { weatherAt: async () => MILD, isNight: (when) => when.getTime() >= Date.parse('2026-12-16T16:33:00Z') };
+    const c: Conditions = { weatherAt: async () => MILD, light: (when) => (when.getTime() >= Date.parse('2026-12-16T16:33:00Z') ? 'night' : 'day') };
     const arrival = '2026-12-16T17:00:00Z';
     const trip = await planTrip(network, request({ mode: 'arrive', instant: arrival }), c);
     if (!trip.walk.ok) throw new Error('no route');
-    expect(trip.night).toBe(c.isNight(new Date(trip.start)));
+    // planned for the darker of the start and the end of the walk
+    expect(trip.night).toBe(c.light(new Date(trip.start)) === 'night' || c.light(new Date(arrival)) === 'night');
     const startToArrival = (Date.parse(arrival) - Date.parse(trip.start)) / 1000;
     // the start is the arrival minus one of the routes found, within a minute of rounding
     expect(Math.min(...trip.walk.routes.map((r) => Math.abs(startToArrival - r.duration)))).toBeLessThan(60);
+  });
+
+  it('a walk that starts by day and ends after dark is planned for the dark, and says so', async () => {
+    // night from 17:10 UTC; the walk starts at 17:00 UTC and lasts well over 10 minutes
+    const c: Conditions = { weatherAt: async () => MILD, light: (when) => (when.getTime() >= Date.parse('2026-12-16T17:10:00Z') ? 'night' : 'day') };
+    const trip = await planTrip(network, request({ instant: '2026-12-16T17:00:00Z' }), c);
+    if (!trip.walk.ok) throw new Error('no route');
+    expect(trip.light).toEqual({ start: 'day', end: 'night', planned: 'night' });
+    expect(trip.night).toBe(true);
+  });
+
+  it('every proposed route has a name its figures justify, never a meaningless one', async () => {
+    const pairs: [number[], number[]][] = [
+      [PLACES.bellecour, PLACES.croixRousse],
+      [PLACES.partDieu, PLACES.gratteCiel],
+      [PLACES.confluence, PLACES.bellecour],
+    ];
+    for (const [from, to] of pairs) {
+      const trip = await planTrip(network, request({ from: from as [number, number], to: to as [number, number] }), fixed());
+      if (!trip.walk.ok) continue;
+      const titles = trip.walk.routes.map((r) => r.title);
+      expect(titles).not.toContain('Autre possibilité');
+      expect(new Set(titles).size).toBe(titles.length);
+    }
   });
 
   it('the first instruction gives a compass direction', async () => {
@@ -156,5 +188,61 @@ describe('activeWorks', () => {
     expect(activeWorks([w], new Date('2026-12-15T23:30:00Z'))).toHaveLength(0);
     expect(activeWorks([w], new Date('2026-12-15T22:30:00Z'))).toHaveLength(1);
     expect(activeWorks([w], new Date('2026-12-09T12:00:00Z'))).toHaveLength(0);
+  });
+});
+
+describe('nameAlternatives', () => {
+  const base = { role: 'alternative', title: 'x', parkLength: 0, heritage: [], stairsVerified: 0, stairsSuspected: 0, steepestUp: { grade: 4 }, effort: 1000, climb: 20, shadePercent: 20, busyRoadLength: 0, works: [], benches: 0 };
+  const mk = (o: object) => ({ ...base, ...o }) as unknown as RouteSummary;
+  it('names an alternative after what it does better than every other route', () => {
+    const best = mk({ role: 'best', title: 'Le plus adapté à vous', steepestUp: { grade: 8 } });
+    const alt = mk({ steepestUp: { grade: 3 } });
+    expect(nameAlternatives([best, alt], false).map((r) => r.title)).toEqual(['Le plus adapté à vous', 'Le moins pentu']);
+  });
+  it('drops an alternative with no notable advantage', () => {
+    const best = mk({ role: 'best', title: 'Le plus adapté à vous' });
+    expect(nameAlternatives([best, mk({})], false)).toHaveLength(1);
+  });
+  it('never calls a route shaded after dark', () => {
+    const best = mk({ role: 'best', title: 'Le plus adapté à vous' });
+    expect(nameAlternatives([best, mk({ shadePercent: 60 })], true)).toHaveLength(1);
+  });
+});
+
+describe('modes and personal constraints', () => {
+  it('a discovery walk never brings back stairs the person excluded', async () => {
+    const { effectiveProfile, NO_PERSONAL } = await import('../src/core/profiles');
+    const mode = presetById('decouverte');
+    const personal = { ...NO_PERSONAL, constraints: { stairs: 'forbid' as const, maxSlope: 6, minSidewalk: null, avoidRough: false } };
+    const p = effectiveProfile(mode, personal);
+    expect(p.constraints.stairs).toBe('forbid');
+    expect(p.constraints.maxSlope).toBe(6);
+    expect(p.criteria.discovery).toBe(3);
+  });
+  it('the stricter rule wins on every constraint', async () => {
+    const { stricter } = await import('../src/core/profiles');
+    expect(stricter({ stairs: 'avoid', maxSlope: 8, minSidewalk: 0.9, avoidRough: false }, { stairs: 'allow', maxSlope: 5, minSidewalk: 1.4, avoidRough: true })).toEqual({ stairs: 'avoid', maxSlope: 5, minSidewalk: 1.4, avoidRough: true });
+  });
+  it('a mode saved by an older version keeps its settings and gains the new criteria', async () => {
+    const { normalizeProfile } = await import('../src/core/profiles');
+    const old = { id: 'fauteuil', label: 'Fauteuil roulant', criteria: { effort: 2, accessibility: 3, safety: 1, environment: 1, time: 1 }, constraints: { stairs: 'forbid', maxSlope: 6, minSidewalk: 1.2, avoidRough: true } };
+    const p = normalizeProfile(old as never);
+    expect(p.constraints.maxSlope).toBe(6);
+    expect(p.constraints.minSidewalk).toBe(1.2);
+    expect(p.criteria.effort).toBe(2);
+    expect(p.criteria.green).toBe(0);
+    expect(p.label).toBe('En fauteuil roulant');
+  });
+  it('the slow pace habit lowers the walking speed, the name never matters', async () => {
+    const { effectiveProfile, NO_PERSONAL } = await import('../src/core/profiles');
+    const p = effectiveProfile(presetById('quotidien'), { ...NO_PERSONAL, pace: 'slow' });
+    expect(p.pace).toBeLessThan(presetById('quotidien').pace);
+  });
+  it('the discovery mode passes more heritage places than the everyday mode', async () => {
+    const req = (id: string) => request({ from: PLACES.bellecour as [number, number], to: [4.8274, 45.7622] as [number, number], profile: presetById(id) });
+    const a = await planTrip(network, req('quotidien'), fixed(23));
+    const b = await planTrip(network, req('decouverte'), fixed(23));
+    if (!a.walk.ok || !b.walk.ok) throw new Error('no route');
+    expect(b.walk.routes[0]!.heritage.length).toBeGreaterThanOrEqual(a.walk.routes[0]!.heritage.length);
   });
 });

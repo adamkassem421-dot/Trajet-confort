@@ -19,6 +19,7 @@ export const enum Flag {
   Works = 8,
   Reported = 16,
   SurfaceToVerify = 32,
+  ParkAtNight = 64,
 }
 
 export interface ActiveWork {
@@ -80,6 +81,19 @@ export const PENALTY = {
   suspectedStairsForbid: 3,
   estimatedSlopeTolerance: 0.02, // IGN altitudes are ±1.5 m: up to +2 points is "to verify", beyond is a conflict
 };
+
+/**
+ * Street lighting codes in the network file:
+ * 0 unknown, 1 estimated lit (named urban street), 2 estimated unlit (path, track),
+ * 3 documented lit (OpenStreetMap lit=yes and similar), 4 documented unlit (lit=no).
+ */
+export type LitClass = 'lit' | 'unlit' | 'unknown';
+export function litClass(code: number): LitClass {
+  return code === 1 || code === 3 ? 'lit' : code === 2 || code === 4 ? 'unlit' : 'unknown';
+}
+export function litDocumented(code: number): boolean {
+  return code === 3 || code === 4;
+}
 
 export class CostModel {
   private works = new Map<number, ActiveWork>();
@@ -224,34 +238,67 @@ export class CostModel {
     }
     if (crit.accessibility > 0 && profile.extras.preferAccessPlan && E.accessPlan[e] === 1) soft -= time * 0.1;
 
+    // natural light: twilight counts for half of the night-time lighting rule; shade only matters by day
+    const light = conditions.light ?? (conditions.night ? 'night' : 'day');
+    const darkness = light === 'night' ? 1 : light === 'twilight' ? 0.5 : 0;
     const safetyWeight = W(crit.safety);
     if (safetyWeight > 0) {
       const traffic = E.traffic[e]!;
-      if (!conditions.night) {
-        if (traffic === 3) soft += time * 0.4 * safetyWeight;
-        else if (traffic === 2) soft += time * 0.12 * safetyWeight;
-      } else {
-        const lit = E.lit[e]!;
-        if (lit === 2) soft += time * 0.8 * safetyWeight;
-        else if (lit === 0) soft += time * 0.25 * safetyWeight;
-        if (context.livelyStreets && traffic <= 0) soft += time * 0.3 * safetyWeight;
+      if (darkness < 1) {
+        if (traffic === 3) soft += time * 0.4 * safetyWeight * (1 - darkness);
+        else if (traffic === 2) soft += time * 0.12 * safetyWeight * (1 - darkness);
+      }
+      if (darkness > 0) {
+        const lit = litClass(E.lit[e]!);
+        if (lit === 'unlit') soft += time * 0.8 * safetyWeight * darkness;
+        else if (lit === 'unknown') soft += time * 0.25 * safetyWeight * darkness;
+        if (context.livelyStreets && traffic <= 0) soft += time * 0.3 * safetyWeight * darkness;
       }
     }
-    if (context.livelyStreets && !conditions.night) {
+    if (context.livelyStreets && darkness < 1) {
       const traffic = E.traffic[e]!;
-      if (traffic <= 0) soft += time * 0.15;
+      if (traffic <= 0) soft += time * 0.15 * (1 - darkness);
     }
 
     const envWeight = W(crit.environment);
-    if (envWeight > 0 && !conditions.night) {
+    if (envWeight > 0 && light === 'day') {
       const t = conditions.weather?.apparentTemperature ?? null;
       const hot = t !== null && t >= 25;
       const shadeFactor = hot ? 0.6 : 0.15;
       soft += time * (1 - E.shade[e]! / 100) * shadeFactor * envWeight;
       if (hot && E.heat[e]! === 3) soft += time * 0.25 * envWeight;
+    }
+    if (envWeight > 0) {
       const wet = (conditions.weather?.precipitation ?? 0) > 0.2;
       if (wet && surface === SurfaceClass.Rough) soft += time * 0.4 * envWeight;
       if (wet && stairs !== StairsInfo.None) soft += time * 0.3 * envWeight;
+    }
+
+    // green: parks and gardens count fully, street trees for half; parks only by day
+    const greenWeight = W(crit.green ?? 0);
+    if (greenWeight > 0 && light === 'day') {
+      const park = (E.park?.[e] ?? 0) / 100;
+      const green = Math.max(park, (E.shade[e]! / 100) * 0.5);
+      soft += time * (1 - green) * 0.3 * greenWeight;
+    }
+    // after dark, a park path may be closed: avoid it unless nothing else fits
+    if (light !== 'day' && (E.park?.[e] ?? 0) >= 50) {
+      hard += time * 0.6 + 30;
+      flags |= Flag.ParkAtNight;
+    }
+    // discovery: a gentle pull towards streets that pass heritage places
+    const discoveryWeight = W(crit.discovery ?? 0);
+    if (discoveryWeight > 0) {
+      const places = E.heritage?.[e] ?? 0;
+      if (places > 0) soft -= Math.min(time * 0.35, 25 * Math.min(places, 3)) * discoveryWeight;
+      else soft += time * 0.08 * discoveryWeight;
+    }
+    // calm: fewer busy roads, from the road hierarchy and speed limits
+    const calmWeight = W(crit.calm ?? 0);
+    if (calmWeight > 0) {
+      const traffic = E.traffic[e]!;
+      if (traffic === 3) soft += time * 0.45 * calmWeight;
+      else if (traffic === 2) soft += time * 0.15 * calmWeight;
     }
 
     if (profile.extras.benches || context.needBreaks) {

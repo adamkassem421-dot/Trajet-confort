@@ -37,6 +37,37 @@ export interface WfsSource {
 }
 
 const GRAND_LYON = 'https://download.data.grandlyon.com/wfs/grandlyon';
+
+/**
+ * OpenStreetMap data read through the Overpass API (ODbL, © contributeurs OpenStreetMap).
+ * Used only where no official open dataset exists: street lighting.
+ */
+export interface OverpassSource {
+  id: string;
+  label: string;
+  producer: string;
+  licence: string;
+  url: string;
+  /** Overpass QL body, {{bbox}} is replaced by the area's south,west,north,east */
+  query: string;
+  purpose: string;
+  refresh: 'daily' | 'weekly';
+}
+
+export const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
+
+export const OVERPASS_SOURCES: OverpassSource[] = [
+  {
+    id: 'osm-eclairage',
+    label: 'Éclairage des voies (tag lit)',
+    producer: 'Contributeurs OpenStreetMap',
+    licence: 'ODbL',
+    url: 'https://wiki.openstreetmap.org/wiki/FR:Key:lit',
+    query: '[out:json][timeout:180];way["highway"]["lit"]({{bbox}});out tags geom;',
+    purpose: 'Rues et chemins éclairés ou non la nuit, quand des contributeurs l’ont renseigné',
+    refresh: 'weekly',
+  },
+];
 const IGN = 'https://data.geopf.fr/wfs/ows';
 
 export const SOURCES: WfsSource[] = [
@@ -171,6 +202,30 @@ export const SOURCES: WfsSource[] = [
     bboxOrder: 'latlon',
     purpose: 'Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies',
     refresh: 'daily',
+  },
+  {
+    id: 'gl-parcs',
+    label: 'Parcs et jardins de la Métropole de Lyon',
+    producer: 'Métropole de Lyon et communes',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:com_donnees_communales.comparcjardin_1_0_0',
+    bboxOrder: 'latlon',
+    purpose: 'Passages dans les parcs et jardins publics (mode « Je prends l’air »), horaires quand ils sont publiés',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-lieux-tourisme',
+    label: 'Lieux touristiques (Apidae)',
+    producer: 'ONLYLYON Tourisme et Congrès',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'onlylyon-tourisme-et-congres:apd_apidae.apdlieutourisme_latest',
+    bboxOrder: 'latlon',
+    purpose: 'Patrimoine, musées, points de vue et parcs à découvrir en chemin (mode « Balade découverte »)',
+    refresh: 'weekly',
   },
   {
     id: 'gl-itineraires-sda',
