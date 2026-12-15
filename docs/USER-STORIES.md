@@ -1,0 +1,37 @@
+# Version 1 et user stories (Sprint 3)
+
+Où chaque user story se trouve dans la version 1, et ce qui reste à faire.
+✅ fait, 🟡 en partie, ⏳ pas encore.
+
+## Must
+
+| US | Besoin | État | Où dans le site |
+|---|---|---|---|
+| US-002 | Limiter l’effort physique | ✅ | Effort de Minetti (2002) tronçon par tronçon, pente la plus raide, relief coloré dans chaque carte de trajet |
+| US-017 | Sécurité la nuit | 🟡 | De nuit (aube et crépuscule civils), passages probablement peu éclairés évités et signalés ; l’éclairage public n’existe pas en données ouvertes, il est estimé et dit comme tel. Foule : option « rues fréquentées et éclairées ». Travaux : pris en compte |
+| US-039 | Mes propres critères | ✅ | Mon profil : 5 critères (effort, accessibilité, sécurité, conditions, temps) sur 4 niveaux, limites obligatoires, « Voir plus » pour les critères secondaires |
+| US-042 | Profils enregistrés | ✅ | 6 profils sur l’appareil, message de confirmation à l’enregistrement, synchronisés avec un compte |
+| US-007 | Fauteuil : éviter l’inaccessible | ✅ | Escaliers exclus, pente 5 % et trottoir 1,40 m par défaut (arrêté de 2007), « à vérifier » quand la donnée manque ; sinon TCL accessible avec ascenseurs (une correspondance au plus) et lien vers l’état des ascenseurs |
+| US-047 | Comprendre la recommandation | ✅ | Raisons dans chaque carte + page « Pourquoi ce trajet » : critères, couverture des données, tableau comparatif |
+| US-050 | Retours des utilisateurs | ✅ | Avis après le guidage (note, facile/difficile, critères, commentaire) ; partagés quand les comptes seront ouverts |
+| US-025 | Conditions climatiques | 🟡 | Prévision Open-Meteo à l’heure du trajet : ombre et îlots de chaleur par forte chaleur, pavés et escaliers pénalisés sous la pluie. Pas encore : passages couverts, soleil par temps froid, vent |
+
+## Should
+
+| US | Besoin | État | Où |
+|---|---|---|---|
+| US-003 | Guidage vocal | ✅ | Guidage : consignes en français à voix haute |
+| US-004 | Bandes podotactiles | ⏳ | Aucune donnée ouverte trouvée pour Lyon |
+| US-005 | Guidage visuel et vibrant | ✅ | Guidage : grand texte + 3 motifs de vibration |
+| US-006 / US-008 | Sols réguliers | ✅ | Revêtement des trottoirs de la Métropole ; « éviter les pavés » dans le profil |
+| US-011 | Trottoirs larges | ✅ | Largeur minimale dans le profil |
+| US-040 | Temps supplémentaire accepté | ✅ | Détour réglable (% et minutes) |
+| US-041 | Comparer rapide et confortable | ✅ | Jusqu’à 3 trajets + tableau comparatif |
+
+## Could déjà couverts
+
+US-009 bancs, US-012 valise (profil poussette ou valise), US-018 grands axes, US-022 chantiers (mis à jour chaque nuit), US-043 « Aujourd’hui » (fatigue, pauses, rues animées), US-048 recalcul quand on quitte le trajet, US-049 signalements.
+
+## Pas encore
+
+US-027 bruit, US-028 air, US-029 espaces verts, US-044 intérêt touristique, ascenseurs et passages couverts dans le réseau piéton, reste de la Métropole.

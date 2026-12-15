@@ -610,9 +610,19 @@ async function main() {
   };
   const out = join('public', 'data', area.id);
   await mkdir(out, { recursive: true });
-  await writeFile(join(out, 'network.json'), JSON.stringify(network));
-  const worksFile: WorksFile = { builtAt: new Date().toISOString(), works: worksOut };
-  await writeFile(join(out, 'works.json'), JSON.stringify(worksFile));
+  // Keep the previous network file when only dates changed, so the nightly job does not
+  // commit a new 3.5 MB file every day.
+  const networkPath = join(out, 'network.json');
+  const withoutDates = (n: NetworkFile) => JSON.stringify({ ...n, builtAt: '', sources: n.sources.map((x) => ({ ...x, fetchedAt: '' })) });
+  const previous = await readFile(networkPath, 'utf8').then((t) => JSON.parse(t) as NetworkFile).catch(() => null);
+  if (previous && withoutDates(previous) === withoutDates(network)) console.log('Réseau piéton inchangé : fichier conservé.');
+  else await writeFile(networkPath, JSON.stringify(network));
+  const worksPath = join(out, 'works.json');
+  const previousWorks = await readFile(worksPath, 'utf8').then((t) => JSON.parse(t) as WorksFile).catch(() => null);
+  if (!previousWorks || JSON.stringify(previousWorks.works) !== JSON.stringify(worksOut)) {
+    const worksFile: WorksFile = { builtAt: new Date().toISOString(), works: worksOut };
+    await writeFile(worksPath, JSON.stringify(worksFile));
+  }
   console.log(`Écrit ${out}/network.json (${outNodes.length / 2} nœuds, ${edgeCount} tronçons) et ${worksOut.length} chantiers`);
 }
 
