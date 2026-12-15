@@ -101,17 +101,13 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   let inputs = inputsAt(start);
   let found = findRoutes(graph, { from: req.from, to: req.to }, inputs);
   if (found.ok && req.mode === 'arrive') {
-    const real = schedule('arrive', instant, found.routes[0]!.time).departure;
-    start = real;
-    const realNight = conditions.isNight(real);
-    weather = await conditions.weatherAt(real);
-    if (realNight !== night) {
-      night = realNight;
-      inputs = inputsAt(real);
-      found = findRoutes(graph, { from: req.from, to: req.to }, inputs);
-    } else {
-      inputs = inputsAt(real);
-    }
+    // plan again at the real start: night, weather and the works day may all differ from the guess
+    start = schedule('arrive', instant, found.routes[0]!.time).departure;
+    night = conditions.isNight(start);
+    weather = await conditions.weatherAt(start);
+    inputs = inputsAt(start);
+    found = findRoutes(graph, { from: req.from, to: req.to }, inputs);
+    if (found.ok) start = schedule('arrive', instant, found.routes[0]!.time).departure;
   }
 
   if (!found.ok) {

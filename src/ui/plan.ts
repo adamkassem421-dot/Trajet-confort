@@ -6,7 +6,7 @@ import { engine } from '../services/engine';
 import type { Report } from '../services/community';
 import type { Outcome, Plan } from './store';
 
-export type PlanResult = { ok: true; outcome: Outcome } | { ok: false; message: string; field?: 'from' | 'to' | 'time' };
+export type PlanResult = { ok: true; outcome: Outcome } | { ok: false; message: string; field?: 'from' | 'to' | 'time'; code?: 'past' };
 
 /** A requested time more than this far in the past is refused with a way out. */
 export const PAST_TOLERANCE_MS = 5 * 60_000;
@@ -17,7 +17,7 @@ export async function runPlan(plan: Plan, profile: Profile, context: TripContext
   const t = fromParisLocal(plan.date, plan.time);
   if (!t.ok) return { ok: false, message: t.message, field: 'time' };
   if (t.instant.getTime() < now.getTime() - PAST_TOLERANCE_MS)
-    return { ok: false, message: 'Cette heure est déjà passée. Choisissez une heure à venir, ou partez maintenant.', field: 'time' };
+    return { ok: false, message: 'Cette heure est déjà passée. Choisissez une heure à venir, ou partez maintenant.', field: 'time', code: 'past' };
 
   const active: ActiveReport[] = reports
     .filter((r) => r.status === 'new' || r.status === 'confirmed')

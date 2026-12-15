@@ -30,7 +30,18 @@ export function Planner() {
     if (!mapOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && hideMap();
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // the overlay is modal: what lies behind it can be neither focused nor read
+    const behind = [document.querySelector('.site-header'), document.querySelector('.planner-column'), document.querySelector('.skip-link')].filter((el): el is HTMLElement => !!el);
+    behind.forEach((el) => (el.inert = true));
+    // turning the phone or widening the window past the phone layout ends the overlay
+    const wide = window.matchMedia('(min-width: 52.01rem)');
+    const onWide = () => wide.matches && hideMap();
+    wide.addEventListener('change', onWide);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', onWide);
+      behind.forEach((el) => (el.inert = false));
+    };
   }, [mapOpen]);
 
   function hideMap() {
@@ -137,7 +148,7 @@ function MapLegend({ roles, hasWorks, hasPois }: { roles: RouteRole[]; hasWorks:
 function PlannerForm() {
   const { plan, setPlan, profiles, activeProfile, setActiveProfileId, context, setContext, reports, outcome, setOutcome, network, networkError } = useStore();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
+  const [error, setError] = useState<{ message: string; field?: string; code?: 'past' } | null>(null);
   const [when, setWhen] = useState<When>('now');
   const fromField = useRef<AddressHandle>(null);
   const toField = useRef<AddressHandle>(null);
@@ -165,27 +176,32 @@ function PlannerForm() {
     void go(last.plan, last.when, false);
   }, [network]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // results follow the profile and today's settings: no stale routes after a change
-  const lastRun = useRef<{ profile: unknown; context: unknown } | null>(null);
+  // results follow the profile and today's settings: no stale routes after a change, made here,
+  // on the profile page, or while a calculation was running
+  const settingsKey = JSON.stringify([activeProfile, context]);
+  const tried = useRef<string | null>(null);
   useEffect(() => {
-    const prev = lastRun.current;
-    if (!outcome || !prev || busy) return;
-    if (prev.profile === activeProfile && prev.context === context) return;
-    void go(outcome.plan, when, false);
-  }, [activeProfile, context]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!outcome || busy) return;
+    if (JSON.stringify([outcome.profile, outcome.context]) === settingsKey) return;
+    if (tried.current === settingsKey) return; // already tried and failed: wait for the user
+    tried.current = settingsKey;
+    void go(outcome.plan, outcome.when ?? when, false);
+  }, [settingsKey, busy, outcome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function effective(p: Plan, w: When): Plan {
     return w === 'now' ? { ...p, ...nowPlan(), from: p.from, to: p.to, mode: 'depart' } : { ...p, mode: w };
   }
 
+  const runId = useRef(0);
   async function go(p: Plan, w: When, moveFocus: boolean) {
+    const id = ++runId.current;
     setError(null);
     setBusy(true);
-    lastRun.current = { profile: activeProfile, context };
     try {
       const res = await runPlan(effective(p, w), activeProfile, context, reports);
+      if (id !== runId.current) return; // a newer search has started: its answer wins
       if (res.ok) {
-        setOutcome(res.outcome);
+        setOutcome({ ...res.outcome, when: w });
         save('introSeen', true);
         try {
           sessionStorage.setItem(LAST_KEY, JSON.stringify({ plan: p, when: w } satisfies LastTrip));
@@ -193,13 +209,14 @@ function PlannerForm() {
           /* private mode: the trip just won't survive a reload */
         }
       } else {
-        setError({ message: res.message, field: res.field });
+        setError({ message: res.message, field: res.field, code: res.code });
         if (moveFocus) focusField(res.field);
       }
     } catch (err) {
+      if (id !== runId.current) return;
       setError({ message: `Le calcul a échoué : ${(err as Error).message}. Rechargez la page puis réessayez.` });
     } finally {
-      setBusy(false);
+      if (id === runId.current) setBusy(false);
     }
   }
 
@@ -213,10 +230,13 @@ function PlannerForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setError(null);
+    setBusy(true);
     // text typed but no suggestion chosen: take the first suggestion
     const from = await fromField.current?.commit();
     const to = await toField.current?.commit();
+    setBusy(false);
     if (!from) {
       setError({ message: 'Choisissez un point de départ dans la liste.', field: 'from' });
       return focusField('from');
@@ -231,11 +251,12 @@ function PlannerForm() {
   }
 
   function leaveNow() {
+    if (busy) return;
     setWhen('now');
     if (plan.from && plan.to) void go(plan, 'now', true);
   }
 
-  const pastTime = error?.field === 'time' && error.message.includes('déjà passée');
+  const pastTime = error?.code === 'past';
 
   return (
     <form onSubmit={submit} noValidate className="planner-form">

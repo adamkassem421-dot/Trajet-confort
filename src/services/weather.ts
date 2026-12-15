@@ -3,6 +3,10 @@ import type { WeatherAtTime } from '../core/profiles';
 
 const ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
 let cache: { at: number; data: Hourly } | null = null;
+/** after a failure, do not wait for the network again for a while */
+let failedAt = 0;
+const TIMEOUT_MS = 4000;
+const RETRY_AFTER_MS = 2 * 60_000;
 
 interface Hourly {
   time: string[];
@@ -23,6 +27,7 @@ export async function weatherAt(when: Date, lat = 45.76, lon = 4.84): Promise<We
   if (hoursAhead < -2) return { ok: false, reason: 'horizon', message: 'Pas de prévision pour une heure passée.' };
   try {
     if (!cache || Date.now() - cache.at > 30 * 60000) {
+      if (Date.now() - failedAt < RETRY_AFTER_MS) throw new Error('recent failure');
       const params = new URLSearchParams({
         latitude: String(lat),
         longitude: String(lon),
@@ -30,7 +35,10 @@ export async function weatherAt(when: Date, lat = 45.76, lon = 4.84): Promise<We
         timezone: 'UTC',
         forecast_days: '16',
       });
-      const res = await fetch(`${ENDPOINT}?${params}`);
+      const res = await fetch(`${ENDPOINT}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) }).catch((e) => {
+        failedAt = Date.now();
+        throw e;
+      });
       if (!res.ok) throw new Error(String(res.status));
       cache = { at: Date.now(), data: ((await res.json()) as { hourly: Hourly }).hourly };
     }

@@ -941,7 +941,17 @@ h3 {
   margin: 0 0 0.4rem;
 }
 
-/* the search button stays in reach while the form scrolls */
+/* the search button stays in reach while the form scrolls; scrolling to a field keeps it clear of the bar */
+html,
+.planner-column {
+  scroll-padding-bottom: 7rem;
+}
+@media (max-height: 30rem) {
+  .submit-bar {
+    position: static;
+    box-shadow: none;
+  }
+}
 .submit-bar {
   position: sticky;
   bottom: 0;

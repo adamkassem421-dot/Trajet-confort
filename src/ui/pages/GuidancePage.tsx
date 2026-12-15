@@ -99,7 +99,10 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     const at: LonLat = [pos.coords.longitude, pos.coords.latitude];
     const accuracy = pos.coords.accuracy;
     setMe({ at, accuracy });
-    setGpsTrouble(false);
+    setGpsTrouble((was) => {
+      if (was) window.setTimeout(() => say('Position retrouvée.'), 0);
+      return false;
+    });
     const p = tracker.locate(at, alongRef.current);
     const isOff = detector.current.update(p.offset, accuracy);
     if (isOff && !offRef.current) say('Vous avez quitté le trajet prévu.', VIBRATE.off);
@@ -169,7 +172,10 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
       stop();
       setPhase('denied');
     } else {
-      setGpsTrouble(true);
+      setGpsTrouble((was) => {
+        if (!was) window.setTimeout(() => say('Signal GPS perdu. Le guidage reprend dès que votre position revient.'), 0);
+        return true;
+      });
     }
   }
 

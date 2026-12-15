@@ -164,6 +164,11 @@ test('on a phone the map opens full screen and closes back to the list', async (
   const box = await page.locator('#map-pane').boundingBox();
   expect(box?.y).toBe(0);
   expect(box?.height).toBe(640);
+  // the overlay is modal: Tab never reaches the hidden list behind it
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => !!document.activeElement?.closest('#map-pane') || document.activeElement === document.body)).toBe(true);
+  }
   await back.click();
   await expect(open).toBeFocused();
 });

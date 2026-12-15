@@ -45,8 +45,8 @@ export function AddressField({ label, value, onChange, invalid, allowMyPosition,
   const timer = useRef<number>(0);
   const abort = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
+  /** the suggestions and the text they were found for */
+  const optionsRef = useRef<{ query: string; places: Place[] }>({ query: '', places: [] });
   const textRef = useRef(text);
   textRef.current = text;
 
@@ -78,6 +78,7 @@ export function AddressField({ label, value, onChange, invalid, allowMyPosition,
       abort.current = new AbortController();
       try {
         const { places: res, offline } = await findPlaces(v, bbox as [number, number, number, number], abort.current.signal);
+        optionsRef.current = { query: v.trim(), places: res };
         setOptions(res);
         setOpen(true);
         setActive(-1);
@@ -96,7 +97,9 @@ export function AddressField({ label, value, onChange, invalid, allowMyPosition,
       const t = textRef.current.trim();
       if (t.length < 3) return null;
       window.clearTimeout(timer.current);
-      let first = optionsRef.current[0];
+      abort.current?.abort();
+      // suggestions only count if they were found for exactly this text
+      let first = optionsRef.current.query === t ? optionsRef.current.places[0] : undefined;
       if (!first) {
         try {
           first = (await findPlaces(t, bbox as [number, number, number, number])).places[0];
@@ -111,6 +114,9 @@ export function AddressField({ label, value, onChange, invalid, allowMyPosition,
   }));
 
   function choose(p: Place) {
+    // a search still waiting must not reopen the list over the chosen place
+    window.clearTimeout(timer.current);
+    abort.current?.abort();
     onChange(p);
     setText(p.label);
     setOpen(false);
@@ -150,6 +156,7 @@ export function AddressField({ label, value, onChange, invalid, allowMyPosition,
       e.preventDefault();
       setActive((a) => (a <= 0 ? options.length - 1 : a - 1));
     } else if (e.key === 'Enter') {
+      if (active < 0 && optionsRef.current.query !== text.trim()) return; // list is from older text: let the form decide
       e.preventDefault();
       choose(options[active >= 0 ? active : 0]!);
     } else if (e.key === 'Escape') {

@@ -126,6 +126,20 @@ describe('planTrip', () => {
     const trip = await planTrip(network, request({ from: [4.831662, 45.757597], to: [4.833417, 45.767449] }), fixed());
     if (!trip.walk.ok) throw new Error('no route');
     for (const r of trip.walk.routes) expect(r.steepestUp?.grade ?? 0).toBeLessThan(12);
+    // …but it is not hidden either: it is listed as a point to check
+    expect(trip.walk.routes[0]!.warnings.some((w) => w.text.startsWith('Pente estimée') && w.text.includes('court passage'))).toBe(true);
+  });
+
+  it('arriving by a time when night falls during the guess: the start matches the route actually planned', async () => {
+    // the guess (arrival minus 30 min) is by day, the real start (about 25 min before) is night
+    const c: Conditions = { weatherAt: async () => MILD, isNight: (when) => when.getTime() >= Date.parse('2026-12-16T16:33:00Z') };
+    const arrival = '2026-12-16T17:00:00Z';
+    const trip = await planTrip(network, request({ mode: 'arrive', instant: arrival }), c);
+    if (!trip.walk.ok) throw new Error('no route');
+    expect(trip.night).toBe(c.isNight(new Date(trip.start)));
+    const startToArrival = (Date.parse(arrival) - Date.parse(trip.start)) / 1000;
+    // the start is the arrival minus one of the routes found, within a minute of rounding
+    expect(Math.min(...trip.walk.routes.map((r) => Math.abs(startToArrival - r.duration)))).toBeLessThan(60);
   });
 
   it('the first instruction gives a compass direction', async () => {

@@ -29,6 +29,8 @@ export interface Outcome {
   transit: TransitView | null;
   /** why transit is shown: no walking route fits, or it is much faster than a long walk */
   transitReason: 'no-walk' | 'faster' | null;
+  /** the time choice in the form ("now" is re-evaluated when the trip is planned again) */
+  when?: 'now' | 'depart' | 'arrive';
   computedAt: string;
 }
 

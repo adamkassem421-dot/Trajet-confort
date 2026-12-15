@@ -121,6 +121,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let widthKnown = 0;
   let trafficKnown = 0;
   let litKnown = 0;
+  /** the steepest estimated piece left out of the headline figure as too short to be reliable */
+  let shortSteep: { grade: number; length: number; at: LonLat } | null = null;
   let openSpaceUnknown = 0; // park paths and squares: no sidewalk to measure
   let accessOk = 0; // metres meeting all accessibility constraints with documented data
   const warnings: Warning[] = [];
@@ -158,6 +160,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       const fall = (fwd ? E.climbBA[e]! : E.climbAB[e]!) / 10;
       const trustUp = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && rise >= ESTIMATE_MIN_RISE);
       const trustDown = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && fall >= ESTIMATE_MIN_RISE);
+      if (kind !== EdgeKind.Stairs && !trustUp && up > (shortSteep?.grade ?? 0)) shortSteep = { grade: up, length: len, at: mid };
       if (kind !== EdgeKind.Stairs) {
         if (trustUp && (!steepestUp || up > steepestUp.grade)) steepestUp = { grade: up, source, at: mid };
         if (trustDown && (!steepestDown || down > steepestDown.grade)) steepestDown = { grade: down, source, at: mid };
@@ -213,6 +216,12 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     if (ev.flags & Flag.StairsToVerify) warnings.push({ kind: 'stairs', text: `Marches possibles à vérifier${E.name[e] ? ` (${g.net.names[E.name[e]!]})` : ''}`, at: mid });
     if (ev.flags & Flag.SlopeToVerify) warnings.push({ kind: 'slope', text: `Pente à vérifier${E.name[e] ? ` (${g.net.names[E.name[e]!]})` : ''}`, at: mid });
   });
+
+  // a short piece read steeper than the headline is not hidden: it is shown as uncertain
+  const limit = profile.constraints.maxSlope ?? 8;
+  const short = shortSteep as { grade: number; length: number; at: LonLat } | null; // set inside the loop
+  if (short && short.grade > Math.max(limit, (steepestUp as RouteSummary['steepestUp'])?.grade ?? 0) && !warnings.some((w) => w.kind === 'slope'))
+    warnings.push({ kind: 'slope', text: `Pente estimée à ${fmtPct(short.grade)} sur un court passage (${fmtDist(short.length)}), donnée peu fiable : à vérifier`, at: short.at });
 
   // group repeated "width to verify" into one warning with total length
   const widthUnknownLen = length - widthKnown - openSpaceUnknown;
