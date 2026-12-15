@@ -1,54 +1,66 @@
 /*
- * Ton Trajet Confort — "Signalétique"
- * A walking tool dressed like good street wayfinding: deep petrol panels, signal yellow for
- * "you are here", numbers set like distances on a sign, a pale limestone ground shared with the map.
- * Tokens and rules are documented in docs/DESIGN.md.
+ * Ton Trajet Confort — « Explorateur urbain » (Sprint 4)
+ * A personal city companion rather than a medical tool: a warm paper ground, botanical green
+ * for the brand and the chosen path, lime only to mark "the way" (never as text on paper),
+ * terracotta only for the arrival. Paths, curves, a hollow start ring and a filled end point
+ * are the graphic language. Tokens and roles are documented in docs/DESIGN.md.
  */
 @import '@fontsource/atkinson-hyperlegible-next/400.css';
-@import '@fontsource/atkinson-hyperlegible-next/600.css';
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
 @import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
-@import '@fontsource/overpass/latin-700.css';
-@import '@fontsource/overpass/latin-800.css';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
 
 /* ================= tokens ================= */
 
 :root {
-  /* ground and surfaces: Lyon limestone, the same tone as the map */
-  --ground: #eceee8;
-  --surface: #fbfcf9;
-  --sunk: #f3f5f0;
-  --line: #cdd4cb;
-  --line-strong: #76847d;
+  /* ground and surfaces: warm paper, shared with the map */
+  --ground: #fff9ef;
+  --surface: #fffdf8;
+  --sunk: #f6f0e4;
+  --line: #e4dccb;
+  --line-strong: #8a8e80;
 
-  /* ink */
-  --ink: #13201c;
-  --ink-2: #45534e;
-  --placeholder: #5d6b65;
+  /* ink: plant black */
+  --ink: #232923;
+  --ink-2: #4f574d;
+  --placeholder: #5f665c;
 
-  /* signage */
-  --petrol: #0f5c55;
-  --petrol-deep: #0a3f3a;
-  --petrol-tint: #ddebe5;
-  --petrol-soft: #eef5f1;
-  --on-deep-2: #b9cfc7;
-  --balise: #f2c230;
-  --balise-tint: #fbf0c9;
+  /* brand: botanical green; lime marks the way; terracotta marks the arrival */
+  --brand: #176443;
+  --brand-deep: #0f4a31;
+  --brand-tint: #e5eedf;
+  --brand-soft: #f0f5ea;
+  --on-brand-2: #cfe3d3;
+  --accent: #c5f36d;
+  --accent-ink: #1f2a12;
+  --accent-tint: #eef9d6;
+  --arrive: #b84332;
 
-  /* states */
-  --warn: #9a5b00;
-  --warn-ink: #6b3f00;
-  --warn-tint: #faefd9;
+  /* buttons: one primary, one quiet */
+  --btn-bg: var(--brand);
+  --btn-ink: #ffffff;
+  --btn-hover: var(--brand-deep);
+
+  /* states: never colour alone, always with an icon or words */
+  --warn: #8a5a00;
+  --warn-ink: #6b4300;
+  --warn-tint: #fcefd2;
   --error: #b3261e;
   --error-tint: #fbe7e4;
-  --ok: #2d6a3e;
-  --ok-tint: #e2efe3;
-  --focus: #13201c;
+  --ok: #176443;
+  --ok-tint: #e5eedf;
+  --focus: #232923;
+  --focus-halo: #c5f36d;
 
-  /* type */
+  /* routes: shape (solid, dashes, dots) carries the difference, colour helps */
+  --route-best: #176443;
+  --route-fast: #3b4a6b;
+  --route-alt: #b84332;
+
+  /* type: a friendly geometric display, a highly legible text face */
   --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-sign: 'Overpass', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --step--1: 0.85rem;
+  --font-display: 'Plus Jakarta Sans Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --step--1: 0.875rem;
   --step-0: 1rem;
   --step-1: 1.25rem;
   --step-2: 1.5625rem;
@@ -64,26 +76,66 @@
   --s-6: 2rem;
   --s-7: 3rem;
 
-  /* shape: plates are crisp, containers softer, controls in between */
-  --r-plate: 6px;
-  --r-control: 10px;
-  --r-card: 16px;
-  --r-sheet: 22px;
+  /* shape: radii follow hierarchy, not one value everywhere */
+  --r-plate: 8px;
+  --r-control: 12px;
+  --r-card: 20px;
+  --r-sheet: 26px;
+  --r-pill: 999px;
 
-  /* depth: two levels only */
-  --shadow-1: 0 1px 2px rgb(19 32 28 / 0.08), 0 1px 1px rgb(19 32 28 / 0.04);
-  --shadow-2: 0 10px 30px -12px rgb(19 32 28 / 0.35), 0 2px 6px rgb(19 32 28 / 0.08);
+  /* depth: borders first; one soft shadow for what floats */
+  --shadow-1: 0 1px 0 rgb(35 41 35 / 0.06);
+  --shadow-2: 0 14px 34px -16px rgb(35 41 35 / 0.38), 0 2px 6px rgb(35 41 35 / 0.06);
 
   /* motion */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t-fast: 150ms;
   --t-med: 240ms;
 
-  --col: 30rem;
+  --col: 31rem;
   --header-h: 3.75rem;
 
   font-size: calc(106.25% * var(--text-scale, 1));
   color-scheme: light;
+}
+
+/* the dark theme: a night forest, not an inverted page */
+:root[data-theme='dark'] {
+  --ground: #141a16;
+  --surface: #1c241f;
+  --sunk: #18201b;
+  --line: #2f3b34;
+  --line-strong: #74827a;
+  --ink: #eef2e6;
+  --ink-2: #b5bfae;
+  --placeholder: #a2ad9b;
+  --brand: #7fd3a0;
+  --brand-deep: #245c40;
+  --brand-tint: #22352a;
+  --brand-soft: #1f2c24;
+  --on-brand-2: #cfe3d3;
+  --accent: #c5f36d;
+  --accent-ink: #1f2a12;
+  --accent-tint: #2a3519;
+  --arrive: #ff9c85;
+  --btn-bg: #c5f36d;
+  --btn-ink: #1f2a12;
+  --btn-hover: #d7fa93;
+  --warn: #f2c46b;
+  --warn-ink: #f6d68f;
+  --warn-tint: #352a12;
+  --error: #ff8a80;
+  --error-tint: #3b1f1c;
+  --ok: #7fd3a0;
+  --ok-tint: #22352a;
+  --focus: #c5f36d;
+  --focus-halo: #141a16;
+  --route-best: #8ee0ae;
+  --route-fast: #a9b8e0;
+  --route-alt: #ff9c85;
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-2: 0 16px 36px -14px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
 }
 
 /* ================= base ================= */
@@ -120,7 +172,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   line-height: 1.12;
   margin: 0 0 0.5em;
   font-weight: 800;
@@ -145,7 +197,7 @@ p {
   text-wrap: pretty;
 }
 a {
-  color: var(--petrol);
+  color: var(--brand);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.18em;
 }
@@ -176,8 +228,8 @@ b {
   position: absolute;
   left: var(--s-2);
   top: -4rem;
-  background: var(--balise);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 700;
   padding: var(--s-3) var(--s-4);
   border-radius: var(--r-control);
@@ -193,47 +245,52 @@ b {
   font-weight: 400;
 }
 
-/* ================= header: the sign panel ================= */
+/* ================= header: quiet paper, the way marked in lime ================= */
 
 .site-header {
-  background: var(--petrol-deep);
-  color: #fff;
+  background: var(--ground);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 20;
-}
-.site-header :focus-visible {
-  outline-color: var(--balise);
 }
 .site-header__inner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-2) var(--s-5);
+  gap: var(--s-2) var(--s-4);
   min-height: var(--header-h);
   padding: 0 var(--s-4);
 }
 .wordmark {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   min-height: 44px;
-  color: #fff;
+  color: var(--ink);
   text-decoration: none;
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.2rem;
-  letter-spacing: -0.01em;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
   margin-right: auto;
 }
 .wordmark__mark {
   flex: none;
-  transition: transform var(--t-med) var(--ease);
+}
+.wordmark__mark .logo-path {
+  transition: stroke-dashoffset 600ms var(--ease);
 }
 .wordmark:hover {
-  color: #fff;
+  color: var(--ink);
 }
-.wordmark:hover .wordmark__mark {
-  transform: translateX(3px);
+.wordmark:hover .logo-end {
+  transform: scale(1.15);
+}
+.logo-end {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--t-med) var(--ease);
 }
 
 .nav {
@@ -248,36 +305,63 @@ b {
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
   min-height: 44px;
   padding: 0 var(--s-3);
-  color: var(--on-deep-2);
-  font-weight: 600;
+  color: var(--ink-2);
+  font-weight: 700;
   text-decoration: none;
-  border-radius: var(--r-control);
+  border-radius: var(--r-pill);
   transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
-.nav a::after {
-  content: '';
-  position: absolute;
-  left: var(--s-3);
-  right: var(--s-3);
-  bottom: 4px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--balise);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--t-med) var(--ease);
-}
 .nav a:hover {
-  color: #fff;
-  background: rgb(255 255 255 / 0.07);
+  color: var(--ink);
+  background: var(--sunk);
 }
 .nav a[aria-current='page'] {
-  color: #fff;
+  color: var(--ink);
+  background: var(--brand-tint);
 }
-.nav a[aria-current='page']::after {
-  transform: scaleX(1);
+.nav a[aria-current='page']::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.avatar-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+:root[data-theme='dark'] .avatar-dot {
+  color: var(--accent-ink);
+}
+.nav a[aria-current='page']:has(.avatar-dot)::before {
+  display: none;
+}
+.theme-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-btn:hover {
+  border-color: var(--line-strong);
 }
 
 .menu-btn {
@@ -380,7 +464,7 @@ html {
   top: 0.38em;
   width: 1rem;
   height: 0.7rem;
-  background: var(--balise);
+  background: var(--accent);
   clip-path: polygon(0 0, 72% 0, 100% 50%, 72% 100%, 0 100%);
 }
 .example-btn.btn {
@@ -399,7 +483,7 @@ fieldset {
 }
 legend,
 .field-label {
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-weight: 700;
   font-size: 1.05rem;
   padding: 0;
@@ -438,7 +522,7 @@ select:focus-visible,
 textarea:focus-visible {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--balise), 0 0 0 4.5px var(--ink);
+  box-shadow: 0 0 0 3px var(--accent), 0 0 0 4.5px var(--ink);
 }
 input::placeholder,
 textarea::placeholder {
@@ -495,9 +579,9 @@ input[aria-invalid='true'] {
   min-height: 48px;
   padding: 0.55rem 1.2rem;
   border-radius: var(--r-control);
-  border: 1.5px solid var(--petrol);
-  background: var(--petrol);
-  color: #fff;
+  border: 1.5px solid var(--btn-bg);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
   cursor: pointer;
   text-decoration: none;
   line-height: 1.2;
@@ -506,9 +590,9 @@ input[aria-invalid='true'] {
     transform var(--t-fast) var(--ease);
 }
 .btn:hover {
-  background: var(--petrol-deep);
-  border-color: var(--petrol-deep);
-  color: #fff;
+  background: var(--btn-hover);
+  border-color: var(--btn-hover);
+  color: var(--btn-ink);
 }
 .btn:active:not([disabled]) {
   transform: translateY(1px);
@@ -523,8 +607,8 @@ input[aria-invalid='true'] {
   color: var(--ink);
 }
 .btn--quiet:hover {
-  background: var(--petrol-soft);
-  border-color: var(--petrol);
+  background: var(--brand-soft);
+  border-color: var(--brand);
   color: var(--ink);
 }
 .btn--block {
@@ -554,7 +638,7 @@ input[aria-invalid='true'] {
   margin-left: auto;
   border: 0;
   background: none;
-  color: var(--petrol);
+  color: var(--brand);
   cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
@@ -599,8 +683,8 @@ input[aria-invalid='true'] {
   border-color: var(--ink);
 }
 .choice input:checked + span {
-  border-color: var(--petrol-deep);
-  background: var(--petrol-deep);
+  border-color: var(--brand-deep);
+  background: var(--brand-deep);
   color: #fff;
 }
 .choice input:checked + span::before {
@@ -608,7 +692,7 @@ input[aria-invalid='true'] {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: var(--balise);
+  background: var(--accent);
 }
 .choice input:focus-visible + span {
   outline: 3px solid var(--focus);
@@ -627,7 +711,7 @@ input[aria-invalid='true'] {
   width: 1.35rem;
   height: 1.35rem;
   margin-top: 0.12rem;
-  accent-color: var(--petrol);
+  accent-color: var(--brand);
   flex: none;
 }
 
@@ -660,7 +744,7 @@ input[aria-invalid='true'] {
 }
 .combo__option[aria-selected='true'],
 .combo__option:hover {
-  background: var(--petrol-tint);
+  background: var(--brand-tint);
 }
 .combo__option small {
   display: block;
@@ -705,9 +789,9 @@ input[aria-invalid='true'] {
   box-shadow: inset 0 0 0 4.5px var(--ink);
 }
 .trip-card > .field:last-child::before {
-  border-radius: 4px;
-  background: var(--petrol);
-  box-shadow: inset 0 0 0 4.5px var(--petrol), inset 0 0 0 8px var(--balise);
+  border-radius: 50%;
+  background: var(--arrive);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--arrive);
 }
 .trip-card > .field:first-child::after {
   content: '';
@@ -764,18 +848,18 @@ input[aria-invalid='true'] {
   transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .tile .profile-icon {
-  color: var(--petrol);
+  color: var(--brand);
 }
 .tile input:hover + span {
   border-color: var(--line-strong);
 }
 .tile input:checked + span {
-  border-color: var(--petrol-deep);
-  background: var(--petrol-deep);
+  border-color: var(--brand-deep);
+  background: var(--brand-deep);
   color: #fff;
 }
 .tile input:checked + span .profile-icon {
-  color: var(--balise);
+  color: var(--accent);
 }
 /* chosen = a tick too, not only a colour */
 .tile input:checked + span::after {
@@ -786,7 +870,7 @@ input[aria-invalid='true'] {
   width: 1.2rem;
   height: 1.2rem;
   border-radius: 50%;
-  background: var(--balise)
+  background: var(--accent)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%2313201c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / 80% no-repeat;
 }
@@ -816,7 +900,7 @@ input[aria-invalid='true'] {
 }
 .today > summary .chip {
   min-height: 1.6rem;
-  background: var(--balise-tint);
+  background: var(--accent-tint);
   border-color: transparent;
   color: var(--ink);
   font-weight: 700;
@@ -831,14 +915,14 @@ input[aria-invalid='true'] {
   position: sticky;
   bottom: 0;
   z-index: 5;
-  background: linear-gradient(to bottom, rgb(236 238 232 / 0), var(--ground) 0.9rem);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ground) 0%, transparent), var(--ground) 0.9rem);
   padding: var(--s-4) var(--s-5) var(--s-4);
   margin: 0 calc(-1 * var(--s-5)) var(--s-2);
 }
 .submit-bar .btn {
   min-height: 54px;
   font-size: var(--step-1);
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   box-shadow: var(--shadow-2);
 }
 .submit-bar .error {
@@ -957,7 +1041,7 @@ input[aria-invalid='true'] {
 .route__duration {
   flex: none;
   margin: 0;
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--step-2);
   line-height: 1;
@@ -968,7 +1052,7 @@ input[aria-invalid='true'] {
   white-space: nowrap;
 }
 .route[data-selected='true'] .route__duration {
-  background: var(--petrol-deep);
+  background: var(--brand-deep);
   color: #fff;
 }
 .route__times {
@@ -995,7 +1079,7 @@ input[aria-invalid='true'] {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 2px;
-  background: var(--route-colour, var(--petrol));
+  background: var(--route-colour, var(--brand));
   transform: rotate(45deg);
 }
 
@@ -1076,8 +1160,8 @@ input[aria-invalid='true'] {
   color: var(--ink);
 }
 .route[data-selected='false'] .route__actions .btn:first-child:hover {
-  background: var(--petrol-soft);
-  border-color: var(--petrol);
+  background: var(--brand-soft);
+  border-color: var(--brand);
 }
 
 details {
@@ -1090,7 +1174,7 @@ details > summary {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  color: var(--petrol);
+  color: var(--brand);
   list-style: none;
 }
 details > summary::-webkit-details-marker {
@@ -1120,7 +1204,7 @@ details > summary:hover {
   padding: 0.25rem 0;
 }
 .steps li::marker {
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -1164,9 +1248,9 @@ details > summary:hover {
   min-width: 6.2rem;
   padding: 0.5rem 0.75rem 0.45rem;
   border-radius: var(--r-plate);
-  background: var(--petrol-deep);
+  background: var(--brand-deep);
   color: #fff;
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   line-height: 1;
 }
 .comfort__num {
@@ -1179,7 +1263,7 @@ details > summary:hover {
 .comfort__unit {
   font-weight: 700;
   font-size: 1rem;
-  color: var(--on-deep-2);
+  color: var(--on-brand-2);
 }
 .comfort__label {
   grid-column: 1 / -1;
@@ -1187,7 +1271,7 @@ details > summary:hover {
   font-family: var(--font-body);
   font-weight: 600;
   font-size: 0.8rem;
-  color: var(--on-deep-2);
+  color: var(--on-brand-2);
 }
 .comfort__none {
   grid-column: 1 / -1;
@@ -1222,7 +1306,7 @@ details > summary:hover {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 3px 0 0 3px;
-  background: var(--petrol);
+  background: var(--brand);
 }
 .comfort[data-scored='false'] .coverage__known {
   background: var(--line-strong);
@@ -1266,7 +1350,7 @@ details > summary:hover {
   font-size: var(--step--1);
 }
 .criterion__num {
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-weight: 700;
   text-align: right;
 }
@@ -1281,10 +1365,10 @@ details > summary:hover {
 .bar span {
   display: block;
   height: 100%;
-  background: var(--petrol);
+  background: var(--brand);
 }
 .bar[data-partial='true'] span {
-  background: repeating-linear-gradient(-45deg, var(--petrol) 0 4px, color-mix(in srgb, var(--petrol) 55%, white) 4px 7px);
+  background: repeating-linear-gradient(-45deg, var(--brand) 0 4px, color-mix(in srgb, var(--brand) 55%, white) 4px 7px);
 }
 
 /* ================= relief ================= */
@@ -1349,7 +1433,7 @@ details > summary:hover {
   position: absolute;
   left: var(--s-3);
   top: var(--s-3);
-  background: rgb(251 252 249 / 0.96);
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--r-control);
   box-shadow: var(--shadow-1);
@@ -1403,7 +1487,7 @@ details > summary:hover {
   top: var(--s-3);
   left: 50%;
   transform: translateX(-50%);
-  background: var(--petrol-deep);
+  background: var(--brand-deep);
   color: #fff;
   border-radius: var(--r-control);
   padding: 0.5rem 0.85rem;
@@ -1418,20 +1502,20 @@ details > summary:hover {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 5px var(--ink), 0 1px 4px rgb(19 32 28 / 0.4);
+  background: #c5f36d;
+  box-shadow: inset 0 0 0 5px #232923, 0 1px 4px rgb(19 32 28 / 0.4);
   color: #fff;
   font-weight: 800;
   font-size: 13px;
   line-height: 1;
 }
-/* arrival: a pin standing on its point, with the yellow "here" dot */
+/* arrival: a terracotta pin standing on its point: the end of the path */
 .pin--to {
   width: 30px;
   height: 30px;
   border-radius: 50% 50% 50% 4px;
   transform: rotate(-45deg);
-  background: var(--petrol);
+  background: #b84332;
   box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgb(19 32 28 / 0.45);
   margin-bottom: 4px;
 }
@@ -1440,12 +1524,12 @@ details > summary:hover {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--balise);
+  background: #fff;
 }
 .pin--warn {
   width: 22px;
   height: 22px;
-  background: var(--warn);
+  background: #8a5a00;
   box-shadow: 0 0 0 2px #fff, 0 1px 3px rgb(19 32 28 / 0.4);
 }
 .pin--me {
@@ -1457,13 +1541,13 @@ details > summary:hover {
 .pin--here {
   width: 18px;
   height: 18px;
-  background: var(--balise);
-  box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 3px rgb(255 255 255 / 0.9), 0 1px 4px rgb(19 32 28 / 0.45);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2.5px #232923, 0 0 0 3px rgb(255 255 255 / 0.9), 0 1px 4px rgb(19 32 28 / 0.45);
 }
 .pin--pick,
 .pin--report {
-  background: var(--balise);
-  box-shadow: inset 0 0 0 5px var(--ink), 0 1px 4px rgb(19 32 28 / 0.4);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 5px #232923, 0 1px 4px rgb(19 32 28 / 0.4);
 }
 
 /* phone map sheet (only inside the full-screen map) */
@@ -1536,7 +1620,7 @@ th {
 .formula {
   font-family: var(--font-body);
   font-weight: 600;
-  background: var(--petrol-soft);
+  background: var(--brand-soft);
   border-left: 0;
   border-radius: var(--r-control);
   padding: 0.8rem 1rem;
@@ -1583,7 +1667,7 @@ th {
   left: 50%;
   bottom: var(--s-5);
   transform: translateX(-50%);
-  background: var(--petrol-deep);
+  background: var(--brand-deep);
   color: #fff;
   padding: 0.75rem 1.1rem;
   border-radius: var(--r-control);
@@ -1600,7 +1684,7 @@ th {
   padding: var(--s-5) var(--s-4) var(--s-7);
 }
 .guidance__now {
-  background: var(--petrol-deep);
+  background: var(--brand-deep);
   color: #fff;
   border-radius: var(--r-card);
   padding: var(--s-5);
@@ -1611,28 +1695,28 @@ th {
   color: var(--ink);
 }
 .guidance__distance {
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--step-3);
   line-height: 1;
-  color: var(--balise);
+  color: var(--accent);
   margin: 0 0 var(--s-2);
 }
 .guidance__instruction {
-  font-family: var(--font-sign);
+  font-family: var(--font-display);
   font-size: var(--step-3);
   font-weight: 800;
   line-height: 1.1;
   margin: var(--s-1) 0 var(--s-3);
 }
 .guidance__next {
-  color: var(--on-deep-2);
+  color: var(--on-brand-2);
   margin: 0;
 }
 .guidance__now .btn {
-  background: var(--balise);
-  border-color: var(--balise);
-  color: var(--ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* ================= narrow screens ================= */
@@ -1652,14 +1736,14 @@ th {
     padding: 0 0.8rem;
     font: inherit;
     font-weight: 600;
-    color: #fff;
-    background: transparent;
-    border: 1.5px solid rgb(255 255 255 / 0.4);
+    color: var(--ink);
+    background: var(--surface);
+    border: 1.5px solid var(--line);
     border-radius: var(--r-control);
     cursor: pointer;
   }
   .menu-btn:hover {
-    background: rgb(255 255 255 / 0.1);
+    border-color: var(--line-strong);
   }
   #main-nav {
     display: none;
@@ -1740,8 +1824,8 @@ th {
     min-height: 44px;
     border-radius: 999px;
     padding-inline: 1.1rem;
-    background: var(--petrol-deep);
-    border-color: var(--petrol-deep);
+    background: var(--brand-deep);
+    border-color: var(--brand-deep);
     box-shadow: var(--shadow-2);
   }
   /* the sheet names the routes; the legend keeps only works and amenities */
@@ -1822,12 +1906,12 @@ th {
   }
   .map-sheet__switch button b {
     grid-column: 2;
-    font-family: var(--font-sign);
+    font-family: var(--font-display);
     font-size: 1rem;
   }
   .map-sheet__switch button[aria-pressed='true'] {
-    background: var(--petrol-deep);
-    border-color: var(--petrol-deep);
+    background: var(--brand-deep);
+    border-color: var(--brand-deep);
     color: #fff;
   }
   .map-sheet__title {

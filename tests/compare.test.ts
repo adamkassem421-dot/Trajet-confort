@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { comparisonRows, differences, differenceSentence } from '../src/core/compare';
+import type { RouteSummary } from '../src/core/summary';
+
+const base = {
+  role: 'best',
+  title: 'Le plus adapté à vous',
+  duration: 1200,
+  length: 1500,
+  climb: 30,
+  steepestUp: { grade: 7, source: 'measured', at: [0, 0] },
+  stairsVerified: 0,
+  stairsSuspected: 0,
+  busyRoadLength: 0,
+  parkLength: 0,
+  shadePercent: 20,
+  heritage: [],
+  benches: 2,
+  warnings: [],
+  globalScore: 70,
+};
+const mk = (o: object) => ({ ...base, ...o }) as unknown as RouteSummary;
+
+describe('route comparison', () => {
+  it('says the cost first, then the gain, in figures', () => {
+    const ref = mk({});
+    const gentle = mk({ duration: 1200 + 4 * 60, steepestUp: { grade: 3, source: 'measured', at: [0, 0] } });
+    expect(differenceSentence(gentle, ref)).toBe('4 minutes supplémentaires, mais une pente maximale réduite de 7 % à 3 %');
+  });
+
+  it('says nothing when no difference is large enough to be felt', () => {
+    const ref = mk({});
+    const twin = mk({ duration: 1220, climb: 34, busyRoadLength: 80 });
+    expect(differences(twin, ref)).toEqual([]);
+    expect(differenceSentence(twin, ref)).toBeNull();
+  });
+
+  it('a faster route with more stairs is said as a gain then a cost', () => {
+    const ref = mk({});
+    const quick = mk({ duration: 1200 - 3 * 60, stairsVerified: 2 });
+    expect(differenceSentence(quick, ref)).toBe('3 minutes de moins, mais 2 passages avec marches en plus');
+  });
+
+  it('marks the best value only when it clearly stands out', () => {
+    const rows = comparisonRows([mk({}), mk({ duration: 1500, climb: 5 }), mk({ duration: 1210, climb: 28, globalScore: null })]);
+    const time = rows.find((r) => r.label === 'Durée')!;
+    expect(time.best).toBeNull(); // 1200 and 1210 s: no clear winner
+    const climb = rows.find((r) => r.label === 'Montée')!;
+    expect(climb.best).toBe(1);
+    const comfort = rows.find((r) => r.label === 'Confort')!;
+    expect(comfort.values[2]).toBe('Non noté');
+    expect(comfort.best).toBeNull();
+  });
+});
+
+import { nearbyAmenities } from '../src/core/nearby';
+describe('amenities near a route', () => {
+  it('counts points within 100 m of the path, not beyond', () => {
+    // a 400 m path going east along latitude 45.76
+    const path: [number, number][] = [
+      [4.83, 45.76],
+      [4.8351, 45.76],
+    ];
+    const near = [4832000, 45760500]; // about 55 m north of the path
+    const far = [4832000, 45762000]; // about 220 m north
+    const n = nearbyAmenities(path, { benches: [...near, ...far], toilets: far, fountains: near });
+    expect(n).toEqual({ benches: 1, toilets: 0, fountains: 1 });
+  });
+});

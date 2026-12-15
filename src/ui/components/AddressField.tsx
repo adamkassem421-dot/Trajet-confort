@@ -118,7 +118,7 @@ export function AddressField({
         setActive(-1);
         const found = res.length
           ? `${res.length} proposition${res.length > 1 ? "s" : ""}.`
-          : "Aucun lieu trouvé à Lyon ou Villeurbanne.";
+          : "Aucun lieu trouvé. Essayez avec le nom de la rue ou de la ville.";
         setMessage(
           offline
             ? `Hors connexion : rues et arrêts seulement. ${found}`
@@ -168,7 +168,11 @@ export function AddressField({
     onChange(p);
     setText(p.label);
     setOpen(false);
-    setMessage(`Choisi : ${p.label}.`);
+    setMessage(
+      p.outside
+        ? `Choisi : ${p.label}. Ce lieu est hors de la zone couverte (Lyon et Villeurbanne) : le trajet à pied ne pourra pas y être calculé.`
+        : `Choisi : ${p.label}.`,
+    );
   }
 
   function useMyPosition() {
@@ -186,15 +190,11 @@ export function AddressField({
           kind: "my-position",
         };
         const [w, s, e, n] = bbox;
-        if (
+        p.outside =
           p.position[0] < w ||
           p.position[0] > e ||
           p.position[1] < s ||
-          p.position[1] > n
-        ) {
-          setMessage("Vous semblez être en dehors de Lyon et Villeurbanne.");
-          return;
-        }
+          p.position[1] > n;
         choose(p);
       },
       () =>
@@ -272,7 +272,10 @@ export function AddressField({
                   }}
                 >
                   {o.label}
-                  <small>{o.detail}</small>
+                  <small>
+                    {o.detail}
+                    {o.outside ? ", hors zone couverte" : ""}
+                  </small>
                 </li>
               ))}
             </ul>

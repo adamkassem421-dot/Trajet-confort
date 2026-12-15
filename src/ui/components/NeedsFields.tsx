@@ -1,0 +1,94 @@
+import { LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK, type Personal, type StairsRule } from '../../core/profiles';
+
+const STAIRS: [StairsRule, string][] = [
+  ['allow', 'Pas de problème'],
+  ['avoid', 'À éviter si possible'],
+  ['forbid', 'Impossible pour moi'],
+];
+
+/**
+ * The person's permanent needs: strict constraints kept whatever the travel mode.
+ * Used in Mon espace and in the welcome steps; saving is always an explicit action of the page.
+ */
+export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Personal; onChange: (p: Personal) => void; idPrefix?: string }) {
+  const c = value.constraints;
+  const setC = (x: Partial<Personal['constraints']>) => onChange({ ...value, constraints: { ...c, ...x } });
+  return (
+    <>
+      <label className="check">
+        <input type="checkbox" checked={value.rolling} onChange={(e) => onChange({ ...value, rolling: e.target.checked })} />
+        <span>Je me déplace en fauteuil roulant : les pentes comptent dans les deux sens</span>
+      </label>
+      <fieldset>
+        <legend>Les escaliers et les marches</legend>
+        <div className="choices">
+          {STAIRS.map(([v, l]) => (
+            <label className="choice" key={v}>
+              <input type="radio" name={`${idPrefix}-stairs`} checked={c.stairs === v} onChange={() => setC({ stairs: v })} />
+              <span>{l}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="check">
+        <input type="checkbox" checked={c.maxSlope !== null} onChange={(e) => setC({ maxSlope: e.target.checked ? LEGAL_MAX_SLOPE : null })} />
+        <span>Limiter la pente</span>
+      </label>
+      {c.maxSlope !== null && (
+        <div className="field field--indent">
+          <label htmlFor={`${idPrefix}-slope`}>Pente maximale en %</label>
+          <input
+            id={`${idPrefix}-slope`}
+            type="number"
+            min={2}
+            max={15}
+            step={0.5}
+            value={c.maxSlope}
+            onChange={(e) => setC({ maxSlope: Math.min(15, Math.max(2, Number(e.target.value) || LEGAL_MAX_SLOPE)) })}
+            aria-describedby={`${idPrefix}-slope-hint`}
+          />
+          <p id={`${idPrefix}-slope-hint`} className="hint">
+            La norme de la voirie accessible est {LEGAL_MAX_SLOPE} %.
+          </p>
+        </div>
+      )}
+      <label className="check">
+        <input type="checkbox" checked={c.minSidewalk !== null} onChange={(e) => setC({ minSidewalk: e.target.checked ? LEGAL_MIN_SIDEWALK : null })} />
+        <span>Il me faut des trottoirs assez larges</span>
+      </label>
+      {c.minSidewalk !== null && (
+        <div className="field field--indent">
+          <label htmlFor={`${idPrefix}-width`}>Largeur minimale en mètres</label>
+          <input
+            id={`${idPrefix}-width`}
+            type="number"
+            min={0.8}
+            max={3}
+            step={0.1}
+            value={c.minSidewalk}
+            onChange={(e) => setC({ minSidewalk: Math.min(3, Math.max(0.8, Number(e.target.value) || LEGAL_MIN_SIDEWALK)) })}
+            aria-describedby={`${idPrefix}-width-hint`}
+          />
+          <p id={`${idPrefix}-width-hint`} className="hint">
+            La norme est {LEGAL_MIN_SIDEWALK.toLocaleString('fr-FR')} m libres d’obstacle.
+          </p>
+        </div>
+      )}
+      <label className="check">
+        <input type="checkbox" checked={c.avoidRough} onChange={(e) => setC({ avoidRough: e.target.checked })} />
+        <span>Éviter les pavés et les sols irréguliers</span>
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={value.breaks} onChange={(e) => onChange({ ...value, breaks: e.target.checked })} />
+        <span>J’ai besoin de bancs pour faire des pauses</span>
+      </label>
+    </>
+  );
+}
+
+export const PACES: [Personal['pace'], string, string][] = [
+  ['slow', 'Tranquille', 'Je prends mon temps'],
+  ['usual', 'Moyen', 'Comme la plupart des gens'],
+  ['fast', 'Rapide', 'Je marche vite'],
+  ['varies', 'Ça dépend', 'Rythme moyen par défaut'],
+];

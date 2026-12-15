@@ -1,23 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LonLat } from '../../core/geo';
+import { checkPosition, checkTime, END_KEY, walkedSummary, type PositionCheck, type TimeCheck, type TripEnd } from '../../core/guidance';
 import { fmtDist, fmtDuration, type RouteSummary } from '../../core/summary';
+import { frTime, schedule } from '../../core/time';
 import { OffRouteDetector, RouteTracker } from '../../core/tracking';
 import { recordPace } from '../../services/community';
 import { load, save } from '../../services/storage';
 import { LazyMap as MapView, type MapMarker } from '../components/LazyMap';
 import { ROUTE_COLOURS } from '../components/Results';
+import { RouteSwatch } from '../components/RouteSwatch';
 import { runPlan } from '../plan';
 import { nowPlan, useStore } from '../store';
 
-type Phase = 'ready' | 'running' | 'arrived' | 'denied' | 'unavailable';
+/**
+ * check: the questions asked before GPS guidance (time, position)
+ * running: GPS guidance; steps: the steps without GPS; done: the end screen
+ */
+type Phase = 'ready' | 'checking' | 'ask-time' | 'ask-position' | 'running' | 'steps' | 'done' | 'denied' | 'unavailable';
 
-const VIBRATE = { turn: [180, 90, 180], warn: [400, 120, 400], arrive: [600], off: [120, 60, 120, 60, 120] };
 const ANNOUNCE_AHEAD = 30; // m before a step
 const WARN_AHEAD = 50; // m before a point to check
 
 interface Settings {
   voice: boolean;
-  vibrate: boolean;
 }
 
 export function GuidancePage({ index }: { index: number }) {
@@ -39,17 +44,25 @@ export function GuidancePage({ index }: { index: number }) {
 
 function Guide({ route, index }: { route: RouteSummary; index: number }) {
   const store = useStore();
+  const outcome = store.outcome!;
   const tracker = useMemo(() => new RouteTracker(route.coordinates), [route]);
   const stepAlong = useMemo(() => route.steps.map((s) => tracker.alongOf(s.at)), [route, tracker]);
   const warnAlong = useMemo(() => route.warnings.map((w) => (w.at ? tracker.alongOf(w.at) : -1)), [route, tracker]);
 
-  const [settings, setSettings] = useState<Settings>(() => load('guidance', { voice: true, vibrate: true }));
+  // older versions also kept a vibration setting: it is ignored (vibrations were removed)
+  const [settings, setSettings] = useState<Settings>(() => ({ voice: load<Partial<Settings>>('guidance', { voice: true }).voice ?? true }));
   const [phase, setPhase] = useState<Phase>('ready');
+  const [end, setEnd] = useState<TripEnd | null>(null);
+  const [timeCheck, setTimeCheck] = useState<Extract<TimeCheck, { minutes: number }> | null>(null);
+  const [posCheck, setPosCheck] = useState<PositionCheck | null>(null);
   const [me, setMe] = useState<{ at: LonLat; accuracy: number } | null>(null);
   const [along, setAlong] = useState(0);
   const [offRoute, setOffRoute] = useState(false);
   const [announcement, setAnnouncement] = useState('');
-  const [rerouting, setRerouting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [bigMap, setBigMap] = useState(false);
+  const [manualStep, setManualStep] = useState(0);
   /** a passing GPS problem (timeout, no signal): guidance keeps waiting for the next fix */
   const [gpsTrouble, setGpsTrouble] = useState(false);
 
@@ -58,25 +71,37 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   const announcedSteps = useRef(new Set<number>());
   const announcedWarnings = useRef(new Set<number>());
   const detector = useRef(new OffRouteDetector());
-  const started = useRef<{ at: number; along: number } | null>(null);
+  const first = useRef<{ at: number; along: number } | null>(null);
+  const last = useRef<{ at: number; along: number } | null>(null);
   const alongRef = useRef(0);
   const offRef = useRef(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     save('guidance', settings);
   }, [settings]);
   useEffect(() => {
-    // after a reroute, keep guiding without asking for another tap
+    // after a reroute from the person's own position, keep guiding without asking again
     if (sessionStorage.getItem('ttc:autostart')) {
       sessionStorage.removeItem('ttc:autostart');
-      void start();
+      void startGps();
     }
-    return () => stop();
+    return () => {
+      // leaving the page while guided: the trip is abandoned, never counted as walked
+      if (phaseRef.current === 'running') store.endRecent('abandoned');
+      stop();
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // each question and the end screen take the focus, so a screen reader hears them
+    if (['ask-time', 'ask-position', 'done', 'denied', 'unavailable'].includes(phase)) panel.current?.focus();
+  }, [phase]);
 
-  function say(text: string, pattern?: number[]) {
+  function say(text: string) {
     setAnnouncement(text);
     if (settingsRef.current.voice && 'speechSynthesis' in window) {
       speechSynthesis.cancel();
@@ -84,7 +109,6 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
       u.lang = 'fr-FR';
       speechSynthesis.speak(u);
     }
-    if (settingsRef.current.vibrate && pattern && 'vibrate' in navigator) navigator.vibrate(pattern);
   }
 
   function stop() {
@@ -93,6 +117,95 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     void wakeLock.current?.release().catch(() => undefined);
     wakeLock.current = null;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+
+  /* ---------- before starting: the time, then the position ---------- */
+
+  function begin() {
+    const planned = outcome.when && outcome.when !== 'now';
+    if (planned) {
+      const sched = schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration);
+      const t = checkTime(sched.departure, new Date());
+      if (t.kind !== 'on-time') {
+        setTimeCheck(t);
+        setPhase('ask-time');
+        return;
+      }
+    }
+    void checkWhere();
+  }
+
+  async function leaveNow() {
+    // the conditions (light, weather, works) are those of now: plan again before guiding
+    setBusy(true);
+    const plan = { ...outcome.plan, ...nowPlan(), from: outcome.plan.from, to: outcome.plan.to, mode: 'depart' as const };
+    const res = await runPlan(plan, outcome.mode, outcome.profile, outcome.context, store.reports);
+    setBusy(false);
+    if (res.ok && res.outcome.answer.ok) {
+      store.setOutcome({ ...res.outcome, when: 'now' });
+      store.notify('Trajet recalculé pour un départ maintenant.');
+      location.hash = '#/guidage/0';
+    } else {
+      store.notify(res.ok ? 'Pas de trajet à pied adapté pour un départ maintenant.' : res.message);
+      location.hash = '#/';
+    }
+  }
+
+  async function checkWhere() {
+    if (!('geolocation' in navigator)) {
+      setPhase('unavailable');
+      return;
+    }
+    setPhase('checking');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const at: LonLat = [pos.coords.longitude, pos.coords.latitude];
+        setMe({ at, accuracy: pos.coords.accuracy });
+        const bbox = store.network?.area.bbox ?? [4.77, 45.70, 4.92, 45.81];
+        const c = checkPosition(at, pos.coords.accuracy, route.coordinates[0]!, bbox);
+        if (c.kind === 'near') void startGps();
+        else {
+          setPosCheck(c);
+          setPhase('ask-position');
+        }
+      },
+      (err) => setPhase(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+    );
+  }
+
+  async function fromHere() {
+    if (!me) return;
+    setBusy(true);
+    const plan = { ...outcome.plan, ...nowPlan(), to: outcome.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
+    const res = await runPlan(plan, outcome.mode, outcome.profile, outcome.context, store.reports);
+    setBusy(false);
+    if (res.ok && res.outcome.answer.ok) {
+      store.setOutcome({ ...res.outcome, when: 'now' });
+      sessionStorage.setItem('ttc:autostart', '1');
+      location.hash = '#/guidage/0';
+      store.notify('Nouveau trajet calculé depuis votre position.');
+    } else {
+      store.notify('Pas de trajet adapté depuis votre position. Rejoignez le départ prévu ou suivez les étapes.');
+    }
+  }
+
+  /* ---------- GPS guidance ---------- */
+
+  async function startGps() {
+    if (!('geolocation' in navigator)) {
+      setPhase('unavailable');
+      return;
+    }
+    setPhase('running');
+    say(route.steps[0]?.instruction ?? 'C’est parti.');
+    try {
+      const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
+      wakeLock.current = (await nav.wakeLock?.request('screen')) ?? null;
+    } catch {
+      /* the screen may switch off: guidance continues with the voice */
+    }
+    watchId.current = navigator.geolocation.watchPosition(onFix, onGpsError, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   }
 
   function onFix(pos: GeolocationPosition) {
@@ -105,7 +218,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     });
     const p = tracker.locate(at, alongRef.current);
     const isOff = detector.current.update(p.offset, accuracy);
-    if (isOff && !offRef.current) say('Vous avez quitté le trajet prévu.', VIBRATE.off);
+    if (isOff && !offRef.current) say('Vous avez quitté le trajet prévu.');
     offRef.current = isOff;
     setOffRoute(isOff);
     if (isOff) return;
@@ -113,57 +226,25 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     const a = Math.max(p.along, alongRef.current - 15);
     alongRef.current = a;
     setAlong(a);
-    if (!started.current) started.current = { at: pos.timestamp, along: a };
+    if (!first.current) first.current = { at: pos.timestamp, along: a };
+    last.current = { at: pos.timestamp, along: a };
 
     stepAlong.forEach((d, i) => {
       if (i === 0 || announcedSteps.current.has(i)) return;
       if (d - a <= ANNOUNCE_AHEAD) {
         announcedSteps.current.add(i);
         const s = route.steps[i]!;
-        if (s.kind === 'arrive') return;
-        say(s.instruction, VIBRATE.turn);
+        if (s.kind !== 'arrive') say(s.instruction);
       }
     });
     warnAlong.forEach((d, i) => {
       if (d < 0 || announcedWarnings.current.has(i)) return;
       if (d - a <= WARN_AHEAD && d - a > -10) {
         announcedWarnings.current.add(i);
-        say(`Attention : ${route.warnings[i]!.text}`, VIBRATE.warn);
+        say(`Attention : ${route.warnings[i]!.text}`);
       }
     });
-    if (tracker.length - a < 20) arrive(pos.timestamp, a);
-  }
-
-  function arrive(timestamp: number, a: number) {
-    stop();
-    setPhase('arrived');
-    say('Vous êtes à destination.', VIBRATE.arrive);
-    const s = started.current;
-    if (s) {
-      const metres = a - s.along;
-      const hours = (timestamp - s.at) / 3_600_000;
-      if (metres >= 300 && hours > 0) recordPace({ at: new Date().toISOString(), kmh: metres / 1000 / hours, meters: metres });
-    }
-  }
-
-  async function start() {
-    if (!('geolocation' in navigator)) {
-      setPhase('unavailable');
-      return;
-    }
-    setPhase('running');
-    say(route.steps[0]?.instruction ?? 'C’est parti.');
-    try {
-      const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
-      wakeLock.current = (await nav.wakeLock?.request('screen')) ?? null;
-    } catch {
-      /* the screen may switch off: guidance continues with voice and vibration */
-    }
-    watchId.current = navigator.geolocation.watchPosition(onFix, onGpsError, {
-      enableHighAccuracy: true,
-      maximumAge: 2000,
-      timeout: 20000,
-    });
+    if (tracker.length - a < 20) finish('arrived');
   }
 
   function onGpsError(err: GeolocationPositionError) {
@@ -180,15 +261,15 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   }
 
   async function reroute() {
-    const o = store.outcome;
-    if (!o || !me) return;
-    setRerouting(true);
-    const plan = { ...o.plan, ...nowPlan(), to: o.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
-    const res = await runPlan(plan, o.profile, o.context, store.reports);
-    setRerouting(false);
+    if (!me) return;
+    setBusy(true);
+    const plan = { ...outcome.plan, ...nowPlan(), to: outcome.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
+    const res = await runPlan(plan, outcome.mode, outcome.profile, outcome.context, store.reports);
+    setBusy(false);
     if (res.ok && res.outcome.answer.ok) {
       stop();
-      store.setOutcome(res.outcome);
+      phaseRef.current = 'ready'; // not abandoned: guidance goes on with the new route
+      store.setOutcome({ ...res.outcome, when: 'now' });
       sessionStorage.setItem('ttc:autostart', '1');
       location.hash = '#/guidage/0';
       store.notify('Nouveau trajet calculé depuis votre position.');
@@ -197,105 +278,336 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     }
   }
 
+  /** Ends the trip. Only a detected arrival counts the route as walked. */
+  function finish(how: TripEnd) {
+    stop();
+    setConfirmEnd(false);
+    setEnd(how);
+    setPhase('done');
+    store.endRecent(how);
+    try {
+      sessionStorage.setItem(END_KEY, how);
+    } catch {
+      /* the review page will just not know how the trip ended */
+    }
+    if (how === 'arrived') {
+      say('Vous êtes arrivé à destination.');
+      const s = walkedSummary(first.current, last.current);
+      if (s && s.distance >= 300) recordPace({ at: new Date().toISOString(), kmh: s.distance / 1000 / (s.duration / 3600), meters: s.distance });
+    }
+  }
+
+  /* ---------- view ---------- */
+
   const next = stepAlong.findIndex((d, i) => i > 0 && d > along + 5);
   const nextStep = next >= 0 ? route.steps[next] : undefined;
   const after = next >= 0 ? route.steps[next + 1] : undefined;
   const remaining = Math.max(0, tracker.length - along);
   const remainingTime = (route.duration * remaining) / Math.max(1, tracker.length);
+  const progress = Math.min(100, Math.round((100 * along) / Math.max(1, tracker.length)));
+  const upcoming = route.warnings.filter((_, i) => warnAlong[i]! > along - 10).slice(0, 2);
   const markers: MapMarker[] = [
     { at: route.coordinates[0]!, kind: 'from', label: 'Départ' },
     { at: route.coordinates.at(-1)!, kind: 'to', label: 'Arrivée' },
     ...(me ? [{ at: me.at, kind: 'me' as const, label: 'Ma position' }] : []),
   ];
-  const fit = useMemo(() => (me ? [me.at] : route.coordinates), [me, route]);
+  const fit = useMemo(() => (phase === 'running' && me ? [me.at] : route.coordinates), [me, route, phase]);
+  const walked = phase === 'done' ? walkedSummary(first.current, last.current) : null;
+  const basemap = store.mapStyle === 'auto' && outcome.light.planned !== 'day' ? 'nuit' : store.mapStyle;
 
   return (
-    <div className="guidance">
-      <p>
-        <a href="#/" onClick={stop}>
-          Quitter le guidage
-        </a>
-      </p>
-      <h1>{route.title}</h1>
-      <p className="hint">
-        {fmtDist(route.length)}, {fmtDuration(route.duration)}. Gardez le téléphone en main ou en poche : les consignes sont aussi dites à voix haute et par vibrations.
-      </p>
-
-      <fieldset>
-        <legend className="visually-hidden">Réglages du guidage</legend>
-        <label className="check">
-          <input type="checkbox" checked={settings.voice} onChange={(e) => setSettings({ ...settings, voice: e.target.checked })} />
-          <span>Consignes à voix haute</span>
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={settings.vibrate} onChange={(e) => setSettings({ ...settings, vibrate: e.target.checked })} />
-          <span>Vibrations : 2 courtes pour tourner, 2 longues pour un point à vérifier, 1 longue à l’arrivée</span>
-        </label>
-      </fieldset>
-
-      {phase === 'ready' && (
-        <button type="button" className="btn btn--block" onClick={start}>
-          Démarrer le guidage
-        </button>
-      )}
-      {phase === 'denied' && <p className="status status--warn">La localisation est refusée. Autorisez-la dans les réglages du navigateur pour ce site, puis rechargez la page.</p>}
-      {phase === 'unavailable' && <p className="status status--warn">Votre position n’est pas disponible pour l’instant. Vérifiez que la localisation est activée, ou suivez les étapes ci-dessous.</p>}
-
-      {phase === 'running' && (
-        <div className="guidance__now">
-          {gpsTrouble && <p className="status status--warn">Signal GPS perdu pour le moment. Le guidage reprend dès que votre position revient ; les étapes restent listées plus bas.</p>}
-          {offRoute ? (
-            <>
-              <p className="guidance__instruction">Vous avez quitté le trajet</p>
-              <button type="button" className="btn" onClick={reroute} disabled={rerouting}>
-                {rerouting ? 'Calcul…' : 'Recalculer depuis ma position'}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="guidance__distance">{nextStep ? `Dans ${fmtDist(Math.max(0, stepAlong[next]! - along))}` : 'Bientôt arrivé'}</p>
-              <p className="guidance__instruction">{nextStep?.instruction ?? 'Continuez jusqu’à destination'}</p>
-              {after && <p className="guidance__next">Ensuite : {after.instruction}</p>}
-            </>
-          )}
-          <p>
-            Reste {fmtDist(remaining)}, environ {fmtDuration(remainingTime)}
-            {me && me.accuracy > 30 ? `. Position imprécise (${Math.round(me.accuracy)} m)` : ''}
-          </p>
-        </div>
-      )}
-      <p className="visually-hidden" aria-live="assertive">
-        {announcement}
-      </p>
-
-      {phase === 'arrived' && (
-        <div className="panel">
-          <h2>Vous êtes à destination</h2>
-          <p>Comment s’est passé ce trajet ? Votre avis aide à améliorer les prochains calculs.</p>
-          <a className="btn" href={`#/avis/${index}`}>
-            Donner mon avis
+    <div className={`guide${bigMap ? ' guide--big-map' : ''}`}>
+      <div className="guide__panel">
+        <p className="guide__back">
+          <a
+            href="#/"
+            onClick={() => {
+              if (phaseRef.current === 'running') store.endRecent('abandoned');
+              phaseRef.current = 'ready';
+              stop();
+            }}
+          >
+            Revenir aux trajets
           </a>
-        </div>
-      )}
+        </p>
+        <h1 className="guide__title">
+          <RouteSwatch role={route.role} /> {route.title}
+        </h1>
+        <p className="hint">
+          {outcome.plan.from?.label} → {outcome.plan.to?.label}, {fmtDist(route.length)}, {fmtDuration(route.duration)}
+        </p>
 
-      <div className="map-wrap--inline">
-        <MapView label="Carte du guidage" lines={[{ coordinates: route.coordinates, colour: ROUTE_COLOURS[route.role], selected: true }]} markers={markers} fit={fit} />
+        {phase === 'ready' && (
+          <div className="guide__start">
+            <p>Le guidage suit votre position et annonce chaque changement de direction à l’écran et, si vous le souhaitez, à voix haute.</p>
+            <VoiceToggle settings={settings} setSettings={setSettings} />
+            <button type="button" className="btn btn--block btn--go" onClick={begin}>
+              Démarrer le guidage
+            </button>
+            <button type="button" className="btn btn--quiet btn--block" onClick={() => setPhase('steps')}>
+              Suivre les étapes sans GPS
+            </button>
+          </div>
+        )}
+
+        {phase === 'checking' && (
+          <p className="status" role="status">
+            Recherche de votre position…
+          </p>
+        )}
+
+        {phase === 'ask-time' && timeCheck && (
+          <div className="ask" ref={panel} tabIndex={-1} role="group" aria-labelledby="ask-time-title">
+            <h2 id="ask-time-title">{timeCheck.kind === 'early' ? 'Ce trajet est prévu plus tard' : 'L’heure prévue est passée'}</h2>
+            <p>
+              Départ prévu à {frTime(schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration).departure)},{' '}
+              {timeCheck.kind === 'early' ? `dans ${fmtMinutes(timeCheck.minutes)}` : `il y a ${fmtMinutes(timeCheck.minutes)}`}. La lumière, la météo et les chantiers peuvent être différents maintenant.
+            </p>
+            <div className="ask__actions">
+              <button type="button" className="btn" onClick={leaveNow} disabled={busy}>
+                {busy ? 'Calcul…' : 'Partir maintenant'}
+              </button>
+              <a className="btn btn--quiet" href="#/">
+                Modifier l’heure
+              </a>
+              <button type="button" className="btn btn--quiet" onClick={() => void checkWhere()}>
+                Conserver le trajet prévu
+              </button>
+            </div>
+            <p className="hint">« Partir maintenant » recalcule le trajet avec les conditions de maintenant.</p>
+          </div>
+        )}
+
+        {phase === 'ask-position' && posCheck && (
+          <div className="ask" ref={panel} tabIndex={-1} role="group" aria-labelledby="ask-pos-title">
+            {posCheck.kind === 'outside' ? (
+              <>
+                <h2 id="ask-pos-title">Vous êtes hors de la zone couverte</h2>
+                <p>Le guidage GPS fonctionne à Lyon et Villeurbanne. Vous êtes à {fmtDist(posCheck.distance)} du départ : suivez les étapes sans GPS, ou démarrez une fois dans la zone.</p>
+              </>
+            ) : posCheck.kind === 'imprecise' ? (
+              <>
+                <h2 id="ask-pos-title">Position trop imprécise</h2>
+                <p>Votre position est connue à {fmtDist(posCheck.accuracy)} près : impossible de savoir si vous êtes au départ. Réessayez à l’extérieur, ou choisissez une autre façon de suivre le trajet.</p>
+              </>
+            ) : (
+              <>
+                <h2 id="ask-pos-title">Vous êtes loin du départ</h2>
+                <p>Vous êtes à {fmtDist(posCheck.distance)} du départ prévu ({outcome.plan.from?.label}).</p>
+              </>
+            )}
+            <div className="ask__actions">
+              {posCheck.kind === 'far' && (
+                <button type="button" className="btn" onClick={fromHere} disabled={busy}>
+                  {busy ? 'Calcul…' : 'Recalculer depuis ma position'}
+                </button>
+              )}
+              {posCheck.kind === 'imprecise' && (
+                <button type="button" className="btn" onClick={() => void checkWhere()}>
+                  Réessayer
+                </button>
+              )}
+              {posCheck.kind !== 'outside' && (
+                <button type="button" className="btn btn--quiet" onClick={() => void startGps()}>
+                  Utiliser ma position et rejoindre le départ
+                </button>
+              )}
+              <button type="button" className="btn btn--quiet" onClick={() => setPhase('steps')}>
+                Suivre les étapes sans GPS
+              </button>
+              <button type="button" className="btn btn--quiet" onClick={() => setPhase('ready')}>
+                Retour
+              </button>
+            </div>
+          </div>
+        )}
+
+        {(phase === 'denied' || phase === 'unavailable') && (
+          <div className="ask" ref={panel} tabIndex={-1} role="group" aria-labelledby="gps-title">
+            <h2 id="gps-title">{phase === 'denied' ? 'Localisation refusée' : 'Position indisponible'}</h2>
+            <p>
+              {phase === 'denied'
+                ? 'Autorisez la localisation pour ce site dans les réglages du navigateur, puis réessayez. Vous pouvez aussi suivre les étapes sans GPS.'
+                : 'Votre position n’est pas disponible pour l’instant. Vérifiez que la localisation est activée, ou suivez les étapes sans GPS.'}
+            </p>
+            <div className="ask__actions">
+              <button type="button" className="btn" onClick={() => setPhase('steps')}>
+                Suivre les étapes sans GPS
+              </button>
+              <button type="button" className="btn btn--quiet" onClick={() => setPhase('ready')}>
+                Retour
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phase === 'running' && (
+          <>
+            <div className="instruction" aria-live="off">
+              {gpsTrouble && <p className="status status--warn">Signal GPS perdu pour le moment. Le guidage reprend dès que votre position revient.</p>}
+              {offRoute ? (
+                <>
+                  <p className="instruction__text">Vous avez quitté le trajet</p>
+                  <button type="button" className="btn" onClick={reroute} disabled={busy}>
+                    {busy ? 'Calcul…' : 'Recalculer depuis ma position'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="instruction__distance">{nextStep ? `Dans ${fmtDist(Math.max(0, stepAlong[next]! - along))}` : 'Bientôt arrivé'}</p>
+                  <p className="instruction__text">{nextStep?.instruction ?? 'Continuez jusqu’à destination'}</p>
+                  {after && <p className="instruction__next">Ensuite : {after.instruction}</p>}
+                </>
+              )}
+            </div>
+            <div className="progress">
+              <div className="progress__bar" role="progressbar" aria-label="Avancement du trajet" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+                <span style={{ width: `${progress}%` }} />
+              </div>
+              <p>
+                Reste {fmtDist(remaining)}, environ {fmtDuration(remainingTime)}
+                {me && me.accuracy > 30 ? `. Position connue à ${Math.round(me.accuracy)} m près` : ''}
+              </p>
+            </div>
+            {upcoming.length > 0 && (
+              <ul className="warnings" aria-label="Prochains points à vérifier">
+                {upcoming.map((w) => (
+                  <li key={w.text}>{w.text}</li>
+                ))}
+              </ul>
+            )}
+            <VoiceToggle settings={settings} setSettings={setSettings} />
+            <EndControl confirm={confirmEnd} setConfirm={setConfirmEnd} onEnd={() => finish('ended')} />
+          </>
+        )}
+
+        {phase === 'steps' && (
+          <>
+            <div className="instruction">
+              <p className="instruction__distance">
+                Étape {manualStep + 1} sur {route.steps.length}
+              </p>
+              <p className="instruction__text" aria-live="polite">
+                {route.steps[manualStep]?.instruction}
+              </p>
+              {route.steps[manualStep]!.distance > 0 && <p className="instruction__next">Sur {fmtDist(route.steps[manualStep]!.distance)}</p>}
+            </div>
+            <div className="ask__actions">
+              <button type="button" className="btn btn--quiet" onClick={() => setManualStep((s) => Math.max(0, s - 1))} disabled={manualStep === 0}>
+                Étape précédente
+              </button>
+              <button type="button" className="btn" onClick={() => setManualStep((s) => Math.min(route.steps.length - 1, s + 1))} disabled={manualStep >= route.steps.length - 1}>
+                Étape suivante
+              </button>
+            </div>
+            <EndControl confirm={confirmEnd} setConfirm={setConfirmEnd} onEnd={() => finish('ended')} />
+          </>
+        )}
+
+        {phase === 'done' && end && (
+          <div className="end" ref={panel} tabIndex={-1} role="group" aria-labelledby="end-title">
+            <h2 id="end-title">{end === 'arrived' ? 'Vous êtes arrivé à destination !' : 'Trajet terminé'}</h2>
+            {walked ? (
+              <dl className="facts">
+                <div>
+                  <dt>Parcouru sur le trajet</dt>
+                  <dd>{fmtDist(walked.distance)}</dd>
+                </div>
+                <div>
+                  <dt>Temps de marche guidée</dt>
+                  <dd>{fmtDuration(walked.duration)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="hint">Pas assez de positions GPS pour dire quelle distance a été parcourue.</p>
+            )}
+            {end !== 'arrived' && <p>L’arrivée n’a pas été détectée : ce trajet n’est pas compté comme effectué.</p>}
+            <div className="ask__actions">
+              <a className="btn" href={`#/avis/${index}`}>
+                Donner mon avis
+              </a>
+              <a className="btn btn--quiet" href="#/">
+                Nouveau trajet
+              </a>
+            </div>
+          </div>
+        )}
+
+        <p className="visually-hidden" aria-live="assertive">
+          {announcement}
+        </p>
+
+        <details className="guide__steps">
+          <summary>Toutes les étapes ({route.steps.length})</summary>
+          <ol className="steps">
+            {route.steps.map((s, i) => (
+              <li key={i} aria-current={(phase === 'running' && nextStep === s) || (phase === 'steps' && manualStep === i) ? 'step' : undefined}>
+                {s.instruction}
+                {s.distance > 0 && <span className="dist">, {fmtDist(s.distance)}</span>}
+              </li>
+            ))}
+          </ol>
+        </details>
       </div>
 
-      <h2>Toutes les étapes</h2>
-      <ol className="steps">
-        {route.steps.map((s, i) => (
-          <li key={i} aria-current={nextStep === s ? 'step' : undefined}>
-            {s.instruction}
-            {s.distance > 0 && <span className="dist">, {fmtDist(s.distance)}</span>}
-          </li>
-        ))}
-      </ol>
-      {phase !== 'arrived' && (
-        <p>
-          <a href={`#/avis/${index}`}>Terminer et donner mon avis</a>
-        </p>
-      )}
+      <div className="guide__map">
+        <button type="button" className="btn btn--quiet btn--small guide__enlarge" aria-pressed={bigMap} onClick={() => setBigMap((b) => !b)}>
+          {bigMap ? 'Réduire la carte' : 'Agrandir la carte'}
+        </button>
+        <div className="guide__map-box">
+          <MapView
+            label="Carte du guidage"
+            lines={[{ coordinates: route.coordinates, colour: ROUTE_COLOURS[route.role], selected: true }]}
+            markers={markers}
+            fit={fit}
+            pois={store.network?.pois}
+            basemap={basemap}
+            onBasemap={store.setMapStyle}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function fmtMinutes(m: number): string {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return `${h} h ${String(m % 60).padStart(2, '0')}`;
+}
+
+function VoiceToggle({ settings, setSettings }: { settings: Settings; setSettings: (s: Settings) => void }) {
+  return (
+    <label className="check">
+      <input type="checkbox" checked={settings.voice} onChange={(e) => setSettings({ ...settings, voice: e.target.checked })} />
+      <span>Consignes à voix haute</span>
+    </label>
+  );
+}
+
+/** Ending the trip takes two actions at most: « Terminer le trajet », then « Oui, terminer ». */
+function EndControl({ confirm, setConfirm, onEnd }: { confirm: boolean; setConfirm: (c: boolean) => void; onEnd: () => void }) {
+  const yes = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirm) yes.current?.focus();
+  }, [confirm]);
+  if (!confirm)
+    return (
+      <button type="button" className="btn btn--quiet btn--block btn--end" onClick={() => setConfirm(true)}>
+        Terminer le trajet
+      </button>
+    );
+  return (
+    <div className="confirm" role="group" aria-labelledby="confirm-end">
+      <p id="confirm-end">Arrêter le guidage maintenant ? La localisation et la voix s’arrêtent.</p>
+      <div className="ask__actions">
+        <button ref={yes} type="button" className="btn" onClick={onEnd}>
+          Oui, terminer
+        </button>
+        <button type="button" className="btn btn--quiet" onClick={() => setConfirm(false)}>
+          Continuer le guidage
+        </button>
+      </div>
     </div>
   );
 }

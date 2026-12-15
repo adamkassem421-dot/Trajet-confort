@@ -1,4 +1,4 @@
-/** Simple pictograms for the profiles: recognised at a glance, before reading the label. */
+/** Simple pictograms for the travel modes: recognised at a glance, before reading the label. */
 import type { ReactElement } from "react";
 const PATHS: Record<string, ReactElement> = {
   // a person walking
@@ -38,6 +38,28 @@ const PATHS: Record<string, ReactElement> = {
       <circle cx="15" cy="20" r="1.6" />
     </>
   ),
+  // a walker leaning forward, with speed lines
+  presse: (
+    <>
+      <circle cx="15" cy="3.5" r="2" />
+      <path d="M14 7.2 11 13l3.2 3L13.5 22M14 7.2l2.6 4.3 3.4.8M11 13l-2.8 3.4L5.5 21M14 7.2 9.8 8.6 8 12" />
+      <path d="M2.5 9.5h3M2 13h2.5" />
+    </>
+  ),
+  // a tree and a breeze
+  "prendre-air": (
+    <>
+      <path d="M9 21v-6M9 15c-3.3 0-5-2-5-4.6C4 7.3 6.3 5 9 5s5 2.3 5 5.4C14 13 12.3 15 9 15Z" />
+      <path d="M16 8.5h3.5a1.8 1.8 0 1 0-1.8-1.8M16 12h5.5M17 15.5h2.6a1.6 1.6 0 1 1-1.6 1.6" />
+    </>
+  ),
+  // a compass: finding your way through the city
+  decouverte: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8Z" />
+    </>
+  ),
   // sliders: your own settings
   personnalise: (
     <>
@@ -48,12 +70,12 @@ const PATHS: Record<string, ReactElement> = {
   ),
 };
 
-export function ProfileIcon({ id }: { id: string }) {
+export function ProfileIcon({ id, size = 28 }: { id: string; size?: number }) {
   return (
     <svg
       className="profile-icon"
-      width="28"
-      height="28"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       aria-hidden="true"
       fill="none"

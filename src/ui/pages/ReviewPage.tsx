@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CRITERIA_LABELS, type Criteria } from '../../core/profiles';
+import { END_KEY, type TripEnd } from '../../core/guidance';
 import { accountsAvailable, submitReview } from '../../services/community';
 import { useStore } from '../store';
 
@@ -9,6 +10,18 @@ const COMFORT = [
   ['difficile', 'Difficile'],
 ] as const;
 
+const END_WORDS: Record<TripEnd, string> = { arrived: 'arrivée détectée', ended: 'trajet terminé avant l’arrivée', abandoned: 'trajet interrompu' };
+
+function readEnd(): TripEnd | undefined {
+  try {
+    const v = sessionStorage.getItem(END_KEY);
+    return v === 'arrived' || v === 'ended' || v === 'abandoned' ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** « Avis sur le trajet »: one required answer (the stars), everything else optional and folded. */
 export function ReviewPage({ index }: { index: number }) {
   const { outcome } = useStore();
   const route = outcome?.answer.ok ? outcome.answer.routes[index] : undefined;
@@ -17,7 +30,9 @@ export function ReviewPage({ index }: { index: number }) {
   const [criteria, setCriteria] = useState<Record<string, number>>({});
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
-  const [done, setDone] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<{ title: string; text: string } | null>(null);
+  const [end] = useState(readEnd);
 
   if (!outcome || !route) {
     return (
@@ -32,107 +47,132 @@ export function ReviewPage({ index }: { index: number }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!rating || !comfort) {
-      setError('Donnez une note générale et dites si le trajet était facile, correct ou difficile.');
+    if (!rating) {
+      setError('Choisissez une note de 1 à 5 étoiles.');
+      document.getElementById('star-1')?.focus();
       return;
     }
     setError('');
-    const res = await submitReview({
-      routeTitle: route!.title,
-      from: outcome!.plan.from?.label ?? '',
-      to: outcome!.plan.to?.label ?? '',
-      profileId: outcome!.profile.id,
-      length: route!.length,
-      duration: route!.duration,
-      rating,
-      comfort,
-      criteria,
-      comment: comment.trim().slice(0, 1000),
-    });
-    setDone(res.synced ? 'Merci, votre avis est enregistré et partagé avec l’équipe.' : 'Merci, votre avis est enregistré sur cet appareil.');
+    setSending(true);
+    try {
+      const res = await submitReview({
+        routeTitle: route!.title,
+        from: outcome!.plan.from?.label ?? '',
+        to: outcome!.plan.to?.label ?? '',
+        profileId: outcome!.mode.id,
+        length: route!.length,
+        duration: route!.duration,
+        rating,
+        ...(comfort ? { comfort } : {}),
+        ...(end ? { end } : {}),
+        criteria,
+        comment: comment.trim().slice(0, 1000),
+      });
+      if (!res.ok && !res.synced) setDone({ title: 'Avis non enregistré', text: 'Le stockage de cet appareil est plein ou désactivé : l’avis n’a pas pu être gardé.' });
+      else if (res.synced) setDone({ title: 'Merci', text: 'Votre avis est enregistré sur cet appareil et envoyé à l’équipe.' });
+      else if (res.failed) setDone({ title: 'Merci', text: 'Votre avis est enregistré sur cet appareil. L’envoi à l’équipe a échoué : il n’est pas partagé.' });
+      else setDone({ title: 'Merci', text: 'Votre avis est enregistré sur cet appareil seulement. Il n’est envoyé à personne.' });
+    } catch {
+      setError('L’avis n’a pas pu être enregistré. Réessayez.');
+    } finally {
+      setSending(false);
+    }
   }
 
   if (done) {
     return (
       <div className="page">
-        <h1>Merci</h1>
-        <p role="status">{done}</p>
+        <h1>{done.title}</h1>
+        <p role="status">{done.text}</p>
         <p>Un endroit précis posait problème (marche, obstacle, trottoir étroit…) ?</p>
-        <p>
+        <div className="ask__actions">
           <a className="btn" href="#/signaler">
             Signaler un problème
-          </a>{' '}
+          </a>
           <a className="btn btn--quiet" href="#/">
             Nouveau trajet
           </a>
-        </p>
+        </div>
       </div>
     );
   }
 
   const keys = Object.keys(CRITERIA_LABELS) as (keyof Criteria)[];
   return (
-    <div className="page">
+    <div className="page page--narrow">
       <h1>Avis sur le trajet</h1>
       <p className="lead">
         {route.title} : {outcome.plan.from?.label} → {outcome.plan.to?.label}
+        {end && <span className="hint"> ({END_WORDS[end]})</span>}
       </p>
       <form onSubmit={submit} noValidate>
-        <fieldset>
-          <legend>Note générale (obligatoire)</legend>
-          <div className="choices">
+        <fieldset className="stars-field" aria-describedby={error ? 'review-error' : undefined}>
+          <legend>Votre note</legend>
+          <div className="stars">
             {[1, 2, 3, 4, 5].map((n) => (
-              <label className="choice" key={n}>
-                <input type="radio" name="rating" checked={rating === n} onChange={() => setRating(n)} />
-                <span>
-                  {n} sur 5
+              <label className="star" key={n} data-on={n <= rating || undefined}>
+                <input id={`star-${n}`} type="radio" name="rating" checked={rating === n} onChange={() => setRating(n)} aria-invalid={!!error || undefined} />
+                <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 3.2 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.6l6-.9Z" />
+                </svg>
+                <span className="visually-hidden">
+                  {n} étoile{n > 1 ? 's' : ''} sur 5
                 </span>
               </label>
             ))}
           </div>
+          <p className="hint">{rating ? `${rating} sur 5` : 'Seule la note est demandée.'}</p>
         </fieldset>
-        <fieldset>
-          <legend>Pour vous, ce trajet était (obligatoire)</legend>
-          <div className="choices">
-            {COMFORT.map(([v, l]) => (
-              <label className="choice" key={v}>
-                <input type="radio" name="comfort" checked={comfort === v} onChange={() => setComfort(v)} />
-                <span>{l}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="hint">Si vous le souhaitez, notez chaque critère de 1 (très mal) à 5 (très bien).</p>
-        {keys.map((k) => (
-          <fieldset key={k}>
-            <legend>
-              {CRITERIA_LABELS[k]} <span className="hint">(facultatif)</span>
-            </legend>
+
+        <details className="optional">
+          <summary>Ajouter des précisions (facultatif)</summary>
+          <fieldset>
+            <legend>Pour vous, ce trajet était</legend>
             <div className="choices">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <label className="choice" key={n}>
-                  <input type="radio" name={`c-${k}`} checked={criteria[k] === n} onChange={() => setCriteria({ ...criteria, [k]: n })} />
-                  <span>{n}</span>
+              {COMFORT.map(([v, l]) => (
+                <label className="choice" key={v}>
+                  <input type="radio" name="comfort" checked={comfort === v} onChange={() => setComfort(v)} />
+                  <span>{l}</span>
                 </label>
               ))}
             </div>
           </fieldset>
-        ))}
-        <div className="field">
-          <label htmlFor="review-comment">
-            Commentaire <span className="hint">(facultatif, 1000 caractères au plus ; évitez les données personnelles)</span>
-          </label>
-          <textarea id="review-comment" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
-        </div>
+          <p className="hint">Notez les critères qui vous parlent, de 1 (très mal) à 5 (très bien).</p>
+          {keys.map((k) => (
+            <fieldset key={k} className="criterion-rate">
+              <legend>{CRITERIA_LABELS[k]}</legend>
+              <div className="choices">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <label className="choice" key={n}>
+                    <input type="radio" name={`c-${k}`} checked={criteria[k] === n} onChange={() => setCriteria({ ...criteria, [k]: n })} />
+                    <span>{n}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <div className="field">
+            <label htmlFor="review-comment">Commentaire</label>
+            <textarea id="review-comment" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} aria-describedby="review-comment-hint" />
+            <p id="review-comment-hint" className="hint">
+              1000 caractères au plus. Évitez les données personnelles.
+            </p>
+          </div>
+        </details>
+
         {error && (
-          <p className="error" role="alert">
+          <p id="review-error" className="error" role="alert">
             {error}
           </p>
         )}
-        <button type="submit" className="btn">
-          Envoyer mon avis
+        <button type="submit" className="btn btn--go" disabled={sending}>
+          {sending ? 'Envoi…' : 'Enregistrer mon avis'}
         </button>
-        {!accountsAvailable && <p className="hint">Les comptes ne sont pas encore ouverts : l’avis reste sur cet appareil.</p>}
+        <p className="hint">
+          {accountsAvailable
+            ? 'Connecté, votre avis est aussi envoyé à l’équipe, sans les adresses. Sans compte, il reste sur cet appareil.'
+            : 'Les comptes ne sont pas encore ouverts : l’avis reste sur cet appareil et n’est envoyé à personne.'}
+        </p>
       </form>
     </div>
   );

@@ -1,11 +1,21 @@
 import type { RouteRole } from '../../core/router';
 
-/** Each route has a colour and a line pattern, so routes stay apart without relying on colour. */
+/**
+ * Each route has a colour and a line pattern, so routes stay apart without relying on colour.
+ * Colours are CSS custom properties: they change with the light and dark themes.
+ */
 export const ROUTE_COLOURS: Record<RouteRole, string> = {
-  best: '#0f5c55',
-  fastest: '#4e5d66',
-  alternative: '#2e58a6',
+  best: 'var(--route-best)',
+  fastest: 'var(--route-fast)',
+  alternative: 'var(--route-alt)',
 };
+
+/** The colour a CSS variable resolves to now, for the map (WebGL cannot read CSS variables). */
+export function resolveColour(value: string): string {
+  const m = /^var\((--[\w-]+)\)$/.exec(value);
+  if (!m) return value;
+  return getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim() || '#176443';
+}
 
 export type LinePattern = 'solid' | 'dash' | 'dot';
 

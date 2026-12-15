@@ -1,0 +1,113 @@
+/**
+ * Compares proposed routes in figures. Only differences large enough to be felt are said,
+ * each one computed from the two routes, never written by hand.
+ */
+import { fmtDist, fmtPct, plural, type RouteSummary } from './summary';
+
+/** A difference between a route and the one it is compared with. */
+export interface Difference {
+  key: 'time' | 'slope' | 'climb' | 'stairs' | 'busy' | 'park' | 'shade' | 'heritage' | 'benches' | 'checks' | 'comfort';
+  /** true: better for the person on this route */
+  gain: boolean;
+  text: string;
+}
+
+/** Below these, two routes are "the same" on that point. */
+export const FELT = { minutes: 1, slope: 1, climb: 10, busy: 150, park: 150, shade: 10, heritage: 2, benches: 3, comfort: 5 };
+
+const mins = (n: number) => plural(n, 'minute');
+
+export function differences(r: RouteSummary, ref: RouteSummary): Difference[] {
+  const out: Difference[] = [];
+  const dt = Math.round((r.duration - ref.duration) / 60);
+  if (Math.abs(dt) >= FELT.minutes) out.push({ key: 'time', gain: dt < 0, text: dt > 0 ? `${mins(dt)} supplémentaires` : `${mins(-dt)} de moins` });
+
+  const a = ref.steepestUp?.grade;
+  const b = r.steepestUp?.grade;
+  if (a !== undefined && b !== undefined && Math.abs(a - b) >= FELT.slope)
+    out.push({ key: 'slope', gain: b < a, text: b < a ? `une pente maximale réduite de ${fmtPct(a)} à ${fmtPct(b)}` : `une pente maximale de ${fmtPct(b)} au lieu de ${fmtPct(a)}` });
+
+  const dc = Math.round(r.climb - ref.climb);
+  if (Math.abs(dc) >= FELT.climb) out.push({ key: 'climb', gain: dc < 0, text: dc < 0 ? `${-dc} m de montée en moins` : `${dc} m de montée en plus` });
+
+  const ds = r.stairsVerified + r.stairsSuspected - (ref.stairsVerified + ref.stairsSuspected);
+  if (ds !== 0) out.push({ key: 'stairs', gain: ds < 0, text: ds < 0 ? `${plural(-ds, 'passage')} avec marches en moins` : `${plural(ds, 'passage')} avec marches en plus` });
+
+  const db = r.busyRoadLength - ref.busyRoadLength;
+  if (Math.abs(db) >= FELT.busy) out.push({ key: 'busy', gain: db < 0, text: db < 0 ? `${fmtDist(-db)} de grands axes en moins` : `${fmtDist(db)} de grands axes en plus` });
+
+  const dp = r.parkLength - ref.parkLength;
+  if (Math.abs(dp) >= FELT.park) out.push({ key: 'park', gain: dp > 0, text: dp > 0 ? `${fmtDist(dp)} de plus dans des parcs` : `${fmtDist(-dp)} de moins dans des parcs` });
+
+  const dsh = r.shadePercent - ref.shadePercent;
+  if (Math.abs(dsh) >= FELT.shade) out.push({ key: 'shade', gain: dsh > 0, text: `${r.shadePercent} % à l’ombre au lieu de ${ref.shadePercent} %` });
+
+  const dh = r.heritage.length - ref.heritage.length;
+  if (Math.abs(dh) >= FELT.heritage)
+    out.push({ key: 'heritage', gain: dh > 0, text: dh > 0 ? `${plural(dh, 'lieu de patrimoine', 'lieux de patrimoine')} de plus` : `${plural(-dh, 'lieu de patrimoine', 'lieux de patrimoine')} de moins` });
+
+  const dbe = r.benches - ref.benches;
+  if (Math.abs(dbe) >= FELT.benches) out.push({ key: 'benches', gain: dbe > 0, text: dbe > 0 ? `${plural(dbe, 'banc')} de plus` : `${plural(-dbe, 'banc')} de moins` });
+
+  const dw = r.warnings.length - ref.warnings.length;
+  if (dw !== 0) out.push({ key: 'checks', gain: dw < 0, text: dw < 0 ? `${plural(-dw, 'point')} à vérifier en moins` : `${plural(dw, 'point')} à vérifier en plus` });
+
+  if (r.globalScore !== null && ref.globalScore !== null) {
+    const dg = r.globalScore - ref.globalScore;
+    if (Math.abs(dg) >= FELT.comfort) out.push({ key: 'comfort', gain: dg > 0, text: `un confort de ${r.globalScore} au lieu de ${ref.globalScore}` });
+  }
+  return out;
+}
+
+/**
+ * One sentence: what the route costs, then what it brings, e.g.
+ * « 4 minutes supplémentaires, mais une pente maximale réduite de 7 % à 3 % ».
+ * Null when nothing differs enough to be felt.
+ */
+export function differenceSentence(r: RouteSummary, ref: RouteSummary, max = 2): string | null {
+  const d = differences(r, ref);
+  if (d.length === 0) return null;
+  const costs = d.filter((x) => !x.gain);
+  const gains = d.filter((x) => x.gain);
+  // time leads whichever side it is on: it is what people weigh first
+  const time = d.find((x) => x.key === 'time');
+  const first = time ?? costs[0] ?? gains[0]!;
+  const rest = (first.gain ? costs : gains).filter((x) => x !== first).slice(0, max);
+  const same = (first.gain ? gains : costs).filter((x) => x !== first).slice(0, Math.max(0, max - rest.length - 1));
+  const head = [first, ...same].map((x) => x.text).join(', ');
+  const text = rest.length ? `${head}, mais ${rest.map((x) => x.text).join(' et ')}` : head;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The rows of the comparison table: the same figures for every route. */
+export interface CompareRow {
+  label: string;
+  values: string[];
+  /** index of the best value, when one is clearly better */
+  best: number | null;
+}
+
+export function comparisonRows(routes: RouteSummary[]): CompareRow[] {
+  const row = (label: string, get: (r: RouteSummary) => number | null, show: (v: number) => string, lowerIsBetter: boolean, felt: number, unknown = 'inconnue'): CompareRow => {
+    const vals = routes.map(get);
+    const known = vals.filter((v): v is number => v !== null);
+    let best: number | null = null;
+    if (known.length === routes.length && known.length > 1) {
+      const target = lowerIsBetter ? Math.min(...known) : Math.max(...known);
+      const others = known.filter((v) => v !== target);
+      const second = others.length ? (lowerIsBetter ? Math.min(...others) : Math.max(...others)) : target;
+      if (Math.abs(second - target) >= felt && known.filter((v) => v === target).length === 1) best = vals.indexOf(target);
+    }
+    return { label, values: vals.map((v) => (v === null ? unknown : show(v))), best };
+  };
+  return [
+    row('Durée', (r) => r.duration, (v) => `${Math.ceil(v / 60)} min`, true, 60),
+    row('Distance', (r) => r.length, fmtDist, true, 100),
+    row('Pente la plus raide', (r) => r.steepestUp?.grade ?? null, fmtPct, true, FELT.slope),
+    row('Montée', (r) => r.climb, (v) => `${Math.round(v)} m`, true, FELT.climb),
+    row('Passages avec marches', (r) => r.stairsVerified + r.stairsSuspected, String, true, 1),
+    row('Grands axes', (r) => r.busyRoadLength, fmtDist, true, FELT.busy),
+    row('Points à vérifier', (r) => r.warnings.length, String, true, 1),
+    row('Confort', (r) => r.globalScore, (v) => `${v}/100`, false, FELT.comfort, 'Non noté'),
+  ];
+}

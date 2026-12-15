@@ -55,3 +55,6 @@ export function walkedSummary(first: { at: number; along: number } | null, last:
   if (distance < 20) return null;
   return { duration: (last.at - first.at) / 1000, distance };
 }
+
+/** Session key where the guidance page leaves how the last trip ended, for the review page. */
+export const END_KEY = 'ttc:trip-end';

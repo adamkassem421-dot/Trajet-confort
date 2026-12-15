@@ -98,7 +98,7 @@ export function AccountPage() {
               <strong>
                 {r.from} → {r.to}
               </strong>
-              , {r.rating} sur 5, {r.comfort}
+              , {r.rating} sur 5{r.comfort ? `, ${r.comfort}` : ''}
               <span className="hint">
                 , {fmtDist(r.length)} en {fmtDuration(r.duration)}, le {new Date(r.createdAt).toLocaleDateString('fr-FR')}
               </span>
