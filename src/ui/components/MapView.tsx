@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl';
 import type { LonLat } from '../../core/geo';
+import type { LinePattern } from './RouteSwatch';
 // MapLibre 6 resolves its worker at run time, which the bundler cannot see: hand it the URL.
 // (the package does not export this file, hence the path through node_modules)
 import workerUrl from '../../../node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -12,12 +13,13 @@ export interface MapLine {
   coordinates: LonLat[];
   colour: string;
   selected: boolean;
-  dashed?: boolean;
+  /** drawn solid when not given */
+  pattern?: LinePattern;
 }
 
 export interface MapMarker {
   at: LonLat;
-  kind: 'from' | 'to' | 'warn' | 'me' | 'pick' | 'report';
+  kind: 'from' | 'to' | 'warn' | 'me' | 'pick' | 'report' | 'here';
   label: string;
 }
 
@@ -39,6 +41,49 @@ interface Props {
 const STYLE = 'https://tiles.openfreemap.org/styles/positron';
 const LYON: LonLat = [4.8357, 45.764];
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+const PATTERNS: LinePattern[] = ['dot', 'dash', 'solid'];
+const DASHES: Record<LinePattern, number[] | undefined> = { solid: undefined, dash: [2, 1.6], dot: [0.1, 1.9] };
+
+/**
+ * The base map, tuned to the site: a pale limestone ground, white streets and paths, parks in
+ * sage (shade matters on foot), water a little bluer, labels in the site's ink. Layers the
+ * style may not have are skipped.
+ */
+const MAP_PAINT: [string, string, string][] = [
+  ['background', 'background-color', '#eceee8'],
+  ['landuse_residential', 'fill-color', '#e6e9e2'],
+  ['park', 'fill-color', '#d5e4cd'],
+  ['landcover_wood', 'fill-color', '#cadcc0'],
+  ['water', 'fill-color', '#b6d2d5'],
+  ['waterway', 'line-color', '#a9c9cd'],
+  ['building', 'fill-color', '#dfe2da'],
+  ['building', 'fill-outline-color', '#cfd4ca'],
+  ['road_area_pier', 'fill-color', '#eceee8'],
+  ['road_pier', 'line-color', '#eceee8'],
+  ['highway_path', 'line-color', '#ffffff'],
+  ['highway_minor', 'line-color', '#ffffff'],
+  ['highway_major_casing', 'line-color', '#d0d5cc'],
+  ['highway-name-path', 'text-color', '#4f5e58'],
+  ['highway-name-minor', 'text-color', '#4f5e58'],
+  ['highway-name-major', 'text-color', '#3c4a45'],
+  ['water_name_point_label', 'text-color', '#2f5f66'],
+  ['water_name_line_label', 'text-color', '#2f5f66'],
+  ['label_other', 'text-color', '#33413c'],
+  ['label_village', 'text-color', '#13201c'],
+  ['label_town', 'text-color', '#13201c'],
+  ['label_city', 'text-color', '#13201c'],
+];
+
+function tuneBaseMap(m: MlMap) {
+  for (const [layer, prop, value] of MAP_PAINT) {
+    if (!m.getLayer(layer)) continue;
+    try {
+      m.setPaintProperty(layer, prop as Parameters<MlMap['setPaintProperty']>[1], value);
+    } catch {
+      /* a property this layer does not take: keep the style's own */
+    }
+  }
+}
 
 function poiFeatures(flat: number[], kind: string): GeoJSON.Feature[] {
   const out: GeoJSON.Feature[] = [];
@@ -60,12 +105,13 @@ function fitTo(m: MlMap, points: LonLat[], duration: number) {
   if (box.clientWidth < 50 || box.clientHeight < 50) return; // hidden (phone list view)
   const b = new maplibregl.LngLatBounds(points[0], points[0]);
   points.forEach((p) => b.extend(p));
-  const pad = Math.min(50, box.clientWidth / 8, box.clientHeight / 8);
-  // on a phone the "back to the list" button covers the bottom of the map
+  const pad = Math.min(56, box.clientWidth / 8, box.clientHeight / 8);
+  // on a phone the "back to the list" button covers the top of the map
   const phone = box.clientWidth < 600;
-  const bottom = phone ? Math.min(90, box.clientHeight / 5) : pad;
-  const top = phone ? Math.min(130, box.clientHeight / 5) : pad; // and the legend covers the top
-  m.fitBounds(b, { padding: { top, left: pad, right: pad, bottom }, maxZoom: 17, duration });
+  const bottom = phone ? Math.min(110, box.clientHeight / 4) : pad; // legend and sheet edge
+  const top = phone ? Math.min(76, box.clientHeight / 5) : Math.max(pad, 80); // the legend covers the top
+  const left = phone ? pad : Math.max(pad, 60);
+  m.fitBounds(b, { padding: { top, left, right: pad, bottom }, maxZoom: 17, duration });
 }
 
 /**
@@ -105,28 +151,39 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
       if (String(e.error?.message ?? '').includes('WebGL')) setFailed(true);
     });
     m.on('load', () => {
+      tuneBaseMap(m);
+      // credits stay one tap away instead of covering the bottom of a small map
+      if (box.current && box.current.clientWidth < 600) box.current.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       m.addSource('works', { type: 'geojson', data: EMPTY });
-      m.addLayer({ id: 'works-fill', type: 'fill', source: 'works', minzoom: 14, paint: { 'fill-color': '#8f5400', 'fill-opacity': 0.18 } });
-      m.addLayer({ id: 'works-line', type: 'line', source: 'works', minzoom: 14, paint: { 'line-color': '#8f5400', 'line-width': 1.5, 'line-dasharray': [2, 1] } });
+      m.addLayer({ id: 'works-fill', type: 'fill', source: 'works', minzoom: 14, paint: { 'fill-color': '#9a5b00', 'fill-opacity': 0.16 } });
+      m.addLayer({ id: 'works-line', type: 'line', source: 'works', minzoom: 14, paint: { 'line-color': '#9a5b00', 'line-width': 1.5, 'line-dasharray': [2, 1] } });
       m.addSource('routes', { type: 'geojson', data: EMPTY });
       m.addLayer({
         id: 'routes-casing',
         type: 'line',
         source: 'routes',
         layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ['get', 'order'] },
-        paint: { 'line-color': '#ffffff', 'line-width': ['case', ['get', 'selected'], 10, 6] },
+        paint: { 'line-color': '#ffffff', 'line-width': ['case', ['get', 'selected'], 11, 7] },
       });
-      m.addLayer({
-        id: 'routes-line',
-        type: 'line',
-        source: 'routes',
-        layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ['get', 'order'] },
-        paint: {
-          'line-color': ['get', 'colour'],
-          'line-width': ['case', ['get', 'selected'], 6, 3],
-          'line-opacity': ['case', ['get', 'selected'], 1, 0.7],
-        },
-      });
+      // one layer per line pattern, other routes below and the chosen one on top
+      for (const chosen of [false, true]) {
+        for (const p of PATTERNS) {
+          const dash = DASHES[p];
+          m.addLayer({
+            id: `routes-${chosen ? 'chosen' : 'other'}-${p}`,
+            type: 'line',
+            source: 'routes',
+            filter: ['all', ['==', ['get', 'pattern'], p], ['==', ['get', 'selected'], chosen]],
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': ['get', 'colour'],
+              'line-width': chosen ? 6 : 4,
+              'line-opacity': chosen ? 1 : 0.8,
+              ...(dash ? { 'line-dasharray': dash } : {}),
+            },
+          });
+        }
+      }
       m.addSource('pois', { type: 'geojson', data: EMPTY });
       m.addLayer({
         id: 'pois',
@@ -135,7 +192,7 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
         minzoom: 16,
         paint: {
           'circle-radius': 3.5,
-          'circle-color': ['match', ['get', 'kind'], 'bench', '#23703f', 'toilet', '#6b3fa0', '#0e6e7e'],
+          'circle-color': ['match', ['get', 'kind'], 'bench', '#2d6a3e', 'toilet', '#7a4b12', '#2e58a6'],
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 1.5,
         },
@@ -164,7 +221,7 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     if (!m || !ready) return;
     const features: GeoJSON.Feature[] = lines.map((l, i) => ({
       type: 'Feature',
-      properties: { colour: l.colour, selected: l.selected, order: l.selected ? 100 : i },
+      properties: { colour: l.colour, selected: l.selected, pattern: l.pattern ?? 'solid', order: l.selected ? 100 : i },
       geometry: { type: 'LineString', coordinates: l.coordinates },
     }));
     (m.getSource('routes') as GeoJSONSource).setData({ type: 'FeatureCollection', features });
@@ -195,13 +252,14 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
       el.className = `pin pin--${mk.kind}`;
       el.title = mk.label;
       el.setAttribute('aria-hidden', 'true');
-      const text = mk.kind === 'from' ? 'A' : mk.kind === 'to' ? 'B' : mk.kind === 'warn' ? '!' : '';
-      if (text) {
+      if (mk.kind === 'warn') {
         const span = document.createElement('span');
-        span.textContent = text;
+        span.textContent = '!';
         el.append(span);
       }
-      return new maplibregl.Marker({ element: el }).setLngLat(mk.at).addTo(m);
+      // the arrival is a pin standing on its point; the others are centred on it
+      const anchor = mk.kind === 'to' ? 'bottom' : 'center';
+      return new maplibregl.Marker({ element: el, anchor }).setLngLat(mk.at).addTo(m);
     });
   }, [markers]);
 

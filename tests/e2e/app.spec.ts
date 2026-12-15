@@ -43,6 +43,8 @@ async function plan(page: Page, from: string, to: string, profile: string) {
 }
 
 async function axe(page: Page) {
+  // contrast is judged at rest: let entrance animations finish first
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).exclude('.maplibregl-canvas').analyze();
   expect(res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 }
@@ -169,8 +171,42 @@ test('on a phone the map opens full screen and closes back to the list', async (
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement?.closest('#map-pane') || document.activeElement === document.body)).toBe(true);
   }
+  // the sheet switches routes and opens more detail from the keyboard
+  const more = page.getByRole('button', { name: 'Plus de détails' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.click();
+  await expect(page.getByRole('button', { name: 'Moins de détails' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#map-sheet-more').getByRole('link', { name: 'Démarrer le guidage' })).toBeVisible();
+  await axe(page);
   await back.click();
   await expect(open).toBeFocused();
+});
+
+test('the first visit offers a real example trip', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Votre ville, à votre rythme.' })).toBeVisible();
+  const example = page.getByRole('button', { name: /Essayer un exemple/ });
+  await expect(example).toBeEnabled({ timeout: 30_000 });
+  await example.click();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.getByRole('combobox', { name: 'Départ' })).toHaveValue('Place Bellecour');
+  await expect(page.getByRole('combobox', { name: 'Arrivée' })).toHaveValue('Place de la Croix-Rousse');
+});
+
+test('the relief of the chosen route can be explored with the keyboard', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+  const probe = page.getByRole('slider', { name: /Explorer le relief/ });
+  await probe.focus();
+  await page.keyboard.press('End');
+  await expect(probe).toHaveAttribute('aria-valuetext', /^À .* m/);
+  await expect(page.locator('.relief__readout')).toContainText('À ');
+  await axe(page);
+});
+
+test('the comfort score says what it rests on', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+  const first = page.locator('.route').first();
+  await expect(first.locator('.comfort .visually-hidden')).toHaveText(/(Confort \d+ sur 100, calculé sur \d+ %|Pas de note de confort)/);
 });
 
 test('on a phone the menu is one button', async ({ page }, info) => {

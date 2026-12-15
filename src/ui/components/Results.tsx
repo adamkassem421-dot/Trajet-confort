@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import type { RouteSummary } from "../../core/summary";
 import { fmtDist, fmtDuration, fmtPct, plural } from "../../core/summary";
 import { crossesMidnight, frTime, schedule } from "../../core/time";
@@ -7,12 +7,15 @@ import { useStore, type Outcome } from "../store";
 import { Relief } from "./Relief";
 import { NoRoute } from "./NoRoute";
 import { TransitPanel } from "./TransitPanel";
+import { Score } from "./Comfort";
+import { RouteSwatch } from "./RouteSwatch";
 
-export const ROUTE_COLOURS = {
-  best: "#0e6e7e",
-  fastest: "#56656d",
-  alternative: "#6b3fa0",
-} as const;
+import { ROUTE_COLOURS } from "./RouteSwatch";
+export { ROUTE_COLOURS };
+export { Score } from "./Comfort";
+
+/** The relief of the chosen route reports the place being looked at, so the map can show it. */
+export const InspectContext = createContext<(fraction: number | null) => void>(() => {});
 
 export function Results() {
   const { outcome, selected, setSelected } = useStore();
@@ -85,13 +88,13 @@ function Conditions({ outcome }: { outcome: Outcome }) {
   const w = outcome.weather;
   return (
     <p className="conditions">
-      <span>{outcome.night ? "De nuit" : "De jour"}</span>
-      <span>
+      <span className="chip">{outcome.night ? "De nuit" : "De jour"}</span>
+      <span className="chip">
         {w.ok
           ? `${weatherLabel(w.weather.weatherCode)}, ${Math.round(w.weather.temperature)} °C (ressenti ${Math.round(w.weather.apparentTemperature)} °C)`
           : w.message}
       </span>
-      <span>Profil : {outcome.profile.label}</span>
+      <span className="chip">Profil : {outcome.profile.label}</span>
     </p>
   );
 }
@@ -119,10 +122,12 @@ function RouteCard({
   );
   const nextDay = crossesMidnight(sched.departure, sched.arrival);
   const titleId = `route-${index}-title`;
+  const inspect = useContext(InspectContext);
   return (
     <li
       className="route"
       data-selected={selected}
+      data-role={route.role}
       style={{ ["--route-colour" as string]: colour }}
       aria-labelledby={titleId}
     >
@@ -134,15 +139,18 @@ function RouteCard({
             onClick={onSelect}
             aria-pressed={selected}
           >
+            <RouteSwatch role={route.role} />
             {route.title}
           </button>
         </h3>
-        <span className="route__duration">{fmtDuration(route.duration)}</span>
+        <p className="route__duration">{fmtDuration(route.duration)}</p>
       </div>
       <p className="route__times">
         Départ {frTime(sched.departure)}, arrivée {frTime(sched.arrival)}
-        {nextDay ? " (le lendemain)" : ""}
+        {nextDay ? " (le lendemain)" : ""}, {fmtDist(route.length)}
       </p>
+
+      <Score route={route} detailed={false} compact={!selected} />
 
       {reasons.length > 0 && (
         <ul
@@ -153,17 +161,13 @@ function RouteCard({
               : "Différences avec le trajet recommandé"
           }
         >
-          {reasons.slice(0, 4).map((r) => (
+          {reasons.slice(0, selected ? 4 : 2).map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
       )}
 
       <dl className="facts">
-        <div>
-          <dt>Distance</dt>
-          <dd>{fmtDist(route.length)}</dd>
-        </div>
         <div>
           <dt>Montée / descente</dt>
           <dd>
@@ -195,9 +199,8 @@ function RouteCard({
         climb={route.climb}
         descent={route.descent}
         compact={!selected}
+        onInspect={selected ? inspect : undefined}
       />
-
-      <Score route={route} detailed={selected} />
 
       {route.warnings.length > 0 && (
         <ul className="warnings" aria-label="Points à vérifier">
@@ -215,6 +218,13 @@ function RouteCard({
             </li>
           )}
         </ul>
+      )}
+
+      {selected && (
+        <details className="criteria-box">
+          <summary>Détail du confort, critère par critère</summary>
+          <Score route={route} plate={false} />
+        </details>
       )}
 
       <div className="route__actions">
@@ -261,57 +271,4 @@ export function stairsText(
   if (!r.stairsSuspected)
     return r.stairsVerified === 0 ? "Aucune connue" : known;
   return `${known}, ${plural(r.stairsSuspected, "passage avec marches possible", "passages avec marches possibles")}`;
-}
-
-export function Score({
-  route,
-  detailed = true,
-}: {
-  route: RouteSummary;
-  detailed?: boolean;
-}) {
-  return (
-    <>
-      <p className="score">
-        {route.globalScore !== null ? (
-          <>
-            <strong>{route.globalScore}/100</strong>
-            <span className="hint">
-              confort calculé sur {Math.round(route.globalCoverage * 100)} % de
-              données documentées
-            </span>
-          </>
-        ) : (
-          <span className="hint">
-            Score global non affiché : données insuffisantes (
-            {Math.round(route.globalCoverage * 100)} % documenté, 70 % requis).
-          </span>
-        )}
-      </p>
-      {detailed && (
-        <ul className="criteria" aria-label="Critères">
-          {route.criteria
-            .filter((c) => c.weight > 0 || c.key === "time")
-            .map((c) => (
-              <li className="criterion" key={c.key}>
-                <span>{c.label}</span>
-                {c.score !== null ? (
-                  <span
-                    className="bar"
-                    data-partial={c.coverage < 0.7}
-                    role="img"
-                    aria-label={`${c.score} sur 100, données ${Math.round(c.coverage * 100)} %`}
-                  >
-                    <span style={{ width: `${c.score}%` }} />
-                  </span>
-                ) : (
-                  <span className="hint">non évalué</span>
-                )}
-                <span aria-hidden="true">{c.score ?? "–"}</span>
-              </li>
-            ))}
-        </ul>
-      )}
-    </>
-  );
 }
