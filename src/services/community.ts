@@ -1,0 +1,163 @@
+/**
+ * Accounts, post-trip reviews and street reports.
+ * With Supabase configured (VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY), data is synced and
+ * reports are shared; without it everything is kept on this device only.
+ */
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import type { ReportCategory } from '../core/cost';
+import type { Profile } from '../core/profiles';
+import { RULESET_VERSION } from '../core/summary';
+import { load, save } from './storage';
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true } }) : null;
+export const accountsAvailable = supabase !== null;
+
+export interface Review {
+  id: string;
+  createdAt: string;
+  routeTitle: string;
+  from: string;
+  to: string;
+  profileId: string;
+  length: number;
+  duration: number;
+  rating: number; // 1-5
+  comfort: 'facile' | 'correct' | 'difficile';
+  criteria: Record<string, number>; // 1-5 per criterion
+  comment: string;
+  ruleset: string;
+}
+
+export interface Report {
+  id: string;
+  createdAt: string;
+  category: ReportCategory;
+  lon: number;
+  lat: number;
+  edge: number;
+  comment: string;
+  status: 'new' | 'confirmed' | 'contested' | 'rejected';
+  confirmations: number;
+  mine: boolean;
+}
+
+/* ---------- account ---------- */
+
+export async function currentUser(): Promise<User | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getUser();
+  return data.user ?? null;
+}
+
+export async function sendMagicLink(email: string): Promise<{ ok: boolean; message: string }> {
+  if (!supabase) return { ok: false, message: 'Les comptes ne sont pas encore activés sur ce site.' };
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  return error ? { ok: false, message: `Envoi impossible : ${error.message}` } : { ok: true, message: `Lien de connexion envoyé à ${email}. Ouvrez-le sur cet appareil.` };
+}
+
+export async function signOut() {
+  await supabase?.auth.signOut();
+}
+
+export async function syncProfiles(local: Profile[]): Promise<Profile[]> {
+  const user = await currentUser();
+  if (!supabase || !user) return local;
+  const { data } = await supabase.from('user_profiles').select('data').eq('user_id', user.id).maybeSingle();
+  const remote = (data?.data as Profile[] | undefined) ?? [];
+  const merged = [...remote, ...local.filter((p) => !remote.some((r) => r.id === p.id))];
+  await supabase.from('user_profiles').upsert({ user_id: user.id, data: merged });
+  return merged;
+}
+
+export async function pushProfiles(profiles: Profile[]) {
+  const user = await currentUser();
+  if (supabase && user) await supabase.from('user_profiles').upsert({ user_id: user.id, data: profiles });
+}
+
+/* ---------- reviews ---------- */
+
+export async function submitReview(review: Omit<Review, 'id' | 'createdAt' | 'ruleset'>): Promise<{ ok: boolean; synced: boolean }> {
+  const full: Review = { ...review, id: crypto.randomUUID(), createdAt: new Date().toISOString(), ruleset: RULESET_VERSION };
+  const list = load<Review[]>('reviews', []);
+  list.unshift(full);
+  const ok = save('reviews', list.slice(0, 200));
+  const user = await currentUser();
+  if (supabase && user) {
+    const { error } = await supabase.from('reviews').insert({ id: full.id, user_id: user.id, data: full });
+    return { ok: true, synced: !error };
+  }
+  return { ok, synced: false };
+}
+
+export function myReviews(): Review[] {
+  return load<Review[]>('reviews', []);
+}
+
+/* ---------- reports ---------- */
+
+export async function submitReport(r: { category: ReportCategory; lon: number; lat: number; edge: number; comment: string }): Promise<{ ok: boolean; shared: boolean; message: string }> {
+  const report: Report = { ...r, id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'new', confirmations: 1, mine: true };
+  const list = load<Report[]>('reports', []);
+  list.unshift(report);
+  save('reports', list.slice(0, 500));
+  const user = await currentUser();
+  if (supabase && user) {
+    const { error } = await supabase.from('reports').insert({ id: report.id, user_id: user.id, category: r.category, lon: r.lon, lat: r.lat, edge: r.edge, comment: r.comment });
+    if (!error) return { ok: true, shared: true, message: 'Signalement envoyé. Il sera confirmé quand d’autres personnes le verront aussi.' };
+  }
+  return {
+    ok: true,
+    shared: false,
+    message: accountsAvailable
+      ? 'Signalement enregistré sur cet appareil. Connectez-vous pour le partager.'
+      : 'Signalement enregistré sur cet appareil : il est pris en compte dans vos propres trajets.',
+  };
+}
+
+/** Reports that apply to routing: shared ones (new or confirmed) plus this device's own. */
+export async function activeReports(): Promise<Report[]> {
+  const mine = load<Report[]>('reports', []).filter((r) => isFresh(r));
+  if (!supabase) return mine;
+  const { data, error } = await supabase.from('reports_public').select('*').in('status', ['new', 'confirmed']);
+  if (error || !data) return mine;
+  const shared = (data as Report[]).map((r) => ({ ...r, mine: mine.some((m) => m.id === r.id) })).filter(isFresh);
+  return [...shared, ...mine.filter((m) => !shared.some((s) => s.id === m.id))];
+}
+
+export async function confirmReport(id: string, agrees: boolean): Promise<boolean> {
+  const user = await currentUser();
+  if (!supabase || !user) return false;
+  const { error } = await supabase.from('report_votes').upsert({ report_id: id, user_id: user.id, agrees });
+  return !error;
+}
+
+/** Temporary problems expire after 30 days without confirmation; stairs never expire. */
+export function isFresh(r: Pick<Report, 'category' | 'createdAt' | 'status'>): boolean {
+  if (r.status === 'rejected' || r.status === 'contested') return false;
+  if (r.category === 'stairs') return true;
+  return Date.now() - Date.parse(r.createdAt) < 30 * 24 * 3600 * 1000;
+}
+
+/* ---------- pace learning ---------- */
+
+export interface PaceSample {
+  at: string;
+  kmh: number;
+  meters: number;
+}
+
+export function recordPace(sample: PaceSample) {
+  const list = load<PaceSample[]>('paces', []);
+  list.unshift(sample);
+  save('paces', list.slice(0, 20));
+}
+
+/** Median measured pace once at least 3 trips of 300 m or more were guided. */
+export function measuredPace(): number | null {
+  const s = load<PaceSample[]>('paces', []).filter((p) => p.meters >= 300 && p.kmh > 1 && p.kmh < 8);
+  if (s.length < 3) return null;
+  const v = s.map((p) => p.kmh).sort((a, b) => a - b);
+  return Math.round(v[Math.floor(v.length / 2)]! * 10) / 10;
+}

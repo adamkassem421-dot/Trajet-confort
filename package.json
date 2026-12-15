@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "data:fetch": "tsx pipeline/fetch.ts",
-    "data:build": "tsx pipeline/build.ts"
+    "data:build": "tsx pipeline/build.ts",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -18,6 +19,7 @@
   "private": "true",
   "type": "module",
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "maplibre-gl": "^6.22.0",
     "react": "^19.3.1",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@turf/turf": "^7.5.1",

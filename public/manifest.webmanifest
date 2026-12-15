@@ -1,0 +1,11 @@
+{
+  "name": "Ton Trajet Confort",
+  "short_name": "Trajet Confort",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f7",
+  "theme_color": "#17242c",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

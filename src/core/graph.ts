@@ -3,6 +3,9 @@ import type { NetworkFile } from './network';
 import type { LonLat } from './geo';
 import { haversine } from './geo';
 
+/** How far a start or end point may be moved to reach a usable passage, in metres. */
+export const SNAP_RADIUS = 150;
+
 export class Graph {
   readonly nodeCount: number;
   readonly edgeCount: number;
@@ -68,6 +71,68 @@ export class Graph {
           }
         }
       }
+    return best;
+  }
+
+  /** Up to `k` nodes within `maxDistance` metres, nearest first. */
+  nearestNodes(p: LonLat, k: number, maxDistance: number): number[] {
+    const cx = Math.floor(p[0] / Graph.CELL);
+    const cy = Math.floor(p[1] / Graph.CELL);
+    const found: [number, number][] = [];
+    for (let dx = -2; dx <= 2; dx++)
+      for (let dy = -2; dy <= 2; dy++)
+        for (const n of this.grid.get(`${cx + dx}:${cy + dy}`) ?? []) {
+          const d = haversine(p, this.nodeLonLat(n));
+          if (d <= maxDistance) found.push([d, n]);
+        }
+    return found.sort((a, b) => a[0] - b[0]).slice(0, k).map(([, n]) => n);
+  }
+
+  /**
+   * Start/end candidates for a search: the nearest node first, then other nodes close by, in
+   * case the nearest one is cut off for this profile (a short estimated-steep path in a square).
+   */
+  snapPairs(from: LonLat, to: LonLat, radius = SNAP_RADIUS, k = 4): [number, number][] {
+    const a = this.nearestNodes(from, k, radius);
+    const b = this.nearestNodes(to, k, radius);
+    const pairs: [number, number, number][] = [];
+    for (const x of a) for (const y of b) if (x !== y) pairs.push([haversine(from, this.nodeLonLat(x)) + haversine(to, this.nodeLonLat(y)), x, y]);
+    return pairs.sort((p, q) => p[0] - q[0]).slice(0, 8).map(([, x, y]) => [x, y]);
+  }
+
+  /** Edge closest to a point (searching edges around the nearest nodes), or -1. */
+  nearestEdge(p: LonLat, maxDistance = 60): number {
+    const n = this.nearestNode(p, maxDistance + 200);
+    if (n < 0) return -1;
+    const kx = Math.cos((p[1] * Math.PI) / 180) * 111320;
+    const ky = 110540;
+    let best = -1;
+    let bestD = maxDistance;
+    const candidates = new Set<number>();
+    for (let k = this.adjStart[n]!; k < this.adjStart[n + 1]!; k++) {
+      const e = edgeId(this.adjEdge[k]!);
+      candidates.add(e);
+      const m = this.edgeTo(this.adjEdge[k]!);
+      for (let j = this.adjStart[m]!; j < this.adjStart[m + 1]!; j++) candidates.add(edgeId(this.adjEdge[j]!));
+    }
+    for (const e of candidates) {
+      const g = this.edgeGeometry(e);
+      for (let i = 1; i < g.length; i++) {
+        const ax = (g[i - 1]![0] - p[0]) * kx;
+        const ay = (g[i - 1]![1] - p[1]) * ky;
+        const bx = (g[i]![0] - p[0]) * kx;
+        const by = (g[i]![1] - p[1]) * ky;
+        const dx = bx - ax;
+        const dy = by - ay;
+        const l2 = dx * dx + dy * dy;
+        const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+        const d = Math.hypot(ax + t * dx, ay + t * dy);
+        if (d < bestD) {
+          bestD = d;
+          best = e;
+        }
+      }
+    }
     return best;
   }
 

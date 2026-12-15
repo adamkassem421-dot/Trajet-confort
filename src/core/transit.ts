@@ -5,22 +5,27 @@
  * speed, plus an average wait); the interface says so.
  */
 import { CostModel, type CostInputs } from './cost';
-import { edgeId, type Graph } from './graph';
+import { edgeId, SNAP_RADIUS, type Graph } from './graph';
 import { haversine, type LonLat } from './geo';
 import type { NetworkFile } from './network';
 
 type Stop = NetworkFile['pois']['stops'][number];
 
-export interface TransitOption {
+export interface TransitLeg {
   line: string;
   mode: 'métro' | 'funiculaire' | 'tramway' | 'bus';
   board: Stop;
   alight: Stop;
-  walkToStop: number[]; // signed edges
-  walkFromStop: number[];
-  walkTime: number; // seconds, both walks
   rideTime: number; // seconds, estimated
   waitTime: number;
+}
+
+export interface TransitOption {
+  /** one or two rides; two means one change at an accessible stop */
+  legs: TransitLeg[];
+  walkToStop: number[]; // signed edges
+  walkFromStop: number[];
+  walkTime: number; // seconds, both walks (plus the change on foot, if any)
   total: number;
   boardWarnings: string[];
 }
@@ -29,15 +34,15 @@ const METRO = new Set(['A', 'B', 'C', 'D']);
 /** Night-only (Pleine Lune), school (Junior Direct, scolaires) and replacement lines are left out. */
 const EXCLUDED_LINES = /^(PL|JD|S\d|BR)/;
 
-export function lineMode(line: string): TransitOption['mode'] {
+export function lineMode(line: string): TransitLeg['mode'] {
   if (METRO.has(line)) return 'métro';
   if (/^F\d$/.test(line)) return 'funiculaire';
   if (/^T\d/.test(line)) return 'tramway';
   return 'bus';
 }
 
-const SPEED: Record<TransitOption['mode'], number> = { métro: 28, funiculaire: 12, tramway: 18, bus: 13 }; // km/h incl. stops
-const WAIT: Record<TransitOption['mode'], number> = { métro: 240, funiculaire: 300, tramway: 360, bus: 480 }; // seconds, half a typical headway
+const SPEED: Record<TransitLeg['mode'], number> = { métro: 28, funiculaire: 12, tramway: 18, bus: 13 }; // km/h incl. stops
+const WAIT: Record<TransitLeg['mode'], number> = { métro: 240, funiculaire: 300, tramway: 360, bus: 480 }; // seconds, half a typical headway
 
 /** An accessible stop: step-free (pmr), and for underground modes a documented lift. */
 export function isAccessibleStop(s: Stop, line: string): boolean {
@@ -90,64 +95,128 @@ function path(g: Graph, via: Int32Array, source: number, target: number, reverse
   return reverse ? edges.reverse().map((s) => ~s) : edges;
 }
 
+/** Time to change lines at the same stop (lifts for underground modes), plus a comfort margin. */
+const TRANSFER_TIME = 180;
+/** A change is only proposed when it saves more than this over the best direct option. */
+const TRANSFER_PENALTY = 300;
+const TRANSFER_RADIUS = 250; // m between two stops of the same name
+
+function rideTime(a: Stop, b: Stop, mode: TransitLeg['mode']): number {
+  return (haversine([a.lon, a.lat], [b.lon, b.lat]) * 1.3) / ((SPEED[mode] * 1000) / 3600);
+}
+
+interface Best {
+  cost: number;
+  legs: TransitLeg[];
+  nodes: [number, number];
+}
+
 export function findTransit(g: Graph, from: LonLat, to: LonLat, inputs: CostInputs): TransitOption | null {
   const model = new CostModel(g, inputs);
-  const fromNode = g.nearestNode(from);
-  const toNode = g.nearestNode(to);
-  if (fromNode < 0 || toNode < 0) return null;
   const MAX_WALK = 25 * 60 * 3; // generous cost bound (~25 min with penalties)
-  const A = reach(g, model, fromNode, MAX_WALK);
-  const B = reach(g, model, toNode, MAX_WALK);
+  // like the walking search, skip a nearest node that is cut off for this profile
+  const start = (p: LonLat) => {
+    let first: { node: number; r: ReturnType<typeof reach> } | null = null;
+    for (const node of g.nearestNodes(p, 4, SNAP_RADIUS)) {
+      const r = reach(g, model, node, MAX_WALK);
+      first ??= { node, r };
+      let n = 0;
+      for (const t of r.time) if (Number.isFinite(t) && ++n > 30) return { node, r };
+    }
+    return first;
+  };
+  const sa = start(from);
+  const sb = start(to);
+  if (!sa || !sb) return null;
+  const { node: fromNode, r: A } = sa;
+  const { node: toNode, r: B } = sb;
   const stops = g.net.pois.stops;
   const stopNode = stops.map((s) => g.nearestNode([s.lon, s.lat], 80));
 
-  let best: TransitOption | null = null;
   const byLine = new Map<string, number[]>();
   stops.forEach((s, i) => {
     for (const l of s.lines) {
+      if (EXCLUDED_LINES.test(l) || !isAccessibleStop(s, l) || stopNode[i]! < 0) continue;
       const list = byLine.get(l) ?? [];
       list.push(i);
       byLine.set(l, list);
     }
   });
+
+  // For each line: the cheapest way to be on board at each of its stops (from the origin),
+  // and the cheapest way to reach the destination after leaving at each stop.
+  type Reach = { cost: number; other: number };
+  const onBoard = new Map<string, Map<number, Reach>>();
+  const toDest = new Map<string, Map<number, Reach>>();
   for (const [line, idxs] of byLine) {
-    if (EXCLUDED_LINES.test(line)) continue;
     const mode = lineMode(line);
-    const boards = idxs.filter((i) => isAccessibleStop(stops[i]!, line) && stopNode[i]! >= 0 && Number.isFinite(A.time[stopNode[i]!]!));
-    const alights = idxs.filter((i) => isAccessibleStop(stops[i]!, line) && stopNode[i]! >= 0 && Number.isFinite(B.time[stopNode[i]!]!));
-    for (const bi of boards)
-      for (const ai of alights) {
-        const b = stops[bi]!;
-        const a = stops[ai]!;
-        if (b.name === a.name) continue;
-        const ride = ((haversine([b.lon, b.lat], [a.lon, a.lat]) * 1.3) / ((SPEED[mode] * 1000) / 3600));
-        const walkTime = A.time[stopNode[bi]!]! + B.time[stopNode[ai]!]!;
-        const total = walkTime + ride + WAIT[mode];
-        if (!best || total < best.total) {
-          best = {
-            line,
-            mode,
-            board: b,
-            alight: a,
-            walkToStop: [],
-            walkFromStop: [],
-            walkTime,
-            rideTime: ride,
-            waitTime: WAIT[mode],
-            total,
-            boardWarnings: [],
-          };
-          (best as TransitOption & { _n: [number, number] })._n = [stopNode[bi]!, stopNode[ai]!];
+    const boards = idxs.filter((i) => Number.isFinite(A.time[stopNode[i]!]!));
+    const alights = idxs.filter((i) => Number.isFinite(B.time[stopNode[i]!]!));
+    const ob = new Map<number, Reach>();
+    const td = new Map<number, Reach>();
+    for (const i of idxs) {
+      for (const b of boards) {
+        if (stops[b]!.name === stops[i]!.name) continue;
+        const c = A.time[stopNode[b]!]! + WAIT[mode] + rideTime(stops[b]!, stops[i]!, mode);
+        if (c < (ob.get(i)?.cost ?? Infinity)) ob.set(i, { cost: c, other: b });
+      }
+      for (const a of alights) {
+        if (stops[a]!.name === stops[i]!.name) continue;
+        const c = rideTime(stops[i]!, stops[a]!, mode) + B.time[stopNode[a]!]!;
+        if (c < (td.get(i)?.cost ?? Infinity)) td.set(i, { cost: c, other: a });
+      }
+    }
+    onBoard.set(line, ob);
+    toDest.set(line, td);
+  }
+
+  const leg = (line: string, board: number, alight: number): TransitLeg => {
+    const mode = lineMode(line);
+    return { line, mode, board: stops[board]!, alight: stops[alight]!, rideTime: rideTime(stops[board]!, stops[alight]!, mode), waitTime: WAIT[mode] };
+  };
+
+  let best: Best | null = null;
+  // direct: board somewhere, get off at a stop from which the destination is reachable
+  for (const [line, ob] of onBoard) {
+    for (const [alight, r] of ob) {
+      if (!Number.isFinite(B.time[stopNode[alight]!]!)) continue;
+      const cost = r.cost + B.time[stopNode[alight]!]!;
+      if (!best || cost < best.cost) best = { cost, legs: [leg(line, r.other, alight)], nodes: [stopNode[r.other]!, stopNode[alight]!] };
+    }
+  }
+  // one change: off line 1 at stop i, on line 2 at stop j of the same name nearby
+  const byName = new Map<string, number[]>();
+  stops.forEach((s, i) => byName.set(s.name, [...(byName.get(s.name) ?? []), i]));
+  let change: Best | null = null;
+  for (const [l1, ob] of onBoard) {
+    for (const [i, r1] of ob) {
+      for (const j of byName.get(stops[i]!.name) ?? []) {
+        if (haversine([stops[i]!.lon, stops[i]!.lat], [stops[j]!.lon, stops[j]!.lat]) > TRANSFER_RADIUS) continue;
+        for (const l2 of stops[j]!.lines) {
+          if (l2 === l1) continue;
+          const r2 = toDest.get(l2)?.get(j);
+          if (!r2) continue;
+          const cost = r1.cost + TRANSFER_TIME + WAIT[lineMode(l2)] + r2.cost;
+          if (!change || cost < change.cost) change = { cost, legs: [leg(l1, r1.other, i), leg(l2, j, r2.other)], nodes: [stopNode[r1.other]!, stopNode[r2.other]!] };
         }
       }
+    }
   }
+  if (change && (!best || change.cost + TRANSFER_PENALTY < best.cost)) best = change;
   if (!best) return null;
-  const [nb, na] = (best as TransitOption & { _n: [number, number] })._n;
-  best.walkToStop = path(g, A.via, fromNode, nb, false);
-  best.walkFromStop = path(g, B.via, toNode, na, true);
-  if (best.mode === 'métro' || best.mode === 'funiculaire')
-    best.boardWarnings.push('Vérifiez que les ascenseurs des deux stations fonctionnent avant de partir (tcl.fr).');
-  return best;
+  const [nb, na] = best.nodes;
+  const walkTime = A.time[nb]! + B.time[na]! + (best.legs.length > 1 ? TRANSFER_TIME : 0);
+  const option: TransitOption = {
+    legs: best.legs,
+    walkToStop: path(g, A.via, fromNode, nb, false),
+    walkFromStop: path(g, B.via, toNode, na, true),
+    walkTime,
+    total: best.cost,
+    boardWarnings: [],
+  };
+  if (best.legs.some((l) => l.mode === 'métro' || l.mode === 'funiculaire'))
+    option.boardWarnings.push('Vérifiez que les ascenseurs des stations fonctionnent avant de partir (tcl.fr).');
+  return option;
 }
 
 class BinaryHeap {

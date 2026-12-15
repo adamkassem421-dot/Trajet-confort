@@ -153,9 +153,30 @@ export function overlap(g: Graph, a: number[], b: number[]): number {
 
 export const MAX_OVERLAP = 0.7;
 
+/** Fewer usable nodes than this around a point means it sits in an isolated pocket. */
+export const POCKET_SIZE = 30;
+
+/** True when `node` reaches fewer than POCKET_SIZE nodes without breaking a hard constraint. */
+export function isPocket(g: Graph, node: number, evalEdge: Evaluator): boolean {
+  const seen = new Set([node]);
+  const stack = [node];
+  while (stack.length) {
+    const n = stack.pop()!;
+    for (let k = g.adjStart[n]!; k < g.adjStart[n + 1]!; k++) {
+      const s = g.adjEdge[k]!;
+      const t = g.edgeTo(s);
+      if (seen.has(t) || evalEdge(edgeId(s), s >= 0).forbidden) continue;
+      seen.add(t);
+      if (seen.size >= POCKET_SIZE) return false;
+      stack.push(t);
+    }
+  }
+  return true;
+}
+
 export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): RouteOutcome {
-  const fromNode = g.nearestNode(req.from);
-  const toNode = g.nearestNode(req.to);
+  let fromNode = g.nearestNode(req.from);
+  let toNode = g.nearestNode(req.to);
   if (fromNode < 0 || toNode < 0)
     return { ok: false, reason: 'outside', message: 'Ce point est en dehors de la zone couverte (Lyon et Villeurbanne pour l’instant).' };
   if (fromNode === toNode || haversine(req.from, req.to) < 15)
@@ -183,7 +204,22 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
     return ev.forbidden ? ev : { ...ev, cost: ev.time };
   };
 
-  const fastestEdges = dijkstra(g, fromNode, toNode, fastestEval);
+  let fastestEdges = dijkstra(g, fromNode, toNode, fastestEval);
+  if (!fastestEdges && (isPocket(g, fromNode, fastestEval) || isPocket(g, toNode, fastestEval))) {
+    // The nearest node is cut off for this profile (an estimated-steep path in the middle of a
+    // square, say): move the point to another node close by that opens onto the wider network.
+    // Never used when the network around is large, so an obstacle is never jumped over.
+    for (const [a, b] of g.snapPairs(req.from, req.to)) {
+      if (a === fromNode && b === toNode) continue;
+      if (isPocket(g, a, fastestEval) || isPocket(g, b, fastestEval)) continue;
+      fastestEdges = dijkstra(g, a, b, fastestEval);
+      if (fastestEdges) {
+        fromNode = a;
+        toNode = b;
+        break;
+      }
+    }
+  }
   if (!fastestEdges)
     return {
       ok: false,

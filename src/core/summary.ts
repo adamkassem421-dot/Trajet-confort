@@ -72,6 +72,19 @@ export interface RouteSummary {
   overDetourLimit: boolean;
   flags: number;
   works: { name: string; type: string }[];
+  /** relative elevation profile: one point per section end */
+  relief: ReliefPoint[];
+}
+
+export interface ReliefPoint {
+  /** distance from start, m */
+  d: number;
+  /** elevation relative to the start, m */
+  z: number;
+  /** steepest gradient of the section just walked, % (signed: + uphill) */
+  grade: number;
+  stairs: boolean;
+  verify: boolean;
 }
 
 const ROLE_TITLES: Record<RouteRole, string> = {
@@ -112,6 +125,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   const warnings: Warning[] = [];
   const worksSeen = new Map<string, { name: string; type: string }>();
   let flags = 0;
+  const relief: ReliefPoint[] = [{ d: 0, z: 0, grade: 0, stairs: false, verify: false }];
 
   raw.edges.forEach((s, i) => {
     const e = edgeId(s);
@@ -168,6 +182,19 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       !(profile.constraints.stairs !== 'allow' && stairs === StairsInfo.Verified);
     if (ok) accessOk += len;
 
+    const prev = relief.at(-1)!;
+    const sectionClimb = (fwd ? E.climbAB[e]! : E.climbBA[e]!) / 10;
+    const sectionDescent = (fwd ? E.climbBA[e]! : E.climbAB[e]!) / 10;
+    const upG = (fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 10;
+    const downG = (fwd ? E.maxUpBA[e]! : E.maxUpAB[e]!) / 10;
+    relief.push({
+      d: prev.d + len,
+      z: prev.z + sectionClimb - sectionDescent,
+      grade: sectionClimb >= sectionDescent ? upG : -downG,
+      stairs: stairs !== StairsInfo.None,
+      verify: (ev.flags & (Flag.StairsToVerify | Flag.SlopeToVerify | Flag.WidthToVerify)) !== 0,
+    });
+
     const work = model.workOn(e);
     if (work && !worksSeen.has(work.id)) {
       worksSeen.set(work.id, { name: work.name, type: work.type });
@@ -183,7 +210,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   const widthUnknownLen = length - widthKnown;
   if (profile.constraints.minSidewalk !== null && widthUnknownLen > 30)
     warnings.push({ kind: 'width', text: `Largeur de trottoir non documentée sur ${Math.round(widthUnknownLen)} m` });
-  if (conditions.night && unlit > 30) warnings.push({ kind: 'night', text: `${Math.round(unlit)} m probablement peu éclairés (estimation)` });
+  if (conditions.night && unlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(unlit)} probablement peu éclairés (estimation)` });
   if (raw.overDetourLimit)
     warnings.push({ kind: 'detour', text: 'Vos contraintes obligatoires imposent un détour plus long que votre limite habituelle.' });
 
@@ -210,7 +237,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     note:
       stairsVerified + stairsSuspected === 0
         ? 'Aucune marche connue sur le trajet'
-        : `${stairsVerified} escalier(s) connu(s), ${stairsSuspected} passage(s) avec marches possibles`,
+        : `${plural(stairsVerified, 'escalier connu', 'escaliers connus')}, ${plural(stairsSuspected, 'passage', 'passages')} avec marches possibles`,
   });
   if (conditions.night) {
     criteria.push({
@@ -228,7 +255,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       score: clamp(Math.round(100 * (1 - busy / L))),
       coverage: trafficKnown / L,
       weight: crit.safety,
-      note: `${Math.round(busy)} m le long de voies à circulation importante`,
+      note: `${fmtDist(busy)} le long de voies à circulation importante`,
     });
   }
   const shadePct = Math.round((100 * shadeWeighted) / L);
@@ -280,6 +307,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     overDetourLimit: raw.overDetourLimit,
     flags,
     works: [...worksSeen.values()],
+    relief,
   };
 }
 
@@ -320,11 +348,11 @@ export function explainDifference(r: RouteSummary, ref: RouteSummary): string[] 
   if (r.steepestUp && ref.steepestUp && ref.steepestUp.grade - r.steepestUp.grade >= 2)
     out.push(`pente la plus raide ${fmtPct(r.steepestUp.grade)} au lieu de ${fmtPct(ref.steepestUp.grade)}`);
   const stairsDiff = ref.stairsVerified + ref.stairsSuspected - (r.stairsVerified + r.stairsSuspected);
-  if (stairsDiff > 0) out.push(`évite ${stairsDiff} passage(s) avec marches`);
+  if (stairsDiff > 0) out.push(`évite ${plural(stairsDiff, 'passage')} avec marches`);
   if (r.shadePercent - ref.shadePercent >= 10) out.push(`${r.shadePercent} % à l’ombre au lieu de ${ref.shadePercent} %`);
-  if (ref.busyRoadLength - r.busyRoadLength >= 100) out.push(`${Math.round(ref.busyRoadLength - r.busyRoadLength)} m de moins le long de grands axes`);
-  if (ref.unlitLength - r.unlitLength >= 50) out.push(`${Math.round(ref.unlitLength - r.unlitLength)} m de moins sur des passages probablement peu éclairés`);
-  if (ref.roughLength - r.roughLength >= 50) out.push(`${Math.round(ref.roughLength - r.roughLength)} m de pavés ou sols irréguliers en moins`);
+  if (ref.busyRoadLength - r.busyRoadLength >= 100) out.push(`${fmtDist(ref.busyRoadLength - r.busyRoadLength)} de moins le long de grands axes`);
+  if (ref.unlitLength - r.unlitLength >= 50) out.push(`${fmtDist(ref.unlitLength - r.unlitLength)} de moins sur des passages probablement peu éclairés`);
+  if (ref.roughLength - r.roughLength >= 50) out.push(`${fmtDist(ref.roughLength - r.roughLength)} de pavés ou sols irréguliers en moins`);
   return out;
 }
 
@@ -389,7 +417,7 @@ function buildSteps(g: Graph, edges: number[]): Step[] {
   }
   steps.push(current);
   const last = g.edgeGeometry(edges.at(-1)!);
-  steps.push({ instruction: 'Vous êtes arrivé', street: '', distance: 0, at: last.at(-1)!, kind: 'arrive' });
+  steps.push({ instruction: 'Vous êtes à destination', street: '', distance: 0, at: last.at(-1)!, kind: 'arrive' });
   // merge tiny steps into the previous one to avoid noise
   return steps.filter((s, i) => i === 0 || s.kind === 'arrive' || s.kind === 'stairs' || s.distance >= 15 || steps[i + 1]?.kind === 'arrive');
 }
@@ -406,6 +434,11 @@ export const REPORT_LABELS: Record<string, string> = {
   dark: 'rue sombre la nuit',
   bench: 'banc absent ou cassé',
 };
+
+/** "1 escalier", "3 escaliers": French plural for a count. */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n >= 2 ? many : one}`;
+}
 
 export function fmtDist(m: number): string {
   return m >= 1000 ? `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km` : `${Math.round(m / 10) * 10} m`;

@@ -31,5 +31,5 @@ import { findTransit } from '../src/core/transit.ts';
 for (const [name, from, to] of trips) {
   const t = performance.now();
   const tr = findTransit(g, from, to, { profile: presetById('fauteuil'), context: NO_CONTEXT, conditions: { when: new Date(), night: false, weather: null }, works: [], reports: [] });
-  console.log('TRANSIT', name, Math.round(performance.now() - t), 'ms', tr ? `${tr.mode} ${tr.line} ${tr.board.name} → ${tr.alight.name}, total ${fmtDuration(tr.total)} walk ${fmtDuration(tr.walkTime)} edges ${tr.walkToStop.length}/${tr.walkFromStop.length}` : 'none');
+  console.log('TRANSIT', name, Math.round(performance.now() - t), 'ms', tr ? `${tr.legs.map((l) => `${l.mode} ${l.line} ${l.board.name} → ${l.alight.name}`).join(' + ')}, total ${fmtDuration(tr.total)} walk ${fmtDuration(tr.walkTime)} edges ${tr.walkToStop.length}/${tr.walkFromStop.length}` : 'none');
 }
