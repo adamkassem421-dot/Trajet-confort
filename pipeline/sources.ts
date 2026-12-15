@@ -1,0 +1,187 @@
+/**
+ * Every open dataset the pipeline downloads, with its licence and why we use it.
+ * The list is the single source of truth for the "Sources" section of the Méthode page.
+ */
+
+export interface Area {
+  id: string;
+  label: string;
+  /** [minLon, minLat, maxLon, maxLat] in WGS84 */
+  bbox: [number, number, number, number];
+  /** INSEE codes of the communes kept in the network */
+  insee: string[];
+}
+
+export const AREAS: Record<string, Area> = {
+  'lyon-villeurbanne': {
+    id: 'lyon-villeurbanne',
+    label: 'Lyon et Villeurbanne',
+    bbox: [4.768, 45.707, 4.921, 45.809],
+    insee: ['69381', '69382', '69383', '69384', '69385', '69386', '69387', '69388', '69389', '69266'],
+  },
+};
+
+export interface WfsSource {
+  id: string;
+  label: string;
+  producer: string;
+  licence: string;
+  url: string;
+  endpoint: string;
+  typeName: string;
+  /** Axis order of the BBOX parameter for this server */
+  bboxOrder: 'latlon' | 'lonlat';
+  purpose: string;
+  /** Data that changes daily is refreshed daily by the GitHub Action */
+  refresh: 'daily' | 'weekly';
+}
+
+const GRAND_LYON = 'https://download.data.grandlyon.com/wfs/grandlyon';
+const IGN = 'https://data.geopf.fr/wfs/ows';
+
+export const SOURCES: WfsSource[] = [
+  {
+    id: 'bdtopo-troncons',
+    label: 'BD TOPO® – tronçons de route',
+    producer: 'IGN',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://geoservices.ign.fr/bdtopo',
+    endpoint: IGN,
+    typeName: 'BDTOPO_V3:troncon_de_route',
+    bboxOrder: 'latlon',
+    purpose: 'Réseau piéton (rues, chemins, escaliers) avec altitude de chaque point',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-chaussees-trottoirs',
+    label: 'Chaussées et trottoirs de la Métropole de Lyon',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:pvo_patrimoine_voirie.pvochausseetrottoir',
+    bboxOrder: 'latlon',
+    purpose: 'Largeur et revêtement des trottoirs, pente maximale, vitesse autorisée',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-escaliers',
+    label: 'PCRS – marches d’escalier',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:pub_pcrs.marcheescalierpcrs',
+    bboxOrder: 'latlon',
+    purpose: 'Repérage des marches sur l’espace public',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-chantiers',
+    label: 'Chantiers perturbants',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:pvo_patrimoine_voirie.pvochantierperturbant',
+    bboxOrder: 'latlon',
+    purpose: 'Travaux en cours et à venir, avec dates',
+    refresh: 'daily',
+  },
+  {
+    id: 'gl-bancs',
+    label: 'Bancs de la Métropole de Lyon',
+    producer: 'Métropole de Lyon',
+    licence: 'ODbL',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:adr_voie_lieu.adrbanc_latest',
+    bboxOrder: 'latlon',
+    purpose: 'Bancs pour se reposer',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-toilettes',
+    label: 'Toilettes publiques de la Métropole de Lyon',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:adr_voie_lieu.adrtoilettepublique_latest',
+    bboxOrder: 'latlon',
+    purpose: 'Toilettes publiques',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-fontaines',
+    label: 'Fontaines d’eau potable',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:eau.bornefontaine',
+    bboxOrder: 'latlon',
+    purpose: 'Points d’eau potable',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-strate-arboree',
+    label: 'Strate arborée des rues',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:evg_esp_veg.evgstratarborue_latest',
+    bboxOrder: 'latlon',
+    purpose: 'Ombre portée par les arbres sur les rues',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-ilots-chaleur',
+    label: 'Îlots de chaleur urbains',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:ilots-de-chaleur-urbains',
+    bboxOrder: 'latlon',
+    purpose: 'Zones plus chaudes l’été',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-metro-acces',
+    label: 'Entrées et sorties des stations de métro TCL',
+    producer: 'SYTRAL Mobilités',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'sytral:tcl_sytral.tclstation',
+    bboxOrder: 'latlon',
+    purpose: 'Accès au métro et ascenseurs des stations',
+    refresh: 'weekly',
+  },
+  {
+    id: 'tcl-arrets',
+    label: 'Points d’arrêt du réseau TCL',
+    producer: 'SYTRAL Mobilités',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'sytral:tcl_sytral.tclarret',
+    bboxOrder: 'latlon',
+    purpose: 'Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies',
+    refresh: 'daily',
+  },
+  {
+    id: 'gl-itineraires-sda',
+    label: 'Itinéraires du Schéma Directeur Accessibilité',
+    producer: 'Métropole de Lyon',
+    licence: 'Licence Ouverte 2.0',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:pvo_patrimoine_voirie.pvoitinerairesda',
+    bboxOrder: 'latlon',
+    purpose: 'Rues prioritaires de la mise en accessibilité de la voirie',
+    refresh: 'weekly',
+  },
+];

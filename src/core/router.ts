@@ -1,0 +1,245 @@
+/**
+ * Route search: Dijkstra on the walking network with the profile's cost model,
+ * genuinely distinct alternatives and a detour limit.
+ */
+import { CostModel, type CostInputs, type EdgeEval } from './cost';
+import { edgeId, type Graph } from './graph';
+import type { LonLat } from './geo';
+import { haversine } from './geo';
+
+export type RouteRole = 'best' | 'fastest' | 'alternative';
+
+export interface RawRoute {
+  role: RouteRole;
+  /** signed edge ids in travel order */
+  edges: number[];
+  time: number;
+  cost: number;
+  length: number;
+  flags: number;
+  /** true when hard constraints force a longer detour than the profile's limit, compared with an unconstrained walk */
+  overDetourLimit: boolean;
+}
+
+export interface RouteRequest {
+  from: LonLat;
+  to: LonLat;
+}
+
+export type RouteOutcome =
+  | { ok: true; routes: RawRoute[]; fromNode: number; toNode: number; snapFrom: number; snapTo: number; referenceTime: number }
+  | { ok: false; reason: 'outside' | 'same-place' | 'no-route'; message: string };
+
+class MinHeap {
+  private keys: number[] = [];
+  private vals: number[] = [];
+  get size() {
+    return this.keys.length;
+  }
+  push(k: number, v: number) {
+    const keys = this.keys;
+    const vals = this.vals;
+    let i = keys.length;
+    keys.push(k);
+    vals.push(v);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (keys[p]! <= k) break;
+      keys[i] = keys[p]!;
+      vals[i] = vals[p]!;
+      i = p;
+    }
+    keys[i] = k;
+    vals[i] = v;
+  }
+  pop(): [number, number] {
+    const keys = this.keys;
+    const vals = this.vals;
+    const top: [number, number] = [keys[0]!, vals[0]!];
+    const lk = keys.pop()!;
+    const lv = vals.pop()!;
+    if (keys.length > 0) {
+      let i = 0;
+      const n = keys.length;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        let mk = lk;
+        if (l < n && keys[l]! < mk) {
+          m = l;
+          mk = keys[l]!;
+        }
+        if (r < n && keys[r]! < mk) {
+          m = r;
+        }
+        if (m === i) break;
+        keys[i] = keys[m]!;
+        vals[i] = vals[m]!;
+        i = m;
+      }
+      keys[i] = lk;
+      vals[i] = lv;
+    }
+    return top;
+  }
+}
+
+type Evaluator = (e: number, fwd: boolean) => EdgeEval;
+
+function dijkstra(g: Graph, from: number, to: number, evalEdge: Evaluator, extraPenalty?: Map<number, number>) {
+  const dist = new Float64Array(g.nodeCount).fill(Infinity);
+  const via = new Int32Array(g.nodeCount).fill(0x7fffffff);
+  dist[from] = 0;
+  const heap = new MinHeap();
+  heap.push(0, from);
+  while (heap.size) {
+    const [d, n] = heap.pop();
+    if (d > dist[n]!) continue;
+    if (n === to) break;
+    for (let k = g.adjStart[n]!; k < g.adjStart[n + 1]!; k++) {
+      const signed = g.adjEdge[k]!;
+      const ev = evalEdge(edgeId(signed), signed >= 0);
+      if (ev.forbidden) continue;
+      const pen = extraPenalty?.get(edgeId(signed)) ?? 1;
+      const nd = d + ev.cost * pen;
+      const m = g.edgeTo(signed);
+      if (nd < dist[m]!) {
+        dist[m] = nd;
+        via[m] = signed;
+        heap.push(nd, m);
+      }
+    }
+  }
+  if (!Number.isFinite(dist[to]!)) return null;
+  const edges: number[] = [];
+  let n = to;
+  while (n !== from) {
+    const signed = via[n]!;
+    edges.push(signed);
+    n = g.edgeFrom(signed);
+  }
+  return edges.reverse();
+}
+
+function measure(g: Graph, edges: number[], evalEdge: Evaluator) {
+  let time = 0;
+  let cost = 0;
+  let length = 0;
+  let flags = 0;
+  for (const s of edges) {
+    const e = edgeId(s);
+    const ev = evalEdge(e, s >= 0);
+    time += ev.time;
+    cost += ev.cost;
+    flags |= ev.flags;
+    length += g.net.edges.length[e]! / 10;
+  }
+  return { time, cost, length, flags };
+}
+
+/** Share of route a's length that is also in route b. */
+export function overlap(g: Graph, a: number[], b: number[]): number {
+  const setB = new Set(b.map(edgeId));
+  let shared = 0;
+  let total = 0;
+  for (const s of a) {
+    const l = g.net.edges.length[edgeId(s)]!;
+    total += l;
+    if (setB.has(edgeId(s))) shared += l;
+  }
+  return total ? shared / total : 1;
+}
+
+export const MAX_OVERLAP = 0.7;
+
+export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): RouteOutcome {
+  const fromNode = g.nearestNode(req.from);
+  const toNode = g.nearestNode(req.to);
+  if (fromNode < 0 || toNode < 0)
+    return { ok: false, reason: 'outside', message: 'Ce point est en dehors de la zone couverte (Lyon et Villeurbanne pour l’instant).' };
+  if (fromNode === toNode || haversine(req.from, req.to) < 15)
+    return { ok: false, reason: 'same-place', message: 'Le départ et l’arrivée sont au même endroit.' };
+
+  const model = new CostModel(g, inputs);
+  const cache = new Map<number, EdgeEval>();
+  const preferenceEval = (scale: number): Evaluator => {
+    if (scale === 1) {
+      return (e, fwd) => {
+        const key = fwd ? e : ~e;
+        let v = cache.get(key);
+        if (!v) {
+          v = model.evaluate(e, fwd, 1);
+          cache.set(key, v);
+        }
+        return v;
+      };
+    }
+    return (e, fwd) => model.evaluate(e, fwd, scale);
+  };
+  // the fastest route never breaks a hard constraint, but ignores penalties and preferences
+  const fastestEval: Evaluator = (e, fwd) => {
+    const ev = model.evaluate(e, fwd, 0);
+    return ev.forbidden ? ev : { ...ev, cost: ev.time };
+  };
+
+  const fastestEdges = dijkstra(g, fromNode, toNode, fastestEval);
+  if (!fastestEdges)
+    return {
+      ok: false,
+      reason: 'no-route',
+      message: 'Aucun trajet à pied ne respecte vos contraintes obligatoires entre ces deux points.',
+    };
+  const fullEval = preferenceEval(1);
+  const fastest = measure(g, fastestEdges, fullEval);
+  const fastestTime = measure(g, fastestEdges, fastestEval).time;
+  // The detour limit is measured from the quickest route that also honours the "à vérifier"
+  // penalties of hard constraints: avoiding possible stairs may justify a longer detour, a nicer street may not.
+  const hardEval: Evaluator = (e, fwd) => model.evaluate(e, fwd, 0);
+  const hardEdges = dijkstra(g, fromNode, toNode, hardEval) ?? fastestEdges;
+  const hardTime = measure(g, hardEdges, hardEval).time;
+  const { maxRatio, maxExtraMinutes } = inputs.profile.detour;
+  const limit = Math.max(hardTime, Math.min(fastestTime * maxRatio, fastestTime + maxExtraMinutes * 60));
+
+  // best route: full preferences, shrunk until it fits the detour limit
+  let bestEdges: number[] | null = null;
+  for (const scale of [1, 0.5, 0.25, 0.1]) {
+    const ev = preferenceEval(scale);
+    const edges = dijkstra(g, fromNode, toNode, ev);
+    if (!edges) continue;
+    if (measure(g, edges, fullEval).time <= limit) {
+      bestEdges = edges;
+      break;
+    }
+  }
+  if (!bestEdges) bestEdges = hardEdges;
+  const best = measure(g, bestEdges, fullEval);
+
+  const routes: RawRoute[] = [{ role: 'best', edges: bestEdges, ...best, overDetourLimit: false }];
+  if (overlap(g, fastestEdges, bestEdges) < MAX_OVERLAP || fastest.time < best.time - 60) {
+    routes.push({ role: 'fastest', edges: fastestEdges, ...fastest, overDetourLimit: false });
+  }
+
+  // alternative: penalise what is already used and search again
+  const penalty = new Map<number, number>();
+  for (const r of routes) for (const s of r.edges) penalty.set(edgeId(s), 1.8);
+  const altEdges = dijkstra(g, fromNode, toNode, fullEval, penalty);
+  if (altEdges) {
+    const alt = measure(g, altEdges, fullEval);
+    const distinct = routes.every((r) => overlap(g, altEdges, r.edges) < MAX_OVERLAP);
+    if (distinct && alt.time <= limit && routes.length < 3) routes.push({ role: 'alternative', edges: altEdges, ...alt, overDetourLimit: false });
+  }
+
+  // reference: the plain fastest walk with no constraint at all, to say what the constraints cost
+  const free: Evaluator = (e, fwd) => {
+    const t = model.evaluate(e, fwd, 0).time;
+    return { forbidden: false, time: t, cost: t, flags: 0 };
+  };
+  const freeEdges = dijkstra(g, fromNode, toNode, free);
+  const referenceTime = Math.min(fastestTime, freeEdges ? measure(g, freeEdges, free).time : fastestTime);
+  for (const r of routes) r.overDetourLimit = r.time > Math.min(referenceTime * maxRatio, referenceTime + maxExtraMinutes * 60);
+
+  const snapFrom = haversine(req.from, g.nodeLonLat(fromNode));
+  const snapTo = haversine(req.to, g.nodeLonLat(toNode));
+  return { ok: true, routes, fromNode, toNode, snapFrom, snapTo, referenceTime };
+}
