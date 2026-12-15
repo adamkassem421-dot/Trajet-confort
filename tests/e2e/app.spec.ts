@@ -182,6 +182,14 @@ test('on a phone the map opens full screen and closes back to the list', async (
   await expect(open).toBeFocused();
 });
 
+test('on a phone the transit-only map still has its legend', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone layout only');
+  await plan(page, 'Bellecour', 'Croix-Rousse', 'Fauteuil roulant');
+  await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté');
+  await page.getByRole('button', { name: 'Voir les trajets sur la carte' }).click();
+  await expect(page.locator('#map-pane .map-legend')).toContainText('Marche vers et depuis l’arrêt');
+});
+
 test('the first visit offers a real example trip', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Votre ville, à votre rythme.' })).toBeVisible();

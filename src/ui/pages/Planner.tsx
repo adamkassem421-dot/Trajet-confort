@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { LonLat } from "../../core/geo";
 import type { RouteRole } from "../../core/router";
 import { load, save } from "../../services/storage";
@@ -62,7 +62,7 @@ export function Planner() {
     window.setTimeout(() => toggle.current?.focus(), 0);
   }
 
-  const { lines, markers, fit: rawFit } = useMemo(() => {
+  const { lines, markers: baseMarkers, fit } = useMemo(() => {
     const lines: MapLine[] = [];
     const markers: MapMarker[] = [];
     let fit: LonLat[] | undefined;
@@ -78,10 +78,6 @@ export function Planner() {
           }),
         );
         const sel = answer.routes[selected];
-        if (sel && inspected !== null) {
-          const here = alongLine(sel.coordinates, inspected);
-          if (here) markers.push({ at: here, kind: "here", label: "Passage regardé sur le relief" });
-        }
         sel?.warnings.forEach(
           (w) =>
             w.at && markers.push({ at: w.at, kind: "warn", label: w.text }),
@@ -121,28 +117,31 @@ export function Planner() {
         fit = [plan.from.position, plan.to.position];
     }
     return { lines, markers, fit };
-  }, [outcome, selected, inspected]);
+  }, [outcome, selected]);
 
-  // looking along the relief moves a marker, never the view
-  const fitKey = JSON.stringify(rawFit?.length ? [rawFit[0], rawFit.at(-1), rawFit.length, selected] : null);
-  const fit = useMemo(() => rawFit, [fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // looking along the relief adds one marker on top; the lines and the view stay as they are
+  const markers = useMemo(() => {
+    const sel = outcome?.answer.ok ? outcome.answer.routes[selected] : undefined;
+    const here = sel && inspected !== null ? alongLine(sel.coordinates, inspected) : null;
+    return here
+      ? [...baseMarkers, { at: here, kind: "here" as const, label: "Passage regardé sur le relief" }]
+      : baseMarkers;
+  }, [baseMarkers, inspected, outcome, selected]);
+
   useEffect(() => setInspected(null), [outcome, selected]);
 
   const works = useMemo(
     () => network?.works.map((w) => w.outline) ?? [],
     [network],
   );
-  const roles: RouteRole[] = outcome?.answer.ok
-    ? outcome.answer.routes.map((r) => r.role)
-    : outcome?.transit
-      ? ["best"]
-      : [];
+  const roles: RouteRole[] = outcome?.answer.ok ? outcome.answer.routes.map((r) => r.role) : [];
+  const walkLegs = !outcome?.answer.ok && !!outcome?.transit;
 
   return (
     <div className="planner-layout">
       <div className="planner-column">
         <h1 className="visually-hidden">Trouver un trajet à pied adapté</h1>
-        <PlannerForm showIntro={!outcome && !introSeen} />
+        <Form showIntro={!outcome && !introSeen} />
         {outcome && (
           <button
             ref={toggle}
@@ -156,12 +155,12 @@ export function Planner() {
           </button>
         )}
         <InspectContext.Provider value={setInspected}>
-          <Results />
+          <ResultsList />
         </InspectContext.Provider>
       </div>
       <div
         id="map-pane"
-        className={`map-pane${mapOpen ? " is-open" : ""}`}
+        className={`map-pane${mapOpen ? " is-open" : ""}${mapOpen && outcome?.answer.ok ? " has-sheet" : ""}`}
         role={mapOpen ? "dialog" : undefined}
         aria-modal={mapOpen || undefined}
         aria-label={mapOpen ? "Carte des trajets" : undefined}
@@ -184,18 +183,22 @@ export function Planner() {
         />
         <MapLegend
           roles={roles}
+          walkLegs={walkLegs}
           hasWorks={works.length > 0}
           hasPois={!!outcome}
         />
         {mapOpen && (
           <MapSheet>
-            <MapLegend roles={roles} hasWorks={works.length > 0} hasPois={!!outcome} />
+            <MapLegend roles={roles} walkLegs={false} hasWorks={works.length > 0} hasPois={!!outcome} />
           </MapSheet>
         )}
       </div>
     </div>
   );
 }
+
+// the relief reports at pointer speed: the form and the list need not redraw for it
+const ResultsList = memo(Results);
 
 /** First visit: what the site is for, what it promises, and a real example to try. */
 function Intro({ onExample, ready }: { onExample: () => void; ready: boolean }) {
@@ -251,6 +254,7 @@ function MapSheet({ children }: { children: React.ReactNode }) {
   const { outcome, selected, setSelected } = useStore();
   const [expanded, setExpanded] = useState(false);
   const drag = useRef<number | null>(null);
+  const dragged = useRef(false);
   if (!outcome?.answer.ok) return null;
   const routes = outcome.answer.routes;
   const route = routes[selected] ?? routes[0]!;
@@ -261,14 +265,22 @@ function MapSheet({ children }: { children: React.ReactNode }) {
         className="map-sheet__handle"
         aria-expanded={expanded}
         aria-controls="map-sheet-more"
-        onClick={() => setExpanded((e) => !e)}
-        onPointerDown={(e) => (drag.current = e.clientY)}
+        onClick={() => {
+          // a swipe already chose; the click that follows it changes nothing
+          if (dragged.current) dragged.current = false;
+          else setExpanded((e) => !e);
+        }}
+        onPointerDown={(e) => {
+          drag.current = e.clientY;
+          dragged.current = false;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
         onPointerUp={(e) => {
           if (drag.current === null) return;
           const dy = e.clientY - drag.current;
           drag.current = null;
           if (Math.abs(dy) > 24) {
-            e.preventDefault();
+            dragged.current = true;
             setExpanded(dy < 0);
           }
         }}
@@ -324,14 +336,17 @@ const LEGEND: Record<RouteRole, string> = {
 
 function MapLegend({
   roles,
+  walkLegs,
   hasWorks,
   hasPois,
 }: {
   roles: RouteRole[];
+  /** no walk fits: only the walks to and from the stops are drawn */
+  walkLegs: boolean;
   hasWorks: boolean;
   hasPois: boolean;
 }) {
-  if (roles.length === 0) return null;
+  if (roles.length === 0 && !walkLegs) return null;
   return (
     <div className="map-legend" aria-hidden="true">
       <ul>
@@ -341,6 +356,12 @@ function MapLegend({
             {LEGEND[r]}
           </li>
         ))}
+        {walkLegs && (
+          <li>
+            <RouteSwatch role="best" pattern="dot" width={28} />
+            Marche vers et depuis l’arrêt
+          </li>
+        )}
         {hasWorks && (
           <li className="map-legend__extra">
             <i className="map-legend__works" />
@@ -350,8 +371,8 @@ function MapLegend({
         {hasPois && (
           <li className="map-legend__dots map-legend__extra">
             <span><b style={{ background: "#2d6a3e" }} />Banc</span>
-            <span><b style={{ background: "#7a4b12" }} />Toilettes</span>
-            <span><b style={{ background: "#2e58a6" }} />Fontaine</span>
+            <span><b style={{ background: "#39424a" }} />Toilettes</span>
+            <span><b style={{ background: "#4a90c2" }} />Fontaine</span>
             <small>visibles en zoomant</small>
           </li>
         )}
@@ -359,6 +380,8 @@ function MapLegend({
     </div>
   );
 }
+
+const Form = memo(PlannerForm);
 
 function PlannerForm({ showIntro }: { showIntro: boolean }) {
   const {

@@ -1250,9 +1250,6 @@ details > summary:hover {
 .comfort > .criteria {
   grid-column: 1 / -1;
 }
-.criteria-box > .comfort {
-  margin-top: var(--s-2);
-}
 
 .criteria {
   list-style: none;
@@ -1380,8 +1377,8 @@ details > summary:hover {
   background: color-mix(in srgb, var(--warn) 16%, transparent);
   border-radius: 2px;
 }
-.map-legend__dots {
-  column-gap: 0.6rem !important;
+.map-legend li.map-legend__dots {
+  column-gap: 0.6rem;
 }
 .map-legend__dots span {
   display: inline-flex;
@@ -1749,7 +1746,7 @@ th {
   }
   /* the sheet names the routes; the legend keeps only works and amenities */
   /* on a phone the sheet carries the legend */
-  .map-pane.is-open > .map-legend {
+  .map-pane.is-open.has-sheet > .map-legend {
     display: none;
   }
   .map-sheet .map-legend {

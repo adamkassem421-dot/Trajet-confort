@@ -195,6 +195,7 @@ function RouteCard({
       </dl>
 
       <Relief
+        key={route.id}
         points={route.relief}
         climb={route.climb}
         descent={route.descent}

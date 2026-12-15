@@ -192,7 +192,7 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
         minzoom: 16,
         paint: {
           'circle-radius': 3.5,
-          'circle-color': ['match', ['get', 'kind'], 'bench', '#2d6a3e', 'toilet', '#7a4b12', '#2e58a6'],
+          'circle-color': ['match', ['get', 'kind'], 'bench', '#2d6a3e', 'toilet', '#39424a', '#4a90c2'],
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 1.5,
         },

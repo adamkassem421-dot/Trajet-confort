@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { ReliefPoint } from '../../core/summary';
 import { fmtDist, fmtPct, plural } from '../../core/summary';
 
@@ -47,6 +47,8 @@ export function Relief({
   onInspect?: (fraction: number | null) => void;
 }) {
   const [at, setAt] = useState<number | null>(null);
+  // a new calculation brings new points: start the exploration again
+  useEffect(() => setAt(null), [points]);
   if (points.length < 2) return null;
   const W = 600;
   const H = compact ? 64 : 120;
@@ -66,6 +68,7 @@ export function Relief({
   const interactive = !compact && !!onInspect;
 
   function show(i: number | null) {
+    if (i === at) return;
     setAt(i);
     onInspect?.(i === null ? null : points[i]!.d / total);
   }
@@ -82,10 +85,13 @@ export function Relief({
   }
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     const step = Math.max(1, Math.round(points.length / 30));
+    const big = step * 5;
     const cur = at ?? 0;
     let next: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = Math.min(points.length - 1, at === null ? 0 : cur + step);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(0, cur - step);
+    else if (e.key === 'PageUp') next = Math.min(points.length - 1, cur + big);
+    else if (e.key === 'PageDown') next = Math.max(0, cur - big);
     else if (e.key === 'Home') next = 0;
     else if (e.key === 'End') next = points.length - 1;
     else if (e.key === 'Escape') {
@@ -106,7 +112,7 @@ export function Relief({
       aria-hidden={interactive || undefined}
       onPointerMove={interactive ? onPointer : undefined}
       onPointerDown={interactive ? onPointer : undefined}
-      onPointerLeave={interactive ? () => show(null) : undefined}
+      onPointerLeave={interactive ? (e) => e.pointerType !== 'touch' && show(null) : undefined}
     >
       <line x1={pad} x2={W - pad} y1={H - pad} y2={H - pad} stroke="#c3ccc5" />
       {points.slice(1).map((p, i) => {

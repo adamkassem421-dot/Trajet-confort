@@ -1,43 +1,44 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { SCORE_COVERAGE_THRESHOLD, type RouteSummary } from '../../core/summary';
 
 const pct = (x: number) => Math.round(x * 100);
 
-/** Count from 0 up to the score once, unless the person asked for less motion. GSAP loads only when needed. */
-function useCountUp(target: number | null) {
-  const ref = useRef<HTMLSpanElement>(null);
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * The number shown on the plate: it counts from 0 up to the score once, unless the person asked
+ * for less motion. React owns the text; GSAP only drives a value and loads when first needed.
+ */
+function useCountUp(target: number | null): number | null {
+  const [shown, setShown] = useState<number | null>(() => (target === null || reduced() ? target : 0));
   useEffect(() => {
-    const el = ref.current;
-    if (!el || target === null) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (target === null || reduced()) {
+      setShown(target);
+      return;
+    }
+    setShown(0);
     let cancelled = false;
     let revert: (() => void) | undefined;
-    void import('gsap').then(({ gsap }) => {
-      if (cancelled || !ref.current) return;
-      const mm = gsap.matchMedia();
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+    import('gsap')
+      .then(({ gsap }) => {
+        if (cancelled) return;
         const box = { v: 0 };
-        gsap.to(box, {
+        const tween = gsap.to(box, {
           v: target,
           duration: 0.7,
           ease: 'power2.out',
-          onUpdate: () => {
-            if (ref.current) ref.current.textContent = String(Math.round(box.v));
-          },
-          onComplete: () => {
-            if (ref.current) ref.current.textContent = String(target);
-          },
+          onUpdate: () => setShown(Math.round(box.v)),
+          onComplete: () => setShown(target),
         });
-      });
-      revert = () => mm.revert();
-    });
+        revert = () => tween.kill();
+      })
+      .catch(() => setShown(target));
     return () => {
       cancelled = true;
       revert?.();
-      if (ref.current) ref.current.textContent = String(target);
     };
   }, [target]);
-  return ref;
+  return shown;
 }
 
 /**
@@ -60,7 +61,7 @@ export function Score({
   const scored = route.globalScore !== null;
   const known = pct(route.globalCoverage);
   const min = pct(SCORE_COVERAGE_THRESHOLD);
-  const num = useCountUp(route.globalScore);
+  const shown = useCountUp(route.globalScore);
   const said = scored
     ? `Confort ${route.globalScore} sur 100, calculé sur ${known} % de données documentées.`
     : `Pas de note de confort : ${known} % du trajet documenté, ${min} % requis.`;
@@ -72,9 +73,7 @@ export function Score({
       <div className="comfort__plate" aria-hidden="true">
         {scored ? (
           <>
-            <span className="comfort__num" ref={num} key={route.globalScore}>
-              {route.globalScore}
-            </span>
+            <span className="comfort__num">{shown ?? route.globalScore}</span>
             <span className="comfort__unit">/100</span>
           </>
         ) : (

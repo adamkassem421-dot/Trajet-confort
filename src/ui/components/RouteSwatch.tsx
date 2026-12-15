@@ -18,7 +18,8 @@ export const ROUTE_PATTERN: Record<RouteRole, LinePattern> = {
 const DASH: Record<LinePattern, string | undefined> = { solid: undefined, dash: '7 5', dot: '0.1 6' };
 
 /** A short sample of the route's line on the map, for cards and the legend. */
-export function RouteSwatch({ role, width = 34 }: { role: RouteRole; width?: number }) {
+export function RouteSwatch({ role, width = 34, pattern }: { role: RouteRole; width?: number; pattern?: LinePattern }) {
+  const p = pattern ?? ROUTE_PATTERN[role];
   return (
     <svg className="route-swatch" width={width} height="10" viewBox={`0 0 ${width} 10`} aria-hidden="true" focusable="false">
       <line
@@ -27,9 +28,9 @@ export function RouteSwatch({ role, width = 34 }: { role: RouteRole; width?: num
         y1="5"
         y2="5"
         stroke={ROUTE_COLOURS[role]}
-        strokeWidth={ROUTE_PATTERN[role] === 'dot' ? 4.5 : 4}
+        strokeWidth={p === 'dot' ? 4.5 : 4}
         strokeLinecap="round"
-        strokeDasharray={DASH[ROUTE_PATTERN[role]]}
+        strokeDasharray={DASH[p]}
       />
     </svg>
   );
