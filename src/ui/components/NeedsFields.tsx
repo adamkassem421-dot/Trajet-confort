@@ -1,4 +1,4 @@
-import { LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK, type Personal, type StairsRule } from '../../core/profiles';
+import { LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK, rollingConstraints, type Personal, type StairsRule } from '../../core/profiles';
 
 const STAIRS: [StairsRule, string][] = [
   ['allow', 'Pas de problème'],
@@ -16,15 +16,28 @@ export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Pe
   return (
     <>
       <label className="check">
-        <input type="checkbox" checked={value.rolling} onChange={(e) => onChange({ ...value, rolling: e.target.checked })} />
-        <span>Je me déplace en fauteuil roulant : les pentes comptent dans les deux sens</span>
+        <input
+          type="checkbox"
+          checked={value.rolling}
+          aria-describedby={`${idPrefix}-rolling-hint`}
+          onChange={(e) =>
+            // ticking it fills in the matching limits, shown below and still adjustable
+            onChange({ ...value, rolling: e.target.checked, constraints: e.target.checked ? { ...rollingConstraints(c), avoidRough: true } : c })
+          }
+        />
+        <span>Je me déplace en fauteuil roulant</span>
       </label>
+      <p id={`${idPrefix}-rolling-hint`} className="hint field--indent">
+        {value.rolling
+          ? `Jamais de marches. Pente et largeur réglées ci-dessous (${LEGAL_MAX_SLOPE} % et ${LEGAL_MIN_SIDEWALK.toLocaleString('fr-FR')} m par défaut, la norme de la voirie accessible). Les pentes comptent dans les deux sens.`
+          : 'Coché, les trajets n’ont jamais de marches et respectent une pente et une largeur de trottoir que vous pouvez régler.'}
+      </p>
       <fieldset>
         <legend>Les escaliers et les marches</legend>
         <div className="choices">
           {STAIRS.map(([v, l]) => (
             <label className="choice" key={v}>
-              <input type="radio" name={`${idPrefix}-stairs`} checked={c.stairs === v} onChange={() => setC({ stairs: v })} />
+              <input type="radio" name={`${idPrefix}-stairs`} checked={(value.rolling ? 'forbid' : c.stairs) === v} disabled={value.rolling && v !== 'forbid'} onChange={() => setC({ stairs: v })} />
               <span>{l}</span>
             </label>
           ))}

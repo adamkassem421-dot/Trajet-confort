@@ -87,7 +87,7 @@ export function Score({
           <span className="coverage__min" style={{ left: `${min}%` }} />
         </span>
         <span className="comfort__note">
-          {scored ? `Calculé sur ${known} % de données documentées` : `Données insuffisantes : ${known} % documenté, ${min} % requis`}
+          {scored ? `Données documentées : ${known} % du trajet (${min} % au moins pour noter)` : `Données insuffisantes : ${known} % documenté, ${min} % requis`}
         </span>
       </div>
       {detailed && <Criteria route={route} />}
@@ -118,6 +118,7 @@ function Criteria({ route }: { route: RouteSummary }) {
             <span className="criterion__num" aria-hidden="true">
               {c.score ?? '–'}
             </span>
+            {c.note && <span className="criterion__note">{c.note}</span>}
           </li>
         ))}
     </ul>

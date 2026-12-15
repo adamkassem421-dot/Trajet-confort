@@ -320,7 +320,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     const documentedPct = Math.round((100 * (lighting.documentedLit + lighting.documentedUnlit)) / L);
     criteria.push({
       key: 'safety',
-      label: CRITERIA_LABELS.safety,
+      label: 'Éclairage',
       score: litKnown > 0 ? clamp(Math.round(100 * (1 - unlit / L))) : null,
       coverage: litKnown / L, // an estimate from the street type counts for half
       weight: crit.safety,
@@ -329,7 +329,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   } else {
     criteria.push({
       key: 'safety',
-      label: CRITERIA_LABELS.safety,
+      label: 'Rues calmes',
       score: clamp(Math.round(100 * (1 - busy / L))),
       coverage: trafficKnown / L,
       weight: crit.safety,

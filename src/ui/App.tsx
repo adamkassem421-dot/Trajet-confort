@@ -127,7 +127,7 @@ export function App() {
         <div className="site-header__inner">
           <a className="wordmark" href="#/">
             <Logo size={34} />
-            <span>Ton Trajet Confort</span>
+            <span className="wordmark__name">Ton Trajet Confort</span>
           </a>
           <button
             type="button"

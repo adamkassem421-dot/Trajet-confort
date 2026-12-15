@@ -20,12 +20,16 @@ interface Props {
   handle?: Ref<AddressHandle>;
   /** id of the form error that concerns this field */
   errorId?: string;
+  /** called on every keystroke, e.g. to clear a form error once the person corrects it */
+  onType?: () => void;
 }
 
 export interface AddressHandle {
   /** The chosen place; if only text was typed, the first suggestion for it (null if none). */
   commit(): Promise<Place | null>;
   focus(): void;
+  /** the text in the field, chosen or not */
+  typed(): string;
 }
 
 /** Address service first; streets and stops of the loaded network when it cannot be reached. */
@@ -57,6 +61,7 @@ export function AddressField({
   label,
   value,
   onChange,
+  onType,
   invalid,
   allowMyPosition,
   handle,
@@ -92,6 +97,7 @@ export function AddressField({
 
   function onInput(v: string) {
     setText(v);
+    onType?.();
     if (value) {
       typing.current = true;
       onChange(null);
@@ -135,6 +141,7 @@ export function AddressField({
 
   useImperativeHandle(handle, () => ({
     focus: () => input.current?.focus(),
+    typed: () => textRef.current.trim(),
     async commit() {
       if (value) return value;
       const t = textRef.current.trim();

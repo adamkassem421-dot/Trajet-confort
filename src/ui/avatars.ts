@@ -10,3 +10,6 @@ export const AVATARS: [string, string][] = [
 export function avatarColour(id: string): string {
   return AVATARS.find(([k]) => k === id)?.[1] ?? AVATARS[0]![1];
 }
+
+/** How each colour is said to a screen reader. */
+export const AVATAR_NAMES: Record<string, string> = { vert: 'Pastille verte', ardoise: 'Pastille ardoise', terre: 'Pastille terre cuite', ocre: 'Pastille ocre', nuit: 'Pastille vert nuit' };

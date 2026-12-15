@@ -13,8 +13,8 @@ export const PAST_TOLERANCE_MS = 5 * 60_000;
 
 /** `mode` is the chosen travel mode; `profile` is what the router uses (the mode plus the person's strict constraints). */
 export async function runPlan(plan: Plan, mode: Profile, profile: Profile, context: TripContext, reports: Report[], now = new Date()): Promise<PlanResult> {
-  if (!plan.from) return { ok: false, message: 'Choisissez un point de départ dans la liste.', field: 'from' };
-  if (!plan.to) return { ok: false, message: 'Choisissez une destination dans la liste.', field: 'to' };
+  if (!plan.from) return { ok: false, message: 'Indiquez un point de départ : adresse, lieu ou arrêt.', field: 'from' };
+  if (!plan.to) return { ok: false, message: 'Indiquez une destination : adresse, lieu ou arrêt.', field: 'to' };
   if (plan.from.outside)
     return { ok: false, message: `« ${plan.from.label} » est hors de la zone couverte (Lyon et Villeurbanne pour l’instant) : aucun trajet à pied ne peut être calculé depuis ce point. Choisissez un départ dans la zone, par exemple une gare ou un arrêt où vous arriverez.`, field: 'from' };
   if (plan.to.outside)

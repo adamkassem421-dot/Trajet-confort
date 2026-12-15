@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LonLat } from '../../core/geo';
 import { checkPosition, checkTime, END_KEY, walkedSummary, type PositionCheck, type TimeCheck, type TripEnd } from '../../core/guidance';
+import { poisAlong } from '../../core/nearby';
 import { fmtDist, fmtDuration, type RouteSummary } from '../../core/summary';
 import { frTime, schedule } from '../../core/time';
 import { OffRouteDetector, RouteTracker } from '../../core/tracking';
@@ -291,7 +292,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
       /* the review page will just not know how the trip ended */
     }
     if (how === 'arrived') {
-      say('Vous êtes arrivé à destination.');
+      say('Vous voilà à destination.');
       const s = walkedSummary(first.current, last.current);
       if (s && s.distance >= 300) recordPace({ at: new Date().toISOString(), kmh: s.distance / 1000 / (s.duration / 3600), meters: s.distance });
     }
@@ -312,7 +313,10 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     ...(me ? [{ at: me.at, kind: 'me' as const, label: 'Ma position' }] : []),
   ];
   const fit = useMemo(() => (phase === 'running' && me ? [me.at] : route.coordinates), [me, route, phase]);
+  const [confirmBack, setConfirmBack] = useState(false);
   const walked = phase === 'done' ? walkedSummary(first.current, last.current) : null;
+  // guidance keeps its map readable: only the amenities along the route, no stops or monuments
+  const alongPois = useMemo(() => (store.network ? poisAlong(route.coordinates, store.network.pois) : undefined), [store.network, route]);
   const basemap = store.mapStyle === 'auto' && outcome.light.planned !== 'day' ? 'nuit' : store.mapStyle;
 
   return (
@@ -321,14 +325,25 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
         <p className="guide__back">
           <a
             href="#/"
-            onClick={() => {
+            onClick={(e) => {
+              // leaving a running guidance is confirmed, like ending it
+              if (phaseRef.current === 'running' && !confirmBack) {
+                e.preventDefault();
+                setConfirmBack(true);
+                return;
+              }
               if (phaseRef.current === 'running') store.endRecent('abandoned');
               phaseRef.current = 'ready';
               stop();
             }}
           >
-            Revenir aux trajets
+            {confirmBack ? 'Oui, arrêter le guidage et revenir aux trajets' : 'Revenir aux trajets'}
           </a>
+          {confirmBack && (
+            <button type="button" className="link-btn" onClick={() => setConfirmBack(false)}>
+              Continuer le guidage
+            </button>
+          )}
         </p>
         <h1 className="guide__title">
           <RouteSwatch role={route.role} /> {route.title}
@@ -506,7 +521,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
 
         {phase === 'done' && end && (
           <div className="end" ref={panel} tabIndex={-1} role="group" aria-labelledby="end-title">
-            <h2 id="end-title">{end === 'arrived' ? 'Vous êtes arrivé à destination !' : 'Trajet terminé'}</h2>
+            <h2 id="end-title">{end === 'arrived' ? 'Vous voilà à destination !' : 'Trajet arrêté'}</h2>
             {walked ? (
               <dl className="facts">
                 <div>
@@ -519,9 +534,9 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
                 </div>
               </dl>
             ) : (
-              <p className="hint">Pas assez de positions GPS pour dire quelle distance a été parcourue.</p>
+              end === 'arrived' && <p className="hint">Pas assez de positions GPS pour dire quelle distance a été parcourue.</p>
             )}
-            {end !== 'arrived' && <p>L’arrivée n’a pas été détectée : ce trajet n’est pas compté comme effectué.</p>}
+            {end !== 'arrived' && <p>Comment s’est passée cette partie du trajet ? Votre avis aide à mieux choisir la prochaine fois. Comme l’arrivée n’a pas été détectée, ce trajet n’entre pas dans le calcul de votre rythme de marche.</p>}
             <div className="ask__actions">
               <a className="btn" href={`#/avis/${index}`}>
                 Donner mon avis
@@ -560,7 +575,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
             lines={[{ coordinates: route.coordinates, colour: ROUTE_COLOURS[route.role], selected: true }]}
             markers={markers}
             fit={fit}
-            pois={store.network?.pois}
+            pois={alongPois}
             basemap={basemap}
             onBasemap={store.setMapStyle}
           />

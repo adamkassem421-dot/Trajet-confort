@@ -1,6 +1,7 @@
+import { PersonGlyph } from '../components/PersonGlyph';
 import { useEffect, useRef, useState } from 'react';
 import { NO_PERSONAL, type Identity, type Personal } from '../../core/profiles';
-import { AVATARS } from '../avatars';
+import { AVATAR_NAMES, AVATARS } from '../avatars';
 import { NeedsFields, PACES } from '../components/NeedsFields';
 import { ProfileIcon } from '../components/ProfileIcon';
 import { useStore } from '../store';
@@ -67,9 +68,9 @@ export function WelcomePage() {
                 <label className="avatar-choice" key={id}>
                   <input type="radio" name="w-avatar" checked={(identity.avatar || 'vert') === id} onChange={() => setIdentity({ ...identity, avatar: id })} />
                   <span style={{ background: colour }} aria-hidden="true">
-                    {identity.name.trim().charAt(0).toUpperCase() || '?'}
+                    {identity.name.trim().charAt(0).toUpperCase() || <PersonGlyph />}
                   </span>
-                  <span className="visually-hidden">Pastille {id}</span>
+                  <span className="visually-hidden">{AVATAR_NAMES[id]}</span>
                 </label>
               ))}
             </div>

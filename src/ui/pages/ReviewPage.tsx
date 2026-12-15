@@ -22,6 +22,9 @@ function readEnd(): TripEnd | undefined {
 }
 
 /** « Avis sur le trajet »: one required answer (the stars), everything else optional and folded. */
+/** What each number of stars means, said with the choice. */
+const STAR_WORDS = ['très difficile', 'difficile', 'correct', 'agréable', 'parfait'];
+
 export function ReviewPage({ index }: { index: number }) {
   const { outcome } = useStore();
   const route = outcome?.answer.ok ? outcome.answer.routes[index] : undefined;
@@ -116,12 +119,12 @@ export function ReviewPage({ index }: { index: number }) {
                   <path d="m12 3.2 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.6l6-.9Z" />
                 </svg>
                 <span className="visually-hidden">
-                  {n} étoile{n > 1 ? 's' : ''} sur 5
+                  {n} étoile{n > 1 ? 's' : ''} sur 5 : {STAR_WORDS[n - 1]}
                 </span>
               </label>
             ))}
           </div>
-          <p className="hint">{rating ? `${rating} sur 5` : 'Seule la note est demandée.'}</p>
+          <p className="hint stars-said" aria-live="polite">{rating ? `${rating} sur 5 : ${STAR_WORDS[rating - 1]}` : '1 : très difficile … 5 : parfait. Seule la note est demandée.'}</p>
         </fieldset>
 
         <details className="optional">

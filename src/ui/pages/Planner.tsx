@@ -326,6 +326,9 @@ function MapSheet() {
           {route.title}, {fmtDuration(route.duration)}, {fmtDist(route.length)}
         </p>
         <Score route={route} detailed={false} compact />
+        <a className="btn btn--block map-sheet__go" href={`#/guidage/${selected}`}>
+          Démarrer
+        </a>
       </div>
       <div id="map-sheet-more" hidden={!expanded}>
         {route.warnings.length > 0 && (
@@ -335,9 +338,6 @@ function MapSheet() {
             ))}
           </ul>
         )}
-        <a className="btn btn--block" href={`#/guidage/${selected}`}>
-          Démarrer
-        </a>
       </div>
     </section>
   );
@@ -376,10 +376,13 @@ function MapLegend({ routes, walkLegs, hasWorks, night, dark }: { routes: { role
 
 const Form = memo(PlannerForm);
 
+/** Modes for moving with a constraint: never hidden from the form. */
+const MOVING_NEEDS = ['poussette', 'fauteuil', 'mobilite-reduite'];
+
 function whenText(when: When, plan: Plan): string {
   if (when === 'now') return 'Partir maintenant';
   const day = plan.date === nowPlan().date ? 'aujourd’hui' : `le ${frDate(plan.date)}`;
-  return `${when === 'depart' ? 'Partir' : 'Arriver'} ${day} à ${plan.time.replace(':', ' h ')}`;
+  return `${when === 'depart' ? 'Partir' : 'Arriver'} ${day} à ${plan.time.replace(':', '\u00a0h\u00a0')}`;
 }
 
 function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
@@ -509,12 +512,13 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     const from = await fromField.current?.commit();
     const to = await toField.current?.commit();
     setBusy(false);
+    const typedText = (f: typeof fromField) => !!f.current?.typed();
     if (!from) {
-      setError({ message: 'Choisissez un point de départ dans la liste.', field: 'from' });
+      setError({ message: typedText(fromField) ? 'Aucun lieu trouvé pour ce départ : essayez une autre orthographe, une rue ou un arrêt proche.' : 'Indiquez un point de départ : adresse, lieu ou arrêt.', field: 'from' });
       return focusField('from');
     }
     if (!to) {
-      setError({ message: 'Choisissez une destination dans la liste.', field: 'to' });
+      setError({ message: typedText(toField) ? 'Aucun lieu trouvé pour cette arrivée : essayez une autre orthographe, une rue ou un arrêt proche.' : 'Indiquez une destination : adresse, lieu ou arrêt.', field: 'to' });
       return focusField('to');
     }
     const p = { ...plan, from, to };
@@ -537,7 +541,9 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     notify(`« ${to.label} » est ajouté à vos lieux, sur cet appareil. Renommez-le dans Mon espace.`);
   }
 
-  const modes = profiles.filter((p) => shownModes.includes(p.id) || p.id === activeProfile.id);
+  // the modes for moving with a constraint are always offered, whatever the person chose to show
+  const modes = profiles.filter((p) => !MOVING_NEEDS.includes(p.id) && (shownModes.includes(p.id) || p.id === activeProfile.id));
+  const needModes = profiles.filter((p) => MOVING_NEEDS.includes(p.id));
   const todayCount = [context.tired, context.needBreaks, context.livelyStreets].filter(Boolean).length;
   const needs = needsText(personal);
 
@@ -553,7 +559,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
           </span>
           <span className="trip-summary__line" aria-hidden="true" />
           <span className="trip-summary__end" aria-hidden="true" />
-          <span>
+          <span className="trip-summary__to">
             <span className="visually-hidden">à </span>
             {outcome.plan.to?.label}
           </span>
@@ -593,7 +599,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     <form onSubmit={submit} noValidate className="planner-form">
       {networkError && <p className="status status--warn">Le réseau piéton n’a pas pu être chargé ({networkError}). Vérifiez votre connexion puis rechargez la page.</p>}
       <div className="trip-card">
-        <AddressField label="Départ" value={plan.from} onChange={(from) => setPlan({ ...plan, from })} invalid={error?.field === 'from'} errorId="plan-error" allowMyPosition handle={fromField} />
+        <AddressField label="Départ" value={plan.from} onChange={(from) => setPlan({ ...plan, from })} invalid={error?.field === 'from'} errorId="plan-error" allowMyPosition handle={fromField} onType={() => error?.field === 'from' && setError(null)} />
         <button
           type="button"
           className="btn btn--quiet icon-btn swap-btn"
@@ -605,7 +611,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
             <path d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5" />
           </svg>
         </button>
-        <AddressField label="Arrivée" value={plan.to} onChange={(to) => setPlan({ ...plan, to })} invalid={error?.field === 'to'} errorId="plan-error" handle={toField} />
+        <AddressField label="Arrivée" value={plan.to} onChange={(to) => setPlan({ ...plan, to })} invalid={error?.field === 'to'} errorId="plan-error" handle={toField} onType={() => error?.field === 'to' && setError(null)} />
       </div>
 
       <div className="setting">
@@ -710,6 +716,31 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
                 </label>
               ))}
             </div>
+            <p className="mode-group" id="mode-needs-title">Pour se déplacer avec une contrainte</p>
+            <div className="tiles" role="group" aria-labelledby="mode-needs-title">
+              {needModes.map((p) => (
+                <label className="tile" key={p.id}>
+                  <input
+                    type="radio"
+                    name="profile"
+                    value={p.id}
+                    checked={activeProfile.id === p.id}
+                    onChange={() => setActiveProfileId(p.id)}
+                    onClick={(e) => {
+                      // A pointer choice closes the list; arrow keys (detail 0) only move the choice.
+                      if (e.detail > 0) {
+                        setPickMode(false);
+                        modeToggle.current?.focus();
+                      }
+                    }}
+                  />
+                  <span>
+                    <ProfileIcon id={p.id} />
+                    {p.label}
+                  </span>
+                </label>
+              ))}
+            </div>
             <p className="hint profile-desc">
               <a href="#/espace">Gérer mes modes</a> : en afficher d’autres, les régler.
             </p>
@@ -779,7 +810,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
 /** The person's permanent needs, in a few words, so it is clear they apply to every mode. */
 function needsText(p: ReturnType<typeof useStore>['personal']): string {
   const out: string[] = [];
-  if (p.rolling) out.push('trajet roulant');
+  if (p.rolling) out.push('en fauteuil roulant');
   if (p.constraints.stairs === 'forbid') out.push('sans escaliers');
   else if (p.constraints.stairs === 'avoid') out.push('escaliers évités');
   if (p.constraints.maxSlope !== null) out.push(`pente de ${p.constraints.maxSlope.toLocaleString('fr-FR')} % au plus`);

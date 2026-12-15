@@ -1,3 +1,4 @@
+import { PersonGlyph } from '../components/PersonGlyph';
 import { useEffect, useState } from 'react';
 import type { Identity, Personal } from '../../core/profiles';
 import { accountsAvailable } from '../../services/community';
@@ -5,7 +6,7 @@ import { clearAll } from '../../services/storage';
 import { NeedsFields, PACES } from '../components/NeedsFields';
 import { ProfileIcon } from '../components/ProfileIcon';
 import { BASEMAPS } from '../components/basemaps';
-import { AVATARS } from '../avatars';
+import { AVATAR_NAMES, AVATARS } from '../avatars';
 import { useStore, type BasemapChoice, type TextScale } from '../store';
 import type { ThemeChoice } from '../theme';
 
@@ -65,7 +66,7 @@ function IdentitySection() {
   const { identity, setIdentity, notify } = useStore();
   const [draft, setDraft] = useState<Identity>(identity);
   useEffect(() => setDraft(identity), [identity]);
-  const initial = draft.name.trim().charAt(0).toUpperCase() || '?';
+  const initial = draft.name.trim().charAt(0).toUpperCase() || <PersonGlyph />;
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const clean = { ...draft, name: draft.name.trim().slice(0, 40), lastName: draft.lastName.trim().slice(0, 60), city: draft.city.trim().slice(0, 60) };
@@ -97,7 +98,7 @@ function IdentitySection() {
                 <span style={{ background: colour }} aria-hidden="true">
                   {initial}
                 </span>
-                <span className="visually-hidden">Pastille {id}</span>
+                <span className="visually-hidden">{AVATAR_NAMES[id]}</span>
               </label>
             ))}
           </div>
@@ -246,9 +247,14 @@ function NeedsSection() {
         <p className="hint">Ces besoins deviennent des contraintes strictes, appliquées à tous vos trajets quel que soit le mode. Ils ne changent qu’ici, quand vous enregistrez.</p>
         <NeedsFields value={draft} onChange={setDraft} />
         <div className="ask__actions">
-          <button type="submit" className="btn" disabled={!changed}>
+          <button type="submit" className="btn" disabled={!changed} aria-describedby={changed ? undefined : 'needs-unchanged'}>
             Enregistrer mes besoins
           </button>
+          {!changed && (
+            <p className="hint" id="needs-unchanged">
+              Rien à enregistrer : modifiez un besoin d’abord.
+            </p>
+          )}
           {changed && (
             <button type="button" className="btn btn--quiet" onClick={() => setDraft(personal)}>
               Annuler les changements

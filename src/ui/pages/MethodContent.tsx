@@ -43,7 +43,7 @@ export function MethodContent() {
 
       <h3>3. Le confort, selon ce qui compte pour vous</h3>
       <ul>
-        <li>Sécurité de jour : on évite les grands axes (voies principales de la Métropole ou vitesse autorisée de 50 km/h et plus), d’autant plus qu’ils sont rapides.</li>
+        <li>Rues calmes, de jour : on évite les grands axes (voies principales de la Métropole ou vitesse autorisée de 50 km/h et plus), d’autant plus qu’ils sont rapides.</li>
         <li>Jour, crépuscule, nuit : calculés pour Lyon d’après les heures réelles du lever et du coucher du soleil (heure de Paris). Un trajet qui finit après la tombée de la nuit est calculé pour la partie la plus sombre.</li>
         <li>Éclairage : documenté quand OpenStreetMap indique si la rue est éclairée, sinon estimé d’après le type de voie, sinon inconnu ; les trois cas sont distingués. Un passage éclairé n’est jamais présenté comme sûr. De nuit, les parcs sont fortement évités.</li>
         <li>Ombre : part du tronçon couverte par les arbres de la rue (strate arborée), côté trottoir le plus ombragé ; elle compte davantage quand la température ressentie dépasse 25 °C.</li>

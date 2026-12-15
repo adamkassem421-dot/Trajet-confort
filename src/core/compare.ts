@@ -111,3 +111,31 @@ export function comparisonRows(routes: RouteSummary[]): CompareRow[] {
     row('Confort', (r) => r.globalScore, (v) => `${v}/100`, false, FELT.comfort, 'Non noté'),
   ];
 }
+
+/**
+ * The recommended route's line: what it brings compared with the fastest one, then what it costs,
+ * e.g. « Par rapport au plus rapide : 6 passages avec marches en moins, pour 2 minutes de plus ».
+ * Null when it brings nothing measurable (the card then shows the engine's own reason).
+ */
+export function advantageSentence(best: RouteSummary, others: RouteSummary[]): string | null {
+  const ref = others.find((r) => r.role === 'fastest') ?? others[0];
+  if (!ref) return null;
+  const d = differences(best, ref);
+  const gains = d.filter((x) => x.gain && x.key !== 'time' && x.key !== 'comfort').slice(0, 2);
+  if (gains.length === 0) return null;
+  const time = d.find((x) => x.key === 'time' && !x.gain);
+  const cost = time ? `, pour ${time.text.replace(' supplémentaires', ' de plus')}` : '';
+  return `Par rapport à « ${ref.title.charAt(0).toLowerCase()}${ref.title.slice(1)} » : ${gains.map((x) => x.text).join(' et ')}${cost}.`;
+}
+
+/**
+ * When another route has a clearly higher comfort mark than the recommended one, say so and why,
+ * from the figures (the mark weighs criteria; the choice also weighs steps, data gaps and detours).
+ */
+export function comfortGapNote(best: RouteSummary, others: RouteSummary[]): string | null {
+  if (best.globalScore === null) return null;
+  const higher = others.find((o) => o.globalScore !== null && o.globalScore - best.globalScore! >= FELT.comfort);
+  if (!higher) return null;
+  const why = differences(best, higher).filter((x) => !x.gain && x.key !== 'time' && x.key !== 'comfort' && x.key !== 'checks')[0];
+  return `Sa note de confort (${best.globalScore}) est plus basse que celle de « ${higher.title.charAt(0).toLowerCase()}${higher.title.slice(1)} » (${higher.globalScore})${why ? `, surtout pour ${why.text}` : ''}. Il reste proposé en premier pour ce qu’il évite.`;
+}

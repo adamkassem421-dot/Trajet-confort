@@ -172,7 +172,7 @@ test('an empty search moves focus to the field to fill and links the error', asy
   const from = page.getByRole('combobox', { name: 'Départ' });
   await expect(from).toBeFocused();
   await expect(from).toHaveAttribute('aria-invalid', 'true');
-  await expect(from).toHaveAccessibleDescription(/Choisissez un point de départ/);
+  await expect(from).toHaveAccessibleDescription(/Indiquez un point de départ/);
 });
 
 test('typed addresses are used even when no suggestion was picked', async ({ page }) => {
@@ -236,11 +236,12 @@ test('on a phone the map opens full screen and closes back to the list', async (
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement?.closest('#map-pane') || document.activeElement === document.body)).toBe(true);
   }
+  // Démarrer is reachable without unfolding the sheet
+  await expect(page.locator('.map-sheet').getByRole('link', { name: 'Démarrer' })).toBeVisible();
   const more = page.getByRole('button', { name: 'Plus de détails' });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.click();
   await expect(page.getByRole('button', { name: 'Moins de détails' })).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#map-sheet-more').getByRole('link', { name: 'Démarrer' })).toBeVisible();
   await axe(page);
   await back.click();
   await expect(open).toBeFocused();
@@ -352,9 +353,9 @@ test('guidance near the start runs, and ending it takes two actions without coun
   await expect(page.locator('.instruction')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Terminer le trajet' }).click();
   await page.getByRole('button', { name: 'Oui, terminer' }).click();
-  await expect(page.getByRole('heading', { name: 'Trajet terminé' })).toBeVisible();
-  await expect(page.getByText('n’est pas compté comme effectué')).toBeVisible();
-  await expect(page.getByText('Vous êtes arrivé')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Trajet arrêté' })).toBeVisible();
+  await expect(page.getByText('n’entre pas dans le calcul de votre rythme')).toBeVisible();
+  await expect(page.getByText('Vous voilà à destination')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __vibrations: number }).__vibrations)).toBe(0);
   await axe(page);
 });
@@ -418,4 +419,24 @@ test('arrow keys move through the modes without closing the list', async ({ page
   await first.focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#mode-box')).toBeVisible();
+});
+
+test('the wheelchair need fills in the matching limits and never allows steps', async ({ page }) => {
+  await page.goto('/#/espace');
+  await page.getByRole('checkbox', { name: 'Je me déplace en fauteuil roulant' }).check();
+  await expect(page.getByRole('radio', { name: 'Impossible pour moi' }).first()).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Pas de problème' }).first()).toBeDisabled();
+  await expect(page.getByLabel('Pente maximale en %')).toHaveValue('5');
+  await page.getByRole('button', { name: 'Enregistrer mes besoins' }).click();
+  await page.goto('/#/');
+  await expect(page.getByText(/Toujours appliqué : en fauteuil roulant, sans escaliers/)).toBeVisible();
+});
+
+test('leaving a running guidance asks first', async ({ page }) => {
+  await startGuidance(page, { latitude: 45.7578, longitude: 4.832 });
+  await expect(page.locator('.instruction')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('link', { name: 'Revenir aux trajets' }).click();
+  await expect(page.getByRole('link', { name: 'Oui, arrêter le guidage et revenir aux trajets' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuer le guidage' }).click();
+  await expect(page.locator('.instruction')).toBeVisible();
 });

@@ -61,7 +61,7 @@ export function schedule(mode: TimeMode, instant: Date, seconds: number): Schedu
 }
 
 export function frTime(d: Date): string {
-  return parisParts(d).time.replace(':', ' h ');
+  return parisParts(d).time.replace(':', '\u00a0h\u00a0');
 }
 
 export function frDate(date: string): string {

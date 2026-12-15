@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
 import { fmtDist, fmtDuration, fmtPct, plural, SCORE_COVERAGE_THRESHOLD } from '../../core/summary';
-import { comparisonRows, differenceSentence } from '../../core/compare';
+import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
 import { weatherLabel } from '../../services/weather';
@@ -69,7 +69,8 @@ export function Results() {
                 key={r.id}
                 route={r}
                 index={i}
-                line={i === 0 ? (answer.reasons[0]?.[0] ?? null) : differenceSentence(r, best!)}
+                line={i === 0 ? (advantageSentence(r, routes.slice(1)) ?? answer.reasons[0]?.[0] ?? null) : differenceSentence(r, best!)}
+                note={i === 0 ? comfortGapNote(r, routes.slice(1)) : null}
                 outcome={outcome}
                 selected={selected === i}
                 onSelect={() => setSelected(i)}
@@ -143,6 +144,7 @@ function RouteCard({
   route,
   index,
   line,
+  note,
   outcome,
   selected,
   onSelect,
@@ -151,6 +153,7 @@ function RouteCard({
   route: RouteSummary;
   index: number;
   line: string | null;
+  note?: string | null;
   outcome: Outcome;
   selected: boolean;
   onSelect: () => void;
@@ -179,6 +182,7 @@ function RouteCard({
         {route.warnings.length > 0 && <span className="mark mark--warn">{plural(route.warnings.length, 'point')} à vérifier</span>}
       </div>
       {line && <p className="route__line">{line}</p>}
+      {note && <p className="route__note">{note}</p>}
       <div className="route__actions">
         <a className={selected ? 'btn' : 'btn btn--quiet'} href={`#/guidage/${index}`} aria-describedby={titleId}>
           Démarrer

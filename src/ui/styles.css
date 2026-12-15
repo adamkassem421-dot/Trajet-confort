@@ -99,12 +99,30 @@
   color-scheme: light;
 }
 
-/* on a small screen with enlarged text, a long French word may break rather than push the page sideways */
+/* on the narrowest phones the mark alone names the site, so the menu keeps its row */
+@media (max-width: 23rem) {
+  .wordmark__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* on a small screen with enlarged text, a long French word may break rather than push the page sideways (no automatic hyphens: they cut place names) */
 @media (max-width: 30rem) {
   body {
     overflow-wrap: anywhere;
-    hyphens: auto;
   }
+}
+
+/* prose stays at a readable measure on wide screens */
+.page .lead,
+.page .hint,
+.page section > p {
+  max-width: 68ch;
 }
 
 /* the dark theme: a night forest, not an inverted page */
@@ -1254,7 +1272,8 @@ details > summary:hover {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 3px 0 0 3px;
-  background: var(--brand);
+  /* neutral: this bar measures the data, not the comfort */
+  background: var(--ink-2);
 }
 .comfort[data-scored='false'] .coverage__known {
   background: var(--line-strong);
@@ -1296,6 +1315,12 @@ details > summary:hover {
   gap: var(--s-3);
   align-items: center;
   font-size: var(--step--1);
+}
+.criterion__note {
+  grid-column: 1 / -1;
+  margin-top: -0.35rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
 }
 .criterion__num {
   font-family: var(--font-display);
@@ -1368,6 +1393,11 @@ details > summary:hover {
 
 .maplibregl-ctrl-attrib {
   font-size: 12px;
+}
+/* credit links are told apart from the text around them by more than colour */
+.maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+  color: #1f2a22;
 }
 .maplibregl-ctrl-group {
   border-radius: var(--r-control) !important;
@@ -1576,6 +1606,7 @@ th {
 }
 .tag {
   display: inline-block;
+  white-space: nowrap;
   padding: 0.05rem 0.45rem;
   border-radius: 4px;
   font-size: var(--step--1);
@@ -1842,6 +1873,12 @@ th {
 .setting .tiles {
   margin-top: var(--s-1);
 }
+.mode-group {
+  margin: var(--s-3) 0 0;
+  font-weight: 700;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
 .btn--go {
   font-family: var(--font-display);
   font-weight: 800;
@@ -1887,7 +1924,7 @@ th {
   height: 0.9rem;
   border-left: 2px dotted var(--line-strong);
 }
-.trip-summary__route > span:nth-child(4) {
+.trip-summary__to {
   grid-column: 2;
 }
 .trip-summary__end {
@@ -1971,6 +2008,11 @@ th {
   margin: 0 0 var(--s-1);
   color: var(--ink);
 }
+.route__note {
+  margin: 0 0 var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
 .route__actions {
   margin-top: var(--s-3);
 }
@@ -2010,7 +2052,6 @@ th {
   padding: var(--s-4);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 4px solid var(--route-colour, var(--brand));
   border-radius: var(--r-card);
 }
 .details__head {
@@ -2166,6 +2207,10 @@ th {
   max-height: calc(100dvh - var(--header-h));
 }
 .guide__back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-4);
   margin: 0 0 var(--s-2);
 }
 .guide__title {
@@ -2685,6 +2730,12 @@ th {
   }
   .site-header__inner {
     padding: 0.35rem var(--s-3);
+    column-gap: var(--s-2);
+  }
+  /* the menu stays on the wordmark row, within thumb reach of the theme button */
+  .wordmark {
+    font-size: 1rem;
+    gap: 0.45rem;
   }
   .menu-btn {
     display: inline-flex;
@@ -2848,15 +2899,28 @@ th {
     border-radius: 3px;
     background: var(--line-strong);
   }
+  /* every route fits on the row: its line pattern and its time; its name is read out and shown below */
   .map-sheet__switch {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--s-2);
-    overflow-x: auto;
     padding-bottom: var(--s-2);
-    scrollbar-width: none;
+  }
+  .map-sheet__switch button > span:not(.swatch) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .map-sheet__go {
+    margin-top: var(--s-3);
   }
   .map-sheet__switch button {
-    flex: 1 0 auto;
+    min-width: 0;
+    position: relative;
     display: grid;
     grid-template-columns: auto auto;
     align-items: center;

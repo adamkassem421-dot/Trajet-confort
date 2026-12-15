@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { comparisonRows, differences, differenceSentence } from '../src/core/compare';
+import { advantageSentence, comfortGapNote, comparisonRows, differences, differenceSentence } from '../src/core/compare';
+import { effectiveProfile, NO_PERSONAL, presetById } from '../src/core/profiles';
 import type { RouteSummary } from '../src/core/summary';
 
 const base = {
@@ -65,5 +66,34 @@ describe('amenities near a route', () => {
     const far = [4832000, 45762000]; // about 220 m north
     const n = nearbyAmenities(path, { benches: [...near, ...far], toilets: far, fountains: near });
     expect(n).toEqual({ benches: 1, toilets: 0, fountains: 1 });
+  });
+});
+
+describe('the recommended route explains itself', () => {
+  const best = mk({ duration: 1200 + 2 * 60, steepestUp: { grade: 22, source: 'measured', at: [0, 0] }, globalScore: 81 });
+  const fast = mk({ role: 'fastest', title: 'Le plus rapide', stairsVerified: 6, steepestUp: { grade: 18, source: 'measured', at: [0, 0] }, globalScore: 91 });
+
+  it('leads with what it avoids, then what it costs', () => {
+    expect(advantageSentence(best, [fast])).toBe('Par rapport à « le plus rapide » : 6 passages avec marches en moins, pour 2 minutes de plus.');
+  });
+
+  it('says why its comfort mark is lower when another route scores clearly higher', () => {
+    expect(comfortGapNote(best, [fast])).toContain('Sa note de confort (81) est plus basse que celle de « le plus rapide » (91), surtout pour une pente maximale de 22 % au lieu de 18 %');
+    expect(comfortGapNote(mk({ globalScore: 90 }), [fast])).toBeNull();
+  });
+});
+
+describe('rolling in a wheelchair', () => {
+  it('always rules out steps and fills in the accessible slope and width', () => {
+    const p = effectiveProfile(presetById('quotidien'), { ...NO_PERSONAL, rolling: true });
+    expect(p.constraints.stairs).toBe('forbid');
+    expect(p.constraints.maxSlope).toBe(5);
+    expect(p.constraints.minSidewalk).toBe(1.4);
+    expect(p.mobility).toBe('wheelchair');
+  });
+
+  it('keeps a slope the person set themselves', () => {
+    const p = effectiveProfile(presetById('quotidien'), { ...NO_PERSONAL, rolling: true, constraints: { ...NO_PERSONAL.constraints, maxSlope: 8 } });
+    expect(p.constraints.maxSlope).toBe(8);
   });
 });

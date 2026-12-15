@@ -149,7 +149,7 @@ export const PRESETS: Profile[] = [
   },
   {
     id: 'mobilite-reduite',
-    label: 'Pas à pas',
+    label: 'Marche lente',
     description: 'Je marche lentement, j’évite les escaliers et les fortes pentes, j’aime pouvoir m’asseoir.',
     family: 'access',
     mobility: 'walk',
@@ -234,6 +234,19 @@ export const NO_PERSONAL: Personal = {
   onboarding: 'never',
 };
 
+/**
+ * Rolling in a wheelchair always rules out steps; slope and width default to the 2006 decree
+ * values unless the person set their own (a power chair may manage more than 5 %).
+ */
+export function rollingConstraints(c: Constraints): Constraints {
+  return {
+    stairs: 'forbid',
+    maxSlope: c.maxSlope ?? LEGAL_MAX_SLOPE,
+    minSidewalk: c.minSidewalk ?? LEGAL_MIN_SIDEWALK,
+    avoidRough: c.avoidRough,
+  };
+}
+
 const STAIRS_ORDER: Record<StairsRule, number> = { allow: 0, avoid: 1, forbid: 2 };
 
 /** The stricter of two sets of constraints. */
@@ -258,7 +271,7 @@ export function effectiveProfile(mode: Profile, personal: Personal): Profile {
     ...mode,
     mobility: personal.rolling ? 'wheelchair' : mode.mobility,
     pace: Math.round(mode.pace * PACE_FACTOR[personal.pace] * 100) / 100,
-    constraints: stricter(mode.constraints, personal.constraints),
+    constraints: stricter(mode.constraints, personal.rolling ? rollingConstraints(personal.constraints) : personal.constraints),
     extras: { ...mode.extras, benches: mode.extras.benches || personal.breaks },
   };
 }
@@ -303,7 +316,7 @@ export interface WeatherAtTime {
 export const CRITERIA_LABELS: Record<keyof Criteria, string> = {
   effort: 'Effort physique',
   accessibility: 'Accessibilité',
-  safety: 'Sécurité',
+  safety: 'Rues calmes et éclairées',
   environment: 'Conditions (ombre, chaleur, météo)',
   time: 'Temps de trajet',
   green: 'Verdure (parcs et arbres)',
