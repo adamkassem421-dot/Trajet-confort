@@ -48,7 +48,7 @@ export interface Profile {
 export const LEGAL_MAX_SLOPE = 5;
 export const LEGAL_MIN_SIDEWALK = 1.4;
 
-const DEFAULT_DETOUR = { maxRatio: 1.25, maxExtraMinutes: 10 };
+export const DEFAULT_DETOUR = { maxRatio: 1.25, maxExtraMinutes: 10 };
 
 export const PRESETS: Profile[] = [
   {

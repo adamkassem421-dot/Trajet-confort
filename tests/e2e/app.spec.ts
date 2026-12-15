@@ -94,3 +94,86 @@ test('profile settings are saved on the device', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('group', { name: 'Les escaliers et les marches' }).getByRole('radio', { name: 'Impossible pour moi' })).toBeChecked();
 });
+
+/* ---------- v1.1 ---------- */
+
+test('an empty search moves focus to the field to fill and links the error', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  const from = page.getByRole('combobox', { name: 'Départ' });
+  await expect(from).toBeFocused();
+  await expect(from).toHaveAttribute('aria-invalid', 'true');
+  await expect(from).toHaveAccessibleDescription(/Choisissez un point de départ/);
+});
+
+test('typed addresses are used even when no suggestion was picked', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await page.getByRole('combobox', { name: 'Départ' }).fill('Bellecour');
+  await page.getByRole('combobox', { name: 'Arrivée' }).fill('Terreaux');
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.getByRole('combobox', { name: 'Départ' })).toHaveValue('Place Bellecour');
+});
+
+test('changing profile updates the routes without searching again', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Croix-Rousse', 'Quotidien');
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
+  await page.getByRole('radio', { name: 'Fauteuil roulant', exact: true }).check();
+  await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté', { timeout: 30_000 });
+});
+
+test('a reload shows the same trip again', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+  await page.reload();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.getByRole('combobox', { name: 'Arrivée' })).toHaveValue('Place des Terreaux');
+});
+
+test('a time already past is refused with a way to leave now', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await pick(page, 'Départ', 'Bellecour');
+  await pick(page, 'Arrivée', 'Terreaux');
+  await page.getByRole('radio', { name: 'Partir à' }).check();
+  const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  await page.getByLabel('Date').fill(yesterday);
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  await expect(page.getByRole('alert')).toContainText('déjà passée');
+  await page.getByRole('button', { name: 'Partir maintenant' }).click();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+});
+
+test('address search falls back to streets and stops when the service is unreachable', async ({ page }) => {
+  await page.route('https://data.geopf.fr/geocodage/**', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await page.getByRole('combobox', { name: 'Départ' }).fill('Hôtel de Ville');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  await expect(page.getByText(/Hors connexion/)).toBeVisible();
+});
+
+test('on a phone the map opens full screen and closes back to the list', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone layout only');
+  await plan(page, 'Bellecour', 'Terreaux', 'Quotidien');
+  const open = page.getByRole('button', { name: 'Voir les trajets sur la carte' });
+  await open.click();
+  const back = page.getByRole('button', { name: 'Revenir à la liste' });
+  await expect(back).toBeFocused();
+  const box = await page.locator('#map-pane').boundingBox();
+  expect(box?.y).toBe(0);
+  expect(box?.height).toBe(640);
+  await back.click();
+  await expect(open).toBeFocused();
+});
+
+test('on a phone the menu is one button', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'phone layout only');
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('link', { name: 'Mon profil' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('profil');
+  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeHidden();
+});

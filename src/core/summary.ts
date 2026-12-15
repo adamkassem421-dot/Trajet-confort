@@ -121,6 +121,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let widthKnown = 0;
   let trafficKnown = 0;
   let litKnown = 0;
+  let openSpaceUnknown = 0; // park paths and squares: no sidewalk to measure
   let accessOk = 0; // metres meeting all accessibility constraints with documented data
   const warnings: Warning[] = [];
   const worksSeen = new Map<string, { name: string; type: string }>();
@@ -151,9 +152,15 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       const doc = E.slopeDocumented[e]! / 10;
       const up = Math.max((fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 10, src === SlopeSource.GrandLyonMeasured && (fwd ? E.climbAB[e]! : E.climbBA[e]!) > (fwd ? E.climbBA[e]! : E.climbAB[e]!) ? doc : 0);
       const down = Math.max((fwd ? E.maxUpBA[e]! : E.maxUpAB[e]!) / 10, src === SlopeSource.GrandLyonMeasured && (fwd ? E.climbBA[e]! : E.climbAB[e]!) > (fwd ? E.climbAB[e]! : E.climbBA[e]!) ? doc : 0);
+      // an estimated slope on a short piece or a rise smaller than the altitude model's error is
+      // noise (22 % on a flat square): it still counts in the routing, not in the headline figure
+      const rise = (fwd ? E.climbAB[e]! : E.climbBA[e]!) / 10;
+      const fall = (fwd ? E.climbBA[e]! : E.climbAB[e]!) / 10;
+      const trustUp = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && rise >= ESTIMATE_MIN_RISE);
+      const trustDown = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && fall >= ESTIMATE_MIN_RISE);
       if (kind !== EdgeKind.Stairs) {
-        if (!steepestUp || up > steepestUp.grade) steepestUp = { grade: up, source, at: mid };
-        if (!steepestDown || down > steepestDown.grade) steepestDown = { grade: down, source, at: mid };
+        if (trustUp && (!steepestUp || up > steepestUp.grade)) steepestUp = { grade: up, source, at: mid };
+        if (trustDown && (!steepestDown || down > steepestDown.grade)) steepestDown = { grade: down, source, at: mid };
       }
     }
     const stairs = E.stairs[e]!;
@@ -167,6 +174,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       widthKnown += len;
       narrowest = narrowest === null ? sw / 10 : Math.min(narrowest, sw / 10);
     } else if (kind === EdgeKind.Virtual) widthKnown += len;
+    else if (kind === EdgeKind.Path || kind === EdgeKind.Track) openSpaceUnknown += len;
     shadeWeighted += (E.shade[e]! / 100) * len;
     const traffic = E.traffic[e]!;
     if (traffic >= 0) trafficKnown += len;
@@ -207,9 +215,11 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   });
 
   // group repeated "width to verify" into one warning with total length
-  const widthUnknownLen = length - widthKnown;
+  const widthUnknownLen = length - widthKnown - openSpaceUnknown;
   if (profile.constraints.minSidewalk !== null && widthUnknownLen > 30)
-    warnings.push({ kind: 'width', text: `Largeur de trottoir non documentée sur ${Math.round(widthUnknownLen)} m` });
+    warnings.push({ kind: 'width', text: `Largeur de trottoir non documentée sur ${fmtDist(widthUnknownLen)}` });
+  if (profile.constraints.minSidewalk !== null && openSpaceUnknown > 30)
+    warnings.push({ kind: 'width', text: `${fmtDist(openSpaceUnknown)} d’allées ou de chemins sans largeur connue (souvent larges, parfois en gravier)` });
   if (conditions.night && unlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(unlit)} probablement peu éclairés (estimation)` });
   if (raw.overDetourLimit)
     warnings.push({ kind: 'detour', text: 'Vos contraintes obligatoires imposent un détour plus long que votre limite habituelle.' });
@@ -366,7 +376,9 @@ function buildSteps(g: Graph, edges: number[]): Step[] {
   const nameOf = (s: number) => g.net.names[E.name[edgeId(s)]!] || '';
   const first = g.edgeGeometry(edges[0]!);
   let current: Step = { instruction: '', street: nameOf(edges[0]!), distance: 0, at: first[0]!, kind: 'depart' };
-  current.instruction = current.street ? `Partez par ${current.street}` : 'Partez';
+  const heading = startHeading(proj, edges.slice(0, 12).flatMap((e, i) => (i === 0 ? g.edgeGeometry(e) : g.edgeGeometry(e).slice(1))).slice(0, 40));
+  const towards = heading === null ? '' : ` vers le ${heading}`;
+  current.instruction = current.street ? `Partez${towards} par ${current.street}` : `Partez${towards}`;
   for (let i = 0; i < edges.length; i++) {
     const s = edges[i]!;
     const e = edgeId(s);
@@ -420,6 +432,30 @@ function buildSteps(g: Graph, edges: number[]): Step[] {
   steps.push({ instruction: 'Vous êtes à destination', street: '', distance: 0, at: last.at(-1)!, kind: 'arrive' });
   // merge tiny steps into the previous one to avoid noise
   return steps.filter((s, i) => i === 0 || s.kind === 'arrive' || s.kind === 'stairs' || s.distance >= 15 || steps[i + 1]?.kind === 'arrive');
+}
+
+/** Estimated slopes on pieces shorter than this (m) are left out of the steepest-slope figure:
+ * with about 1 m of altitude error at each end, a 23 m piece can read 20 % on a flat square. */
+export const ESTIMATE_MIN_LENGTH = 50;
+/** …and so are those rising less than this (m), about the error of the altitude model. */
+export const ESTIMATE_MIN_RISE = 1.5;
+
+const COMPASS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
+
+/** Compass direction of the first ~30 m (the phone's map is not always north-up). */
+export function startHeading(proj: LocalProjection, points: LonLat[]): string | null {
+  if (points.length < 2) return null;
+  const a = proj.toXY(points[0]!);
+  let b = a;
+  for (const p of points.slice(1)) {
+    b = proj.toXY(p);
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) >= 30) break;
+  }
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  if (Math.hypot(dx, dy) < 5) return null;
+  const deg = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360; // 0 = north, clockwise
+  return COMPASS[Math.round(deg / 45) % 8]!;
 }
 
 /* ---------- formatting ---------- */

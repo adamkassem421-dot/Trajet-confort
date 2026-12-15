@@ -4,9 +4,9 @@ import { fmtDist, fmtDuration, type RouteSummary } from '../../core/summary';
 import { OffRouteDetector, RouteTracker } from '../../core/tracking';
 import { recordPace } from '../../services/community';
 import { load, save } from '../../services/storage';
-import { MapView, type MapMarker } from '../components/MapView';
+import { LazyMap as MapView, type MapMarker } from '../components/LazyMap';
 import { ROUTE_COLOURS } from '../components/Results';
-import { planTrip } from '../plan';
+import { runPlan } from '../plan';
 import { nowPlan, useStore } from '../store';
 
 type Phase = 'ready' | 'running' | 'arrived' | 'denied' | 'unavailable';
@@ -50,6 +50,8 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   const [offRoute, setOffRoute] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [rerouting, setRerouting] = useState(false);
+  /** a passing GPS problem (timeout, no signal): guidance keeps waiting for the next fix */
+  const [gpsTrouble, setGpsTrouble] = useState(false);
 
   const watchId = useRef<number | null>(null);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
@@ -97,6 +99,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     const at: LonLat = [pos.coords.longitude, pos.coords.latitude];
     const accuracy = pos.coords.accuracy;
     setMe({ at, accuracy });
+    setGpsTrouble(false);
     const p = tracker.locate(at, alongRef.current);
     const isOff = detector.current.update(p.offset, accuracy);
     if (isOff && !offRef.current) say('Vous avez quitté le trajet prévu.', VIBRATE.off);
@@ -153,11 +156,21 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     } catch {
       /* the screen may switch off: guidance continues with voice and vibration */
     }
-    watchId.current = navigator.geolocation.watchPosition(onFix, (err) => setPhase(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'), {
+    watchId.current = navigator.geolocation.watchPosition(onFix, onGpsError, {
       enableHighAccuracy: true,
       maximumAge: 2000,
       timeout: 20000,
     });
+  }
+
+  function onGpsError(err: GeolocationPositionError) {
+    // only a refusal ends guidance; a timeout or a lost signal (tunnel, covered passage) is temporary
+    if (err.code === err.PERMISSION_DENIED) {
+      stop();
+      setPhase('denied');
+    } else {
+      setGpsTrouble(true);
+    }
   }
 
   async function reroute() {
@@ -165,7 +178,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     if (!o || !me) return;
     setRerouting(true);
     const plan = { ...o.plan, ...nowPlan(), to: o.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
-    const res = await planTrip(plan, o.profile, o.context, store.reports);
+    const res = await runPlan(plan, o.profile, o.context, store.reports);
     setRerouting(false);
     if (res.ok && res.outcome.answer.ok) {
       stop();
@@ -224,6 +237,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
 
       {phase === 'running' && (
         <div className="guidance__now">
+          {gpsTrouble && <p className="status status--warn">Signal GPS perdu pour le moment. Le guidage reprend dès que votre position revient ; les étapes restent listées plus bas.</p>}
           {offRoute ? (
             <>
               <p className="guidance__instruction">Vous avez quitté le trajet</p>

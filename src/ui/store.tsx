@@ -4,9 +4,8 @@ import { parisParts, type TimeMode } from '../core/time';
 import type { Place } from '../services/geocode';
 import { load, save } from '../services/storage';
 import { activeReports, pushProfiles, type Report } from '../services/community';
-import type { InitAnswer, RouteAnswer, TransitView } from '../worker/messages';
+import type { InitAnswer, TransitView, WalkAnswer, WeatherResult } from '../worker/messages';
 import { engine } from '../services/engine';
-import type { WeatherResult } from '../services/weather';
 
 export type TextScale = 1 | 1.25 | 1.5 | 2;
 
@@ -19,7 +18,7 @@ export interface Plan {
 }
 
 export interface Outcome {
-  answer: RouteAnswer;
+  answer: WalkAnswer;
   plan: Plan;
   profile: Profile;
   context: TripContext;
@@ -28,6 +27,8 @@ export interface Outcome {
   night: boolean;
   weather: WeatherResult;
   transit: TransitView | null;
+  /** why transit is shown: no walking route fits, or it is much faster than a long walk */
+  transitReason: 'no-walk' | 'faster' | null;
   computedAt: string;
 }
 

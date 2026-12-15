@@ -55,6 +55,19 @@ function ring(flat: number[]): LonLat[] {
   return r;
 }
 
+function fitTo(m: MlMap, points: LonLat[], duration: number) {
+  const box = m.getContainer();
+  if (box.clientWidth < 50 || box.clientHeight < 50) return; // hidden (phone list view)
+  const b = new maplibregl.LngLatBounds(points[0], points[0]);
+  points.forEach((p) => b.extend(p));
+  const pad = Math.min(50, box.clientWidth / 8, box.clientHeight / 8);
+  // on a phone the "back to the list" button covers the bottom of the map
+  const phone = box.clientWidth < 600;
+  const bottom = phone ? Math.min(90, box.clientHeight / 5) : pad;
+  const top = phone ? Math.min(130, box.clientHeight / 5) : pad; // and the legend covers the top
+  m.fitBounds(b, { padding: { top, left: pad, right: pad, bottom }, maxZoom: 17, duration });
+}
+
 /**
  * The map is a visual complement: everything it shows is also given as text in the
  * panel next to it, so screen reader users lose nothing by skipping it.
@@ -67,6 +80,8 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
   const markerRefs = useRef<maplibregl.Marker[]>([]);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
 
   useEffect(() => {
     if (!box.current) return;
@@ -91,8 +106,8 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     });
     m.on('load', () => {
       m.addSource('works', { type: 'geojson', data: EMPTY });
-      m.addLayer({ id: 'works-fill', type: 'fill', source: 'works', paint: { 'fill-color': '#8f5400', 'fill-opacity': 0.18 } });
-      m.addLayer({ id: 'works-line', type: 'line', source: 'works', paint: { 'line-color': '#8f5400', 'line-width': 1.5, 'line-dasharray': [2, 1] } });
+      m.addLayer({ id: 'works-fill', type: 'fill', source: 'works', minzoom: 14, paint: { 'fill-color': '#8f5400', 'fill-opacity': 0.18 } });
+      m.addLayer({ id: 'works-line', type: 'line', source: 'works', minzoom: 14, paint: { 'line-color': '#8f5400', 'line-width': 1.5, 'line-dasharray': [2, 1] } });
       m.addSource('routes', { type: 'geojson', data: EMPTY });
       m.addLayer({
         id: 'routes-casing',
@@ -117,9 +132,9 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
         id: 'pois',
         type: 'circle',
         source: 'pois',
-        minzoom: 15,
+        minzoom: 16,
         paint: {
-          'circle-radius': 4,
+          'circle-radius': 3.5,
           'circle-color': ['match', ['get', 'kind'], 'bench', '#23703f', 'toilet', '#6b3fa0', '#0e6e7e'],
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 1.5,
@@ -128,7 +143,15 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
       setReady(true);
     });
     m.on('click', (e) => pickRef.current?.([e.lngLat.lng, e.lngLat.lat]));
+    // the panel beside the map changes width (text size, phone overlay): keep the map filling its box
+    const resize = new ResizeObserver(() => {
+      m.resize();
+      const f = fitRef.current;
+      if (f && f.length > 1) fitTo(m, f, 0);
+    });
+    resize.observe(box.current);
     return () => {
+      resize.disconnect();
       m.remove();
       map.current = null;
       setReady(false);
@@ -189,9 +212,7 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
       m.easeTo({ center: fit[0], zoom: Math.max(m.getZoom(), 16) });
       return;
     }
-    const b = new maplibregl.LngLatBounds(fit[0], fit[0]);
-    fit.forEach((p) => b.extend(p));
-    m.fitBounds(b, { padding: 50, maxZoom: 17, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600 });
+    fitTo(m, fit, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600);
   }, [fit]);
 
   useEffect(() => {

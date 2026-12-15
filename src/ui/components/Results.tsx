@@ -6,6 +6,7 @@ import { weatherLabel } from '../../services/weather';
 import { useStore, type Outcome } from '../store';
 import { Relief } from './Relief';
 import { NoRoute } from './NoRoute';
+import { TransitPanel } from './TransitPanel';
 
 export const ROUTE_COLOURS = { best: '#0e6e7e', fastest: '#56656d', alternative: '#6b3fa0' } as const;
 
@@ -29,6 +30,13 @@ export function Results() {
         <>
           {answer.snapFrom > 60 && <p className="status status--warn">Le trajet commence à {Math.round(answer.snapFrom)} m du point demandé, sur le passage praticable le plus proche.</p>}
           {answer.snapTo > 60 && <p className="status status--warn">Le trajet s’arrête à {Math.round(answer.snapTo)} m du point demandé, sur le passage praticable le plus proche.</p>}
+          {outcome.transit && outcome.transitReason === 'faster' && (
+            <TransitPanel
+              transit={outcome.transit}
+              title="Plus rapide en transports en commun"
+              intro={`Ce trajet à pied est long. En TCL accessibles, comptez environ ${fmtDuration(outcome.transit.option.total)} au lieu de ${fmtDuration(answer.routes[0]!.duration)}.`}
+            />
+          )}
           <ol className="routes">
             {answer.routes.map((r, i) => (
               <RouteCard key={r.id} route={r} index={i} reasons={answer.reasons[i] ?? []} outcome={outcome} selected={selected === i} onSelect={() => setSelected(i)} />
@@ -49,7 +57,6 @@ function Conditions({ outcome }: { outcome: Outcome }) {
       <span>{outcome.night ? 'De nuit' : 'De jour'}</span>
       <span>{w.ok ? `${weatherLabel(w.weather.weatherCode)}, ${Math.round(w.weather.temperature)} °C (ressenti ${Math.round(w.weather.apparentTemperature)} °C)` : w.message}</span>
       <span>Profil : {outcome.profile.label}</span>
-      {outcome.answer.ok && outcome.answer.activeWorks > 0 && <span>{plural(outcome.answer.activeWorks, 'chantier en cours', 'chantiers en cours')} dans la zone, pris en compte</span>}
     </p>
   );
 }
@@ -102,7 +109,7 @@ function RouteCard({ route, index, reasons, outcome, selected, onSelect }: { rou
         </div>
         <div>
           <dt>Marches</dt>
-          <dd>{route.stairsVerified + route.stairsSuspected === 0 ? 'aucune connue' : `${plural(route.stairsVerified, 'escalier')}${route.stairsSuspected ? `, ${plural(route.stairsSuspected, 'autre possible', 'autres possibles')}` : ''}`}</dd>
+          <dd>{stairsText(route)}</dd>
         </div>
       </dl>
 
@@ -148,6 +155,13 @@ function RouteCard({ route, index, reasons, outcome, selected, onSelect }: { rou
       )}
     </li>
   );
+}
+
+/** Stairs in plain words: known flights first, then places where a step is only possible. */
+export function stairsText(r: Pick<RouteSummary, 'stairsVerified' | 'stairsSuspected'>): string {
+  const known = r.stairsVerified === 0 ? 'Aucun escalier connu' : plural(r.stairsVerified, 'escalier');
+  if (!r.stairsSuspected) return r.stairsVerified === 0 ? 'Aucune connue' : known;
+  return `${known}, ${plural(r.stairsSuspected, 'passage avec marches possible', 'passages avec marches possibles')}`;
 }
 
 export function Score({ route }: { route: RouteSummary }) {

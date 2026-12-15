@@ -1,4 +1,4 @@
-import { fmtDuration } from '../../core/summary';
+import { TransitPanel } from './TransitPanel';
 import { useStore, type Outcome } from '../store';
 
 /** No compatible walking route: say why, then offer accessible public transport or a looser setting. */
@@ -15,7 +15,7 @@ export function NoRoute({ outcome }: { outcome: Outcome }) {
     if (kind === 'width') p.constraints.minSidewalk = Math.max(0.9, (p.constraints.minSidewalk ?? 1.4) - 0.4);
     if (kind === 'stairs') p.constraints.stairs = 'avoid';
     saveProfile(p);
-    notify('Réglage assoupli dans votre profil. Relancez la recherche.');
+    notify('Réglage assoupli dans votre profil. Nouveau calcul en cours.');
   }
 
   return (
@@ -24,43 +24,7 @@ export function NoRoute({ outcome }: { outcome: Outcome }) {
       {answer.reason === 'no-route' && (
         <>
           {t ? (
-            <div className="panel">
-              <h3>En transports en commun accessibles</h3>
-              <ol className="steps">
-                <li>Marchez jusqu’à l’arrêt {t.option.legs[0]!.board.name}.</li>
-                {t.option.legs.map((l, i) => (
-                  <li key={l.line + i}>
-                    {i > 0 && `Changez à ${l.board.name} : `}Prenez {l.mode === 'bus' ? 'le bus' : l.mode === 'tramway' ? 'le tramway' : l.mode === 'métro' ? 'le métro' : 'le funiculaire'} <strong>{l.line}</strong> jusqu’à <strong>{l.alight.name}</strong>, environ {fmtDuration(l.rideTime)} à bord.
-                  </li>
-                ))}
-                <li>Marchez jusqu’à destination.</li>
-              </ol>
-              <dl className="facts">
-                <div>
-                  <dt>Durée totale estimée</dt>
-                  <dd>{fmtDuration(t.option.total)}</dd>
-                </div>
-                <div>
-                  <dt>Dont marche</dt>
-                  <dd>{fmtDuration(t.option.walkTime)}</dd>
-                </div>
-                <div>
-                  <dt>Attente moyenne</dt>
-                  <dd>{fmtDuration(t.option.legs.reduce((s, l) => s + l.waitTime, 0))}</dd>
-                </div>
-              </dl>
-              <p className="hint">
-                Les arrêts proposés sont déclarés accessibles par SYTRAL Mobilités{t.option.legs.some((l) => l.mode === 'métro' || l.mode === 'funiculaire') ? ', avec ascenseur pour le métro et le funiculaire' : ''}. Le temps à bord est une estimation, sans les horaires réels.
-              </p>
-              {t.option.boardWarnings.map((w) => (
-                <p key={w} className="status status--warn">
-                  {w}{' '}
-                  <a href="https://www.tcl.fr/se-deplacer/accessibilite" target="_blank" rel="noreferrer">
-                    État des ascenseurs sur tcl.fr
-                  </a>
-                </p>
-              ))}
-            </div>
+            <TransitPanel transit={t} title="En transports en commun accessibles" />
           ) : (
             <p>Aucun arrêt TCL accessible n’est atteignable depuis ces deux points avec vos contraintes.</p>
           )}

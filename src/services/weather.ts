@@ -14,7 +14,8 @@ interface Hourly {
   weather_code: number[];
 }
 
-export type WeatherResult = { ok: true; weather: WeatherAtTime } | { ok: false; reason: 'horizon' | 'unavailable'; message: string };
+import type { WeatherResult } from '../core/trip';
+export type { WeatherResult };
 
 export async function weatherAt(when: Date, lat = 45.76, lon = 4.84): Promise<WeatherResult> {
   const hoursAhead = (when.getTime() - Date.now()) / 3600000;

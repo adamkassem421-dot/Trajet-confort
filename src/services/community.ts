@@ -3,7 +3,7 @@
  * With Supabase configured (VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY), data is synced and
  * reports are shared; without it everything is kept on this device only.
  */
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { ReportCategory } from '../core/cost';
 import type { Profile } from '../core/profiles';
 import { RULESET_VERSION } from '../core/summary';
@@ -11,8 +11,30 @@ import { load, save } from './storage';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true } }) : null;
-export const accountsAvailable = supabase !== null;
+export const accountsAvailable = Boolean(url && key);
+
+// the Supabase library is only downloaded when accounts are configured, and after first paint
+let clientPromise: Promise<SupabaseClient | null> | null = null;
+function client(): Promise<SupabaseClient | null> {
+  if (!url || !key) return Promise.resolve(null);
+  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url, key, { auth: { flowType: 'pkce', detectSessionInUrl: true } }));
+  return clientPromise;
+}
+
+/** Calls back on sign-in and sign-out; returns the function that stops listening. */
+export function onAuthChange(cb: (user: User | null) => void): () => void {
+  let stop = () => {};
+  let stopped = false;
+  void client().then((sb) => {
+    if (!sb || stopped) return;
+    const { data } = sb.auth.onAuthStateChange((_e, session) => cb(session?.user ?? null));
+    stop = () => data.subscription.unsubscribe();
+  });
+  return () => {
+    stopped = true;
+    stop();
+  };
+}
 
 export interface Review {
   id: string;
@@ -46,22 +68,26 @@ export interface Report {
 /* ---------- account ---------- */
 
 export async function currentUser(): Promise<User | null> {
+  const supabase = await client();
   if (!supabase) return null;
   const { data } = await supabase.auth.getUser();
   return data.user ?? null;
 }
 
 export async function sendMagicLink(email: string): Promise<{ ok: boolean; message: string }> {
+  const supabase = await client();
   if (!supabase) return { ok: false, message: 'Les comptes ne sont pas encore activés sur ce site.' };
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
   return error ? { ok: false, message: `Envoi impossible : ${error.message}` } : { ok: true, message: `Lien de connexion envoyé à ${email}. Ouvrez-le sur cet appareil.` };
 }
 
 export async function signOut() {
+  const supabase = await client();
   await supabase?.auth.signOut();
 }
 
 export async function syncProfiles(local: Profile[]): Promise<Profile[]> {
+  const supabase = await client();
   const user = await currentUser();
   if (!supabase || !user) return local;
   const { data } = await supabase.from('user_profiles').select('data').eq('user_id', user.id).maybeSingle();
@@ -79,6 +105,7 @@ export async function syncProfiles(local: Profile[]): Promise<Profile[]> {
 }
 
 export async function pushProfiles(profiles: Profile[]) {
+  const supabase = await client();
   const user = await currentUser();
   if (supabase && user) await supabase.from('user_profiles').upsert({ user_id: user.id, data: profiles });
 }
@@ -86,6 +113,7 @@ export async function pushProfiles(profiles: Profile[]) {
 /* ---------- reviews ---------- */
 
 export async function submitReview(review: Omit<Review, 'id' | 'createdAt' | 'ruleset'>): Promise<{ ok: boolean; synced: boolean }> {
+  const supabase = await client();
   const full: Review = { ...review, id: crypto.randomUUID(), createdAt: new Date().toISOString(), ruleset: RULESET_VERSION };
   const list = load<Review[]>('reviews', []);
   list.unshift(full);
@@ -107,6 +135,7 @@ export function myReviews(): Review[] {
 /* ---------- reports ---------- */
 
 export async function submitReport(r: { category: ReportCategory; lon: number; lat: number; edge: number; comment: string }): Promise<{ ok: boolean; shared: boolean; message: string }> {
+  const supabase = await client();
   const report: Report = { ...r, id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'new', confirmations: 1, mine: true };
   const list = load<Report[]>('reports', []);
   list.unshift(report);
@@ -128,6 +157,7 @@ export async function submitReport(r: { category: ReportCategory; lon: number; l
 
 /** Reports that apply to routing: shared ones (new or confirmed) plus this device's own. */
 export async function activeReports(): Promise<Report[]> {
+  const supabase = await client();
   const mine = load<Report[]>('reports', []).filter((r) => isFresh(r));
   if (!supabase) return mine;
   const { data, error } = await supabase.from('reports_public').select('*').in('status', ['new', 'confirmed']);
@@ -137,6 +167,7 @@ export async function activeReports(): Promise<Report[]> {
 }
 
 export async function confirmReport(id: string, agrees: boolean): Promise<boolean> {
+  const supabase = await client();
   const user = await currentUser();
   if (!supabase || !user) return false;
   const { error } = await supabase.from('report_votes').upsert({ report_id: id, user_id: user.id, agrees });
