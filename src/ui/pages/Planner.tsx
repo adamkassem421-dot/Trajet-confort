@@ -410,6 +410,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
   const [error, setError] = useState<{ message: string; field?: string; code?: 'past' } | null>(null);
   const [editing, setEditing] = useState(false);
   const [pickMode, setPickMode] = useState(false);
+  const modeToggle = useRef<HTMLButtonElement>(null);
   const [pickWhen, setPickWhen] = useState(when !== 'now');
   const fromField = useRef<AddressHandle>(null);
   const toField = useRef<AddressHandle>(null);
@@ -678,7 +679,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
           <span className="setting__value" id="mode-value">
             <span className="setting__label">Mode</span> {activeProfile.label}
           </span>
-          <button type="button" className="link-btn" aria-expanded={pickMode} aria-controls="mode-box" aria-describedby="mode-value" onClick={() => setPickMode((o) => !o)}>
+          <button ref={modeToggle} type="button" className="link-btn" aria-expanded={pickMode} aria-controls="mode-box" aria-describedby="mode-value" onClick={() => setPickMode((o) => !o)}>
             {pickMode ? 'Fermer' : 'Modifier'}
           </button>
         </div>
@@ -693,9 +694,13 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
                     name="profile"
                     value={p.id}
                     checked={activeProfile.id === p.id}
-                    onChange={() => {
-                      setActiveProfileId(p.id);
-                      setPickMode(false);
+                    onChange={() => setActiveProfileId(p.id)}
+                    onClick={(e) => {
+                      // A pointer choice closes the list; arrow keys (detail 0) only move the choice.
+                      if (e.detail > 0) {
+                        setPickMode(false);
+                        modeToggle.current?.focus();
+                      }
                     }}
                   />
                   <span>

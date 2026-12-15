@@ -99,6 +99,14 @@
   color-scheme: light;
 }
 
+/* on a small screen with enlarged text, a long French word may break rather than push the page sideways */
+@media (max-width: 30rem) {
+  body {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
+
 /* the dark theme: a night forest, not an inverted page */
 :root[data-theme='dark'] {
   --ground: #141a16;
@@ -1699,6 +1707,8 @@ th {
   margin-top: var(--s-4);
 }
 .invite .btn {
+  max-width: 100%;
+  white-space: normal;
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
@@ -1794,6 +1804,7 @@ th {
 }
 .setting__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s-3);
   min-height: 44px;
@@ -2758,6 +2769,20 @@ th {
     position: relative;
     flex: 1;
     min-height: 8rem;
+  }
+  /* on a phone the base-map button sits under the back button (clear of the zoom buttons) and its menu opens downwards */
+  .map-pane.is-open .map-tools {
+    top: calc(var(--s-3) + 44px + var(--s-2) + env(safe-area-inset-top));
+    bottom: auto;
+    left: var(--s-3);
+    right: auto;
+  }
+  .map-pane.is-open .map-menu {
+    top: calc(100% + 8px);
+    bottom: auto;
+    left: 0;
+    right: auto;
+    max-height: 60vh;
   }
   .map-pane.is-open .btn.map-close {
     display: flex;

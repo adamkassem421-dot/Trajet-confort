@@ -387,7 +387,6 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
                       checked={styleId === b.id}
                       onChange={() => {
                         onBasemap?.(b.id);
-                        setMenu(false);
                       }}
                     />
                     <span>{b.label}</span>
