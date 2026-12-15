@@ -12,6 +12,7 @@ import { InspectContext, Results, ROUTE_COLOURS } from '../components/Results';
 import { Score } from '../components/Comfort';
 import { ROUTE_PATTERN, RouteSwatch } from '../components/RouteSwatch';
 import { runPlan } from '../plan';
+import { resolvedTheme } from '../theme';
 import { nowPlan, useStore, type Plan, type When } from '../store';
 
 /** The last search, kept for this tab only so a reload shows the same trip again. */
@@ -24,7 +25,7 @@ interface LastTrip {
 type Run = (p: Plan, w: When) => void;
 
 export function Planner() {
-  const { outcome, selected, network, mapStyle, setMapStyle, identity } = useStore();
+  const { outcome, selected, network, mapStyle, setMapStyle, identity, theme } = useStore();
   const [mapOpen, setMapOpen] = useState(false);
   const [inspected, setInspected] = useState<number | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -102,6 +103,7 @@ export function Planner() {
   // a trip after sunset is previewed on the night map, unless the person chose a base map
   const darkTrip = !!outcome && outcome.light.planned !== 'day';
   const basemap = mapStyle === 'auto' && darkTrip ? 'nuit' : mapStyle;
+  const mapDark = basemap === 'nuit' || basemap === 'aerien' || (basemap === 'auto' && resolvedTheme(theme) === 'dark');
 
   if (!outcome) {
     return (
@@ -138,7 +140,7 @@ export function Planner() {
           Revenir à la liste
         </button>
         <MapView label="Carte des trajets" lines={lines} markers={markers} works={works} pois={network?.pois} fit={fit} basemap={basemap} onBasemap={setMapStyle} />
-        <MapLegend routes={routes.map((r) => ({ role: r.role, title: r.title }))} walkLegs={walkLegs} hasWorks={works.length > 0} night={darkTrip && basemap === 'nuit' && mapStyle === 'auto'} />
+        <MapLegend routes={routes.map((r) => ({ role: r.role, title: r.title }))} walkLegs={walkLegs} hasWorks={works.length > 0} night={darkTrip && basemap === 'nuit' && mapStyle === 'auto'} dark={mapDark} />
         {mapOpen && <MapSheet />}
       </div>
     </div>
@@ -342,10 +344,10 @@ function MapSheet() {
 }
 
 /** The legend names the routes exactly as the cards do: one name per route, everywhere. */
-function MapLegend({ routes, walkLegs, hasWorks, night }: { routes: { role: 'best' | 'fastest' | 'alternative'; title: string }[]; walkLegs: boolean; hasWorks: boolean; night: boolean }) {
+function MapLegend({ routes, walkLegs, hasWorks, night, dark }: { routes: { role: 'best' | 'fastest' | 'alternative'; title: string }[]; walkLegs: boolean; hasWorks: boolean; night: boolean; dark: boolean }) {
   if (routes.length === 0 && !walkLegs) return null;
   return (
-    <div className="map-legend" aria-hidden="true">
+    <div className="map-legend" data-dark={dark || undefined} aria-hidden="true">
       <ul>
         {routes.map((r) => (
           <li key={r.title} className="map-legend__route">

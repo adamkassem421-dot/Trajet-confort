@@ -5,6 +5,7 @@ import type { LonLat } from '../../core/geo';
 import type { NetworkFile } from '../../core/network';
 import { resolveColour, type LinePattern } from './RouteSwatch';
 import type { MapStyleId } from '../store';
+import { BASEMAPS } from './basemaps';
 import { MAP_ICONS, POI_LABELS, stopKind, type PoiKind } from './mapIcons';
 // MapLibre 6 resolves its worker at run time, which the bundler cannot see: hand it the URL.
 // (the package does not export this file, hence the path through node_modules)
@@ -49,17 +50,12 @@ interface Props {
 }
 
 const LYON: LonLat = [4.8357, 45.764];
+/** On the night map and on aerial photos, routes take their light, night colours whatever the theme. */
+const ON_DARK: Record<string, string> = { 'var(--route-best)': '#8ee0ae', 'var(--route-fast)': '#a9b8e0', 'var(--route-alt)': '#ff9c85' };
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 const PATTERNS: LinePattern[] = ['dot', 'dash', 'solid'];
 const DASHES: Record<LinePattern, number[] | undefined> = { solid: undefined, dash: [2, 1.6], dot: [0.1, 1.9] };
 
-export const BASEMAPS: { id: MapStyleId; label: string; credit: string }[] = [
-  { id: 'standard', label: 'Standard', credit: 'OpenFreeMap, © contributeurs OpenStreetMap' },
-  { id: 'couleur', label: 'Couleur', credit: 'OpenFreeMap, © contributeurs OpenStreetMap' },
-  { id: 'nuit', label: 'Nuit', credit: 'OpenFreeMap, © contributeurs OpenStreetMap' },
-  { id: 'aerien', label: 'Vue aérienne', credit: 'IGN Géoplateforme, orthophotographies' },
-  { id: 'contraste', label: 'Contraste élevé', credit: 'OpenFreeMap, © contributeurs OpenStreetMap' },
-];
 
 /** IGN orthophotos (Géoplateforme, Licence Ouverte 2.0): no key, CORS open, tiles in Web Mercator. */
 const AERIAL: StyleSpecification = {
@@ -192,6 +188,8 @@ function themeIsDark() {
  * The map is a visual complement: everything it shows is also given as text in the
  * panel next to it, so screen reader users lose nothing by skipping it.
  */
+export { BASEMAPS };
+
 export function MapView({ label, lines = [], markers = [], works = [], pois, fit, onPick, pickHint, centre, basemap = 'auto', onBasemap, preview }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
@@ -291,11 +289,11 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     if (!m || !ready) return;
     const features: GeoJSON.Feature[] = lines.map((l, i) => ({
       type: 'Feature',
-      properties: { colour: resolveColour(l.colour), selected: l.selected, pattern: l.pattern ?? 'solid', order: l.selected ? 100 : i },
+      properties: { colour: (styleId === 'nuit' || styleId === 'aerien') && ON_DARK[l.colour] ? ON_DARK[l.colour] : resolveColour(l.colour), selected: l.selected, pattern: l.pattern ?? 'solid', order: l.selected ? 100 : i },
       geometry: { type: 'LineString', coordinates: l.coordinates },
     }));
     (m.getSource('routes') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features });
-  }, [lines, ready, dark]);
+  }, [lines, ready, dark, styleId]);
 
   useEffect(() => {
     const m = map.current;

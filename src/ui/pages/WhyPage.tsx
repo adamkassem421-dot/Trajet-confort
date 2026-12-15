@@ -43,7 +43,7 @@ export function WhyPage({ index }: { index: number }) {
       </p>
       <h1>Pourquoi « {route.title.toLowerCase()} »</h1>
       <p className="lead">
-        {outcome.plan.from?.label} → {outcome.plan.to?.label}, profil {outcome.profile.label}, {outcome.night ? 'de nuit' : 'de jour'}.
+        {outcome.plan.from?.label} → {outcome.plan.to?.label}, mode {outcome.mode.label}, {outcome.light.planned === 'day' ? 'de jour' : outcome.light.planned === 'twilight' ? 'au crépuscule' : 'de nuit'}.
       </p>
 
       <h2>En bref</h2>
@@ -128,7 +128,7 @@ export function WhyPage({ index }: { index: number }) {
         </>
       )}
       <p>
-        <a href="#/methode">Comment ces chiffres sont calculés</a>
+        <a href="#/sources">Comment ces chiffres sont calculés</a>
       </p>
     </div>
   );

@@ -3,6 +3,7 @@ import { useRoute, useStore } from './store';
 import { Planner } from './pages/Planner';
 import { resolvedTheme } from './theme';
 import { Logo } from './components/Logo';
+import { avatarColour } from './avatars';
 
 // pages away from the planner are downloaded when first opened (and kept by the offline cache)
 const WhyPage = lazy(() => import('./pages/WhyPage').then((m) => ({ default: m.WhyPage })));
@@ -158,7 +159,7 @@ export function App() {
                 <li key={n.path}>
                   <a href={`#/${n.path}`} onClick={() => setMenuOpen(false)} aria-current={current(n.path) ? 'page' : undefined}>
                     {n.path === 'espace' && initial && (
-                      <span className="avatar-dot" aria-hidden="true">
+                      <span className="avatar-dot" aria-hidden="true" style={{ background: avatarColour(identity.avatar) }}>
                         {initial}
                       </span>
                     )}

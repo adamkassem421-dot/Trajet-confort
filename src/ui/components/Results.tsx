@@ -298,7 +298,7 @@ function RouteDetails({
           <dd>{stairsText(route)}</dd>
         </div>
         {darkTrip && (
-          <div>
+          <div className="facts__wide">
             <dt>Éclairage public</dt>
             <dd>{lightingText(route)}</dd>
           </div>
