@@ -16,6 +16,8 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // the design preview under ./apercu/ is a separate site with its own worker: leave it alone
+  if (url.pathname.startsWith(new URL('./apercu/', self.location).pathname)) return;
   const isData = url.pathname.includes('/data/');
   const isPage = e.request.mode === 'navigate';
   if (isData || isPage) {

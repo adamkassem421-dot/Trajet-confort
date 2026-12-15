@@ -34,6 +34,18 @@ jobs:
           # optional: accounts and shared reports (the anon key is public by design)
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      # design preview: the redesign branch, built under /apercu/, beside the live site (which stays main)
+      - uses: actions/checkout@v4
+        with:
+          ref: redesign-v2
+          path: apercu-src
+      - name: Construire l'aperçu du nouveau design
+        working-directory: apercu-src
+        run: |
+          npm ci
+          npx vite build --outDir ../dist/apercu --emptyOutDir
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/apercu/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
