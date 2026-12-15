@@ -85,3 +85,28 @@ export function turnAngle(a: [number, number], b: [number, number], c: [number, 
   while (d < -180) d += 360;
   return d;
 }
+
+/** The point at a given share (0 to 1) of a line's length, for showing a place picked on the relief. */
+export function alongLine(coords: LonLat[], fraction: number): LonLat | null {
+  if (coords.length === 0) return null;
+  if (coords.length === 1) return coords[0]!;
+  const legs: number[] = [];
+  let total = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const d = haversine(coords[i - 1]!, coords[i]!);
+    legs.push(d);
+    total += d;
+  }
+  let left = Math.min(1, Math.max(0, fraction)) * total;
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i]!;
+    if (left <= leg || i === legs.length - 1) {
+      const t = leg > 0 ? Math.min(1, left / leg) : 0;
+      const a = coords[i]!;
+      const b = coords[i + 1]!;
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    left -= leg;
+  }
+  return coords.at(-1)!;
+}

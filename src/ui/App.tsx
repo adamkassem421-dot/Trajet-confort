@@ -95,12 +95,12 @@ export function App() {
       <header className="site-header">
         <div className="site-header__inner">
           <a className="wordmark" href="#/">
-            <svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true">
-              <path d="M2 18c6 0 7-14 14-14s7 9 16 9" fill="none" stroke="#7fc3cc" strokeWidth="3" strokeLinecap="round" />
-              <circle cx="2.5" cy="18" r="2.5" fill="#fff" />
-              <circle cx="31.5" cy="13" r="2.5" fill="#fff" />
+            <svg className="wordmark__mark" width="38" height="26" viewBox="0 0 38 26" aria-hidden="true">
+              <path d="M3.5 2h24.2c.8 0 1.5.4 2 1l5.6 8.2c.7 1 .7 2.4 0 3.5L29.7 23c-.5.6-1.2 1-2 1H3.5A2.5 2.5 0 0 1 1 21.5v-17A2.5 2.5 0 0 1 3.5 2z" fill="#f2c230" />
+              <path d="M7 17.5c4.2 0 5-9 10-9s5.2 5.5 10 5.5" fill="none" stroke="#13201c" strokeWidth="2.6" strokeLinecap="round" />
+              <circle cx="7" cy="17.5" r="2.3" fill="#13201c" />
             </svg>
-            Ton Trajet Confort
+            <span>Ton Trajet Confort</span>
           </a>
           <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen((o) => !o)}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">

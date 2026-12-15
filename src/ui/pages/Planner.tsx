@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { LonLat } from "../../core/geo";
 import type { RouteRole } from "../../core/router";
 import { load, save } from "../../services/storage";
@@ -9,7 +9,10 @@ import {
   type MapLine,
   type MapMarker,
 } from "../components/LazyMap";
-import { Results, ROUTE_COLOURS } from "../components/Results";
+import { InspectContext, Results, ROUTE_COLOURS, Score } from "../components/Results";
+import { ROUTE_PATTERN, RouteSwatch } from "../components/RouteSwatch";
+import { alongLine } from "../../core/geo";
+import { fmtDist, fmtDuration } from "../../core/summary";
 import { runPlan } from "../plan";
 import { nowPlan, useStore, type Plan } from "../store";
 
@@ -24,6 +27,7 @@ interface LastTrip {
 export function Planner() {
   const { outcome, selected, network } = useStore();
   const [mapOpen, setMapOpen] = useState(false);
+  const [inspected, setInspected] = useState<number | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const closeMap = useRef<HTMLButtonElement>(null);
   const [introSeen] = useState(() => load("introSeen", false));
@@ -58,7 +62,7 @@ export function Planner() {
     window.setTimeout(() => toggle.current?.focus(), 0);
   }
 
-  const { lines, markers, fit } = useMemo(() => {
+  const { lines, markers: baseMarkers, fit } = useMemo(() => {
     const lines: MapLine[] = [];
     const markers: MapMarker[] = [];
     let fit: LonLat[] | undefined;
@@ -69,6 +73,7 @@ export function Planner() {
           lines.push({
             coordinates: r.coordinates,
             colour: ROUTE_COLOURS[r.role],
+            pattern: ROUTE_PATTERN[r.role],
             selected: i === selected,
           }),
         );
@@ -79,16 +84,19 @@ export function Planner() {
         );
         fit = answer.routes
           .flatMap((r) => [r.coordinates[0]!, r.coordinates.at(-1)!])
-          .concat(sel ? sel.coordinates : []);
+          .concat(sel ? sel.coordinates : [])
+          .concat([plan.from?.position, plan.to?.position].filter((p): p is LonLat => !!p));
       } else if (outcome.transit) {
         lines.push({
           coordinates: outcome.transit.walkTo,
           colour: ROUTE_COLOURS.best,
+          pattern: "dot",
           selected: true,
         });
         lines.push({
           coordinates: outcome.transit.walkFrom,
           colour: ROUTE_COLOURS.best,
+          pattern: "dot",
           selected: true,
         });
         fit = [...outcome.transit.walkTo, ...outcome.transit.walkFrom];
@@ -111,22 +119,29 @@ export function Planner() {
     return { lines, markers, fit };
   }, [outcome, selected]);
 
+  // looking along the relief adds one marker on top; the lines and the view stay as they are
+  const markers = useMemo(() => {
+    const sel = outcome?.answer.ok ? outcome.answer.routes[selected] : undefined;
+    const here = sel && inspected !== null ? alongLine(sel.coordinates, inspected) : null;
+    return here
+      ? [...baseMarkers, { at: here, kind: "here" as const, label: "Passage regardé sur le relief" }]
+      : baseMarkers;
+  }, [baseMarkers, inspected, outcome, selected]);
+
+  useEffect(() => setInspected(null), [outcome, selected]);
+
   const works = useMemo(
     () => network?.works.map((w) => w.outline) ?? [],
     [network],
   );
-  const roles: RouteRole[] = outcome?.answer.ok
-    ? outcome.answer.routes.map((r) => r.role)
-    : outcome?.transit
-      ? ["best"]
-      : [];
+  const roles: RouteRole[] = outcome?.answer.ok ? outcome.answer.routes.map((r) => r.role) : [];
+  const walkLegs = !outcome?.answer.ok && !!outcome?.transit;
 
   return (
     <div className="planner-layout">
       <div className="planner-column">
         <h1 className="visually-hidden">Trouver un trajet à pied adapté</h1>
-        {!outcome && !introSeen && <Intro />}
-        <PlannerForm />
+        <Form showIntro={!outcome && !introSeen} />
         {outcome && (
           <button
             ref={toggle}
@@ -139,11 +154,13 @@ export function Planner() {
             Voir les trajets sur la carte
           </button>
         )}
-        <Results />
+        <InspectContext.Provider value={setInspected}>
+          <ResultsList />
+        </InspectContext.Provider>
       </div>
       <div
         id="map-pane"
-        className={`map-pane${mapOpen ? " is-open" : ""}`}
+        className={`map-pane${mapOpen ? " is-open" : ""}${mapOpen && outcome?.answer.ok ? " has-sheet" : ""}`}
         role={mapOpen ? "dialog" : undefined}
         aria-modal={mapOpen || undefined}
         aria-label={mapOpen ? "Carte des trajets" : undefined}
@@ -166,25 +183,147 @@ export function Planner() {
         />
         <MapLegend
           roles={roles}
+          walkLegs={walkLegs}
           hasWorks={works.length > 0}
           hasPois={!!outcome}
         />
+        {mapOpen && (
+          <MapSheet>
+            <MapLegend roles={roles} walkLegs={false} hasWorks={works.length > 0} hasPois={!!outcome} />
+          </MapSheet>
+        )}
       </div>
     </div>
   );
 }
 
-/** First visit: what the site does, in three sentences. */
-function Intro() {
+// the relief reports at pointer speed: the form and the list need not redraw for it
+const ResultsList = memo(Results);
+
+/** First visit: what the site is for, what it promises, and a real example to try. */
+function Intro({ onExample, ready }: { onExample: () => void; ready: boolean }) {
   return (
     <section className="intro" aria-labelledby="intro-title">
-      <h2 id="intro-title">Le trajet à pied qui vous convient</h2>
-      <p>
-        Dites où vous allez et comment vous vous déplacez. Nous évitons ce qui
-        vous gêne (pentes, marches, trottoirs étroits, chantiers) et nous
-        expliquons chaque choix.
+      <h2 id="intro-title" className="intro__title">
+        Votre ville, à votre rythme.
+      </h2>
+      <p className="intro__lead">
+        Pas forcément le chemin le plus court. Celui qui vous convient le mieux.
       </p>
-      <p className="hint">Lyon et Villeurbanne, gratuit et sans compte.</p>
+      <ul className="intro__points">
+        <li>
+          Pentes, marches, trottoirs étroits et chantiers évités selon votre
+          profil.
+        </li>
+        <li>Chaque choix expliqué, chaque donnée manquante signalée.</li>
+        <li>Lyon et Villeurbanne, gratuit, sans compte.</li>
+      </ul>
+      <button
+        type="button"
+        className="btn btn--quiet example-btn"
+        onClick={onExample}
+        disabled={!ready}
+      >
+        Essayer un exemple : de Bellecour à la Croix-Rousse
+      </button>
+    </section>
+  );
+}
+
+/** A real trip for the example button: the climb that makes Lyon walks hard. */
+const EXAMPLE = {
+  from: {
+    label: "Place Bellecour",
+    detail: "Lyon 2e",
+    position: [4.8327, 45.7588] as LonLat,
+    kind: "place" as const,
+  },
+  to: {
+    label: "Place de la Croix-Rousse",
+    detail: "Lyon 4e",
+    position: [4.8325, 45.7755] as LonLat,
+    kind: "place" as const,
+  },
+};
+
+/**
+ * On a phone, the map opens full screen with a sheet at the bottom: switch between the routes
+ * and see the essentials without going back to the list.
+ */
+function MapSheet({ children }: { children: React.ReactNode }) {
+  const { outcome, selected, setSelected } = useStore();
+  const [expanded, setExpanded] = useState(false);
+  const drag = useRef<number | null>(null);
+  const dragged = useRef(false);
+  if (!outcome?.answer.ok) return null;
+  const routes = outcome.answer.routes;
+  const route = routes[selected] ?? routes[0]!;
+  return (
+    <section className="map-sheet" data-expanded={expanded} aria-label="Trajets">
+      <button
+        type="button"
+        className="map-sheet__handle"
+        aria-expanded={expanded}
+        aria-controls="map-sheet-more"
+        onClick={() => {
+          // a swipe already chose; the click that follows it changes nothing
+          if (dragged.current) dragged.current = false;
+          else setExpanded((e) => !e);
+        }}
+        onPointerDown={(e) => {
+          drag.current = e.clientY;
+          dragged.current = false;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerUp={(e) => {
+          if (drag.current === null) return;
+          const dy = e.clientY - drag.current;
+          drag.current = null;
+          if (Math.abs(dy) > 24) {
+            dragged.current = true;
+            setExpanded(dy < 0);
+          }
+        }}
+      >
+        <span className="map-sheet__grip" aria-hidden="true" />
+        {expanded ? "Moins de détails" : "Plus de détails"}
+      </button>
+      {routes.length > 1 && (
+        <div className="map-sheet__switch" role="group" aria-label="Choisir le trajet">
+          {routes.map((r, i) => (
+            <button
+              key={r.id}
+              type="button"
+              aria-pressed={i === selected}
+              onClick={() => setSelected(i)}
+            >
+              <RouteSwatch role={r.role} width={22} />
+              <span>{r.title}</span>
+              <b>{fmtDuration(r.duration)}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="map-sheet__summary">
+        <p className="map-sheet__title">
+          <RouteSwatch role={route.role} />
+          {route.title}, {fmtDuration(route.duration)}, {fmtDist(route.length)}
+        </p>
+        <Score route={route} detailed={false} compact />
+      </div>
+      <div id="map-sheet-more" hidden={!expanded}>
+        {route.warnings.length > 0 && (
+          <ul className="warnings" aria-label="Points à vérifier">
+            {route.warnings.slice(0, 4).map((w) => (
+              <li key={w.text}>{w.text}</li>
+            ))}
+          </ul>
+        )}
+        <a className="btn btn--block" href={`#/guidage/${selected}`}>
+          Démarrer le guidage
+        </a>
+        {children}
+      </div>
     </section>
   );
 }
@@ -197,35 +336,44 @@ const LEGEND: Record<RouteRole, string> = {
 
 function MapLegend({
   roles,
+  walkLegs,
   hasWorks,
   hasPois,
 }: {
   roles: RouteRole[];
+  /** no walk fits: only the walks to and from the stops are drawn */
+  walkLegs: boolean;
   hasWorks: boolean;
   hasPois: boolean;
 }) {
-  if (roles.length === 0) return null;
+  if (roles.length === 0 && !walkLegs) return null;
   return (
     <div className="map-legend" aria-hidden="true">
       <ul>
         {roles.map((r) => (
           <li key={r}>
-            <i style={{ background: ROUTE_COLOURS[r] }} />
+            <RouteSwatch role={r} width={28} />
             {LEGEND[r]}
           </li>
         ))}
-        {hasWorks && (
+        {walkLegs && (
           <li>
-            <i style={{ background: "#8f5400", opacity: 0.5 }} />
+            <RouteSwatch role="best" pattern="dot" width={28} />
+            Marche vers et depuis l’arrêt
+          </li>
+        )}
+        {hasWorks && (
+          <li className="map-legend__extra">
+            <i className="map-legend__works" />
             Chantier en cours
           </li>
         )}
         {hasPois && (
-          <li className="map-legend__dots">
-            <b style={{ background: "#23703f" }} />
-            Banc <b style={{ background: "#6b3fa0" }} />
-            Toilettes <b style={{ background: "#0e6e7e" }} />
-            Fontaine, en zoomant
+          <li className="map-legend__dots map-legend__extra">
+            <span><b style={{ background: "#2d6a3e" }} />Banc</span>
+            <span><b style={{ background: "#39424a" }} />Toilettes</span>
+            <span><b style={{ background: "#4a90c2" }} />Fontaine</span>
+            <small>visibles en zoomant</small>
           </li>
         )}
       </ul>
@@ -233,7 +381,9 @@ function MapLegend({
   );
 }
 
-function PlannerForm() {
+const Form = memo(PlannerForm);
+
+function PlannerForm({ showIntro }: { showIntro: boolean }) {
   const {
     plan,
     setPlan,
@@ -259,6 +409,11 @@ function PlannerForm() {
   const toField = useRef<AddressHandle>(null);
   const dateField = useRef<HTMLInputElement>(null);
   const restored = useRef<LastTrip | null>(null);
+  const todayBox = useRef<HTMLDetailsElement>(null);
+  // a need already ticked stays in view; after that, the person opens and closes the box
+  useEffect(() => {
+    if (todayBox.current && (context.tired || context.needBreaks || context.livelyStreets)) todayBox.current.open = true;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a reload in the same tab brings the last trip back
   useEffect(() => {
@@ -381,9 +536,19 @@ function PlannerForm() {
   }
 
   const pastTime = error?.code === "past";
+  const todayCount = [context.tired, context.needBreaks, context.livelyStreets].filter(Boolean).length;
+
+  function tryExample() {
+    if (busy || !network) return;
+    const p = { ...plan, ...EXAMPLE };
+    setPlan(p);
+    setWhen("now");
+    void go(p, "now", true);
+  }
 
   return (
     <form onSubmit={submit} noValidate className="planner-form">
+      {showIntro && <Intro onExample={tryExample} ready={!!network && !busy} />}
       {networkError && (
         <p className="status status--warn">
           Le réseau piéton n’a pas pu être chargé ({networkError}). Vérifiez
@@ -510,8 +675,13 @@ function PlannerForm() {
         </p>
       </fieldset>
 
+      <details className="today" ref={todayBox}>
+        <summary>
+          <span className="today__label">Pour ce trajet : fatigue, pauses, rues animées</span>
+          {todayCount > 0 && <span className="chip">{todayCount} choisi{todayCount > 1 ? "s" : ""}</span>}
+        </summary>
       <fieldset>
-        <legend>Aujourd’hui</legend>
+        <legend className="visually-hidden">Aujourd’hui</legend>
         <label className="check">
           <input
             type="checkbox"
@@ -544,6 +714,7 @@ function PlannerForm() {
         </label>
         <p className="hint">Valable pour ce trajet seulement.</p>
       </fieldset>
+      </details>
 
       <div className="submit-bar">
         {error && (
