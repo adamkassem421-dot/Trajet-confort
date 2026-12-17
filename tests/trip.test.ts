@@ -221,7 +221,8 @@ describe('modes and personal constraints', () => {
   });
   it('the stricter rule wins on every constraint', async () => {
     const { stricter } = await import('../src/core/profiles');
-    expect(stricter({ stairs: 'avoid', maxSlope: 8, minSidewalk: 0.9, avoidRough: false }, { stairs: 'allow', maxSlope: 5, minSidewalk: 1.4, avoidRough: true })).toEqual({ stairs: 'avoid', maxSlope: 5, minSidewalk: 1.4, avoidRough: true });
+    expect(stricter({ stairs: 'avoid', maxSlope: 8, minSidewalk: 0.9, avoidRough: false }, { stairs: 'allow', maxSlope: 5, minSidewalk: 1.4, avoidRough: true })).toEqual({ stairs: 'avoid', maxSlope: 5, maxDown: null, minSidewalk: 1.4, avoidRough: true });
+    expect(stricter({ stairs: 'allow', maxSlope: null, maxDown: 7, minSidewalk: null, avoidRough: false }, { stairs: 'allow', maxSlope: null, maxDown: 4, minSidewalk: null, avoidRough: false }).maxDown).toBe(4);
   });
   it('a mode saved by an older version keeps its settings and gains the new criteria', async () => {
     const { normalizeProfile } = await import('../src/core/profiles');

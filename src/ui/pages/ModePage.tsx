@@ -92,8 +92,12 @@ export function ModePage({ id }: { id: string }) {
               <span>À pied</span>
             </label>
             <label className="choice">
+              <input type="radio" name="mobility" checked={draft.mobility === 'pushing'} onChange={() => set({ mobility: 'pushing' })} />
+              <span>En poussant une poussette ou une valise</span>
+            </label>
+            <label className="choice">
               <input type="radio" name="mobility" checked={draft.mobility === 'wheelchair'} onChange={() => set({ mobility: 'wheelchair' })} />
-              <span>En roulant (fauteuil, poussette, valise)</span>
+              <span>En fauteuil roulant</span>
             </label>
           </div>
         </fieldset>

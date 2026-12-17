@@ -815,7 +815,8 @@ function needsText(p: ReturnType<typeof useStore>['personal']): string {
   if (p.rolling) out.push('en fauteuil roulant');
   if (p.constraints.stairs === 'forbid') out.push('sans escaliers');
   else if (p.constraints.stairs === 'avoid') out.push('escaliers évités');
-  if (p.constraints.maxSlope !== null) out.push(`pente de ${p.constraints.maxSlope.toLocaleString('fr-FR')} % au plus`);
+  if (p.constraints.maxSlope !== null) out.push(`${p.rolling ? 'pente' : 'montée'} de ${p.constraints.maxSlope.toLocaleString('fr-FR')} % au plus`);
+  if (!p.rolling && p.constraints.maxDown != null) out.push(`descente de ${p.constraints.maxDown.toLocaleString('fr-FR')} % au plus`);
   if (p.constraints.minSidewalk !== null) out.push(`trottoirs de ${p.constraints.minSidewalk.toLocaleString('fr-FR')} m au moins`);
   if (p.constraints.avoidRough) out.push('pavés évités');
   if (p.breaks) out.push('bancs sur le chemin');

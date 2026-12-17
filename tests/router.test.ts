@@ -28,6 +28,12 @@ interface EdgeSpec {
   sidewalk?: number; // m
   surface?: SurfaceClass;
   kind?: EdgeKind;
+  traffic?: number;
+  lit?: number;
+  shade?: number;
+  benches?: number;
+  accessPlan?: number;
+  park?: number;
 }
 
 const POS: Record<string, [number, number]> = {
@@ -72,12 +78,13 @@ function town(specs: EdgeSpec[]): NetworkFile {
       sidewalkMin: col((s) => Math.round((s.sidewalk ?? 2) * 10)),
       surface: col((s) => s.surface ?? SurfaceClass.Smooth),
       speed: col(() => 30),
-      traffic: col(() => 1),
-      shade: col(() => 0),
+      traffic: col((s) => s.traffic ?? 1),
+      shade: col((s) => s.shade ?? 0),
       heat: col(() => 2),
-      benches: col(() => 0),
-      lit: col(() => 1),
-      accessPlan: col(() => 0),
+      benches: col((s) => s.benches ?? 0),
+      lit: col((s) => s.lit ?? 1),
+      accessPlan: col((s) => s.accessPlan ?? 0),
+      park: col((s) => s.park ?? 0),
     },
     pois: { benches: [], toilets: [], fountains: [], metro: [], stops: [] },
   };
@@ -445,4 +452,96 @@ describe('RTE-002: distinct alternatives, or a reason why there is only one', ()
     for (const r of out.routes) for (const q of out.routes) if (r !== q) expect(overlap(g, r.edges, q.edges)).toBeLessThan(0.7);
     if (out.routes.length > 1) expect(out.single).toBeUndefined();
   });
+});
+
+describe('Lot 2: every functional setting changes the route (Given/When/Then)', () => {
+  // A→B is a steep descent (an estimated 9 % climb from B to A), then B→C; the detour is flat
+  const hill = () =>
+    town([{ a: 'B', b: 'A', maxUp: 9, climb: 9, slopeSource: SlopeSource.IgnElevation }, { a: 'B', b: 'C' }, ...DETOUR]);
+  const knees = (maxDown: number | null): Profile => {
+    const p = presetById('quotidien');
+    return { ...p, constraints: { ...p.constraints, maxSlope: 5, maxDown } };
+  };
+
+  it('Given a 5 % climb limit only, When the direct way goes steeply down, Then a walker still takes it', () => {
+    const { g, out } = route(hill(), knees(null));
+    if (!out.ok) throw new Error(out.message);
+    expect(nodesOf(g, out.routes[0]!.edges)).toBe('ABC');
+  });
+
+  it('Given a 5 % descent limit (knees), When the direct way goes down 9 %, Then the route avoids it', () => {
+    const { g, out } = route(hill(), knees(5));
+    if (!out.ok) throw new Error(out.message);
+    for (const r of out.routes) expect(nodesOf(g, r.edges)).toBe('ADEFC');
+  });
+
+  it('Given the stroller mode, When verified steps are on the direct way, Then they are never used', () => {
+    const { g, out } = route(town([{ a: 'A', b: 'B', stairs: StairsInfo.Verified }, { a: 'B', b: 'C' }, ...DETOUR]), presetById('poussette'));
+    if (!out.ok) throw new Error(out.message);
+    for (const r of out.routes) expect(nodesOf(g, r.edges)).toBe('ADEFC');
+  });
+
+  it('Given the stroller mode, Then it is not treated as a wheelchair (effort and descents)', () => {
+    const p = presetById('poussette');
+    expect(p.mobility).toBe('pushing');
+    // a 9 % descent is not a constraint for a stroller by default
+    const { g, out } = route(hill(), p);
+    if (!out.ok) throw new Error(out.message);
+    expect(nodesOf(g, out.routes[0]!.edges)).toBe('ABC');
+  });
+
+  it('a stroller mode saved as "wheelchair" by an older version becomes "pushing"', async () => {
+    const { normalizeProfile } = await import('../src/core/profiles');
+    expect(normalizeProfile({ id: 'poussette', mobility: 'wheelchair' } as never).mobility).toBe('pushing');
+    expect(normalizeProfile({ id: 'fauteuil', mobility: 'wheelchair' } as never).mobility).toBe('wheelchair');
+  });
+
+  it('the stricter of mode and personal needs keeps the descent limit', async () => {
+    const { effectiveProfile, NO_PERSONAL } = await import('../src/core/profiles');
+    const p = effectiveProfile(presetById('decouverte'), { ...NO_PERSONAL, constraints: { ...NO_PERSONAL.constraints, maxDown: 6 } });
+    expect(p.constraints.maxDown).toBe(6);
+  });
+});
+
+describe('§10: each preference, alone, changes the route in a controlled town', () => {
+  // direct A→B→C is 300 m; the detour A→D→E→F→C is 320 m. The direct way carries the bad
+  // attribute, the detour the good one. Without the preference the direct way wins.
+  const base = (): Profile => {
+    const p = presetById('quotidien');
+    return {
+      ...p,
+      criteria: { effort: 0, accessibility: 0, safety: 0, environment: 0, time: 1, green: 0, discovery: 0, calm: 0 },
+      extras: { benches: false, toilets: false, fountains: false, preferAccessPlan: false },
+    };
+  };
+  const townWith = (bad: Partial<EdgeSpec>, good: Partial<EdgeSpec> = {}) =>
+    town([
+      { a: 'A', b: 'B', len: 150, ...bad },
+      { a: 'B', b: 'C', len: 150, ...bad },
+      ...DETOUR.map((d) => ({ ...d, len: 80, ...good })),
+    ]);
+  const first = (net: NetworkFile, p: Profile, over: Partial<ReturnType<typeof inputs>> = {}) => {
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, { ...inputs(p), ...over });
+    if (!out.ok) throw new Error(out.message);
+    return nodesOf(g, out.routes[0]!.edges);
+  };
+  const night = { conditions: { when: new Date('2026-12-15T22:00:00Z'), night: true, light: 'night' as const, weather: null } };
+  const cases: { name: string; net: NetworkFile; set: (p: Profile) => Profile; over?: Partial<ReturnType<typeof inputs>> }[] = [
+    { name: 'calm (busy roads)', net: townWith({ traffic: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, calm: 3 } }) },
+    { name: 'safety by day (busy roads)', net: townWith({ traffic: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, safety: 3 } }) },
+    { name: 'lighting at night (unlit)', net: townWith({ lit: 4 }, { lit: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, safety: 3 } }), over: night },
+    { name: 'shade (no trees)', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, criteria: { ...p.criteria, environment: 3 } }) },
+    { name: 'benches (long stretches without)', net: townWith({}, { benches: 1 }), set: (p) => ({ ...p, extras: { ...p.extras, benches: true } }) },
+    { name: 'access plan streets', net: townWith({}, { accessPlan: 1 }), set: (p) => ({ ...p, criteria: { ...p.criteria, accessibility: 1 }, extras: { ...p.extras, preferAccessPlan: true } }) },
+    { name: 'avoid cobblestones', net: townWith({ surface: SurfaceClass.Rough }), set: (p) => ({ ...p, constraints: { ...p.constraints, avoidRough: true } }) },
+    { name: 'green (parks)', net: townWith({}, { park: 100 }), set: (p) => ({ ...p, criteria: { ...p.criteria, green: 3 } }) },
+    { name: 'lively streets today (quiet lanes)', net: townWith({ traffic: 0 }), set: (p) => p, over: { context: { ...NO_CONTEXT, livelyStreets: true } } },
+  ];
+  for (const c of cases) {
+    it(`${c.name}: off → direct way, on → detour`, () => {
+      expect(first(c.net, base(), c.over?.conditions ? { conditions: c.over.conditions } : {})).toBe('ABC');
+      expect(first(c.net, c.set(base()), c.over)).toBe('ADEFC');
+    });
+  }
 });

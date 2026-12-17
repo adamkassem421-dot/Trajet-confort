@@ -218,27 +218,33 @@ export class CostModel {
       }
     }
 
-    // ---- 2. slope
-    if (c.maxSlope !== null && kind !== EdgeKind.Stairs) {
-      const limit = c.maxSlope / 100;
+    // ---- 2. slope: one limit for climbs (both ways when rolling), and an optional separate
+    // limit for descents (knees): each judged the same way, measured, estimated or unknown
+    if (kind !== EdgeKind.Stairs && (c.maxSlope !== null || (c.maxDown ?? null) !== null)) {
       const src = E.slopeSource[e]!;
       const up = (fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 1000;
       const down = (fwd ? E.maxUpBA[e]! : E.maxUpAB[e]!) / 1000;
-      // wheelchairs are limited both ways; walkers mostly by climbs
-      const relevant = profile.mobility === 'wheelchair' ? Math.max(up, down) : up;
-      if (src === SlopeSource.GrandLyonMeasured) {
-        const documented = E.slopeDocumented[e]! / 1000;
-        const worst = Math.max(documented, relevant);
-        if (worst > limit + 0.005) forbidden = true;
-      } else if (src === SlopeSource.IgnElevation) {
-        if (relevant > limit + PENALTY.estimatedSlopeTolerance) forbidden = true;
-        else if (relevant > limit) {
+      const checks: [number, number][] = [];
+      // a wheelchair is limited both ways; walkers and people pushing a load by the climb
+      if (c.maxSlope !== null) checks.push([c.maxSlope / 100, profile.mobility === 'wheelchair' ? Math.max(up, down) : up]);
+      if (c.maxDown != null) checks.push([c.maxDown / 100, down]);
+      let unknownCounted = false;
+      for (const [limit, relevant] of checks) {
+        if (src === SlopeSource.GrandLyonMeasured) {
+          const documented = E.slopeDocumented[e]! / 1000;
+          const worst = Math.max(documented, relevant);
+          if (worst > limit + 0.005) forbidden = true;
+        } else if (src === SlopeSource.IgnElevation) {
+          if (relevant > limit + PENALTY.estimatedSlopeTolerance) forbidden = true;
+          else if (relevant > limit) {
+            hard += time * PENALTY.toVerify + PENALTY.toVerifyFixed;
+            flags |= Flag.SlopeToVerify;
+          }
+        } else if (!unknownCounted) {
+          unknownCounted = true;
           hard += time * PENALTY.toVerify + PENALTY.toVerifyFixed;
           flags |= Flag.SlopeToVerify;
         }
-      } else {
-        hard += time * PENALTY.toVerify + PENALTY.toVerifyFixed;
-        flags |= Flag.SlopeToVerify;
       }
     }
 
@@ -259,7 +265,7 @@ export class CostModel {
     // ---- 4. surface
     const surface = E.surface[e]!;
     if (c.avoidRough) {
-      if (surface === SurfaceClass.Rough) hard += time * (profile.mobility === 'wheelchair' ? 2 : 1);
+      if (surface === SurfaceClass.Rough) hard += time * (profile.mobility === 'wheelchair' ? 2 : profile.mobility === 'pushing' ? 1.5 : 1);
       else if (surface === SurfaceClass.Unknown && kind !== EdgeKind.Virtual) {
         hard += time * 0.15;
         flags |= Flag.SurfaceToVerify;
