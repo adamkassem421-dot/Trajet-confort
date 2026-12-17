@@ -111,3 +111,12 @@ describe('warningKinds (TRUST-001)', () => {
     expect(warningKinds([])).toBe('');
   });
 });
+
+describe('estimated slopes in comparisons (iteration-003, PERSONA-BLIND-01)', () => {
+  it('says « estimée » when one side of the comparison is an estimate', () => {
+    const ref = mk({ steepestUp: { grade: 18, source: 'estimated', at: [0, 0] } });
+    const r = mk({ steepestUp: { grade: 22, source: 'measured', at: [0, 0] } });
+    expect(differenceSentence(r, ref)).toContain('22 % au lieu de 18 % (estimée)');
+    expect(comparisonRows([r, ref]).find((x) => x.label === 'Pente la plus raide')!.values).toEqual(['22 %', '18 % (estimée)']);
+  });
+});

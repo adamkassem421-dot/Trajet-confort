@@ -1,45 +1,55 @@
 {
- "_note": "Measured figures only. total_tokens comes from the Agent tool's usage report for each subagent run; null when the environment gives no figure. The main conversation's own usage is not exposed in this cloud session (no /usage here): say so rather than estimate.",
- "runs": [
-  {
-   "iteration": "iteration-001",
-   "agent": "ttc-persona-tester (general-purpose, sonnet)",
-   "persona": "PERSONA-BLIND-01",
-   "mode": "returning (first visit)",
-   "total_tokens": 82825,
-   "tool_uses": 10,
-   "duration_ms": 93722,
-   "findings": "4 (3 retained, 1 rejected)"
-  },
-  {
-   "iteration": "iteration-001",
-   "agent": "fresh reviewer (general-purpose, sonnet)",
-   "persona": "PERSONA-FRESH-01",
-   "mode": "fresh",
-   "total_tokens": 75207,
-   "tool_uses": 7,
-   "duration_ms": 53412,
-   "findings": "3 + 5 first-impression notes (1 hypothesis, 5 proposals retained)"
-  },
-  {
-   "iteration": "iteration-002",
-   "agent": "ttc-persona-tester (general-purpose, sonnet)",
-   "persona": "PERSONA-BLIND-01",
-   "mode": "returning (retest A + regression B + exploration C)",
-   "total_tokens": 85235,
-   "tool_uses": 11,
-   "duration_ms": 194712,
-   "findings": "4 retests (2 verified, 1 residual, 1 partial), 2 new, 0 regressions"
-  },
-  {
-   "iteration": "iteration-002",
-   "agent": "code reviewer (general-purpose, sonnet, requesting-code-review)",
-   "persona": null,
-   "mode": "review of 13080d6..6e4d808",
-   "total_tokens": 81436,
-   "tool_uses": 5,
-   "duration_ms": 55771,
-   "findings": "0 critical, 5 important (all on the release guard), 7 minor"
-  }
- ]
+  "_note": "Measured figures only. total_tokens comes from the Agent tool's usage report for each subagent run; null when the environment gives no figure. The main conversation's own usage is not exposed in this cloud session (no /usage here): say so rather than estimate.",
+  "runs": [
+    {
+      "iteration": "iteration-001",
+      "agent": "ttc-persona-tester (general-purpose, sonnet)",
+      "persona": "PERSONA-BLIND-01",
+      "mode": "returning (first visit)",
+      "total_tokens": 82825,
+      "tool_uses": 10,
+      "duration_ms": 93722,
+      "findings": "4 (3 retained, 1 rejected)"
+    },
+    {
+      "iteration": "iteration-001",
+      "agent": "fresh reviewer (general-purpose, sonnet)",
+      "persona": "PERSONA-FRESH-01",
+      "mode": "fresh",
+      "total_tokens": 75207,
+      "tool_uses": 7,
+      "duration_ms": 53412,
+      "findings": "3 + 5 first-impression notes (1 hypothesis, 5 proposals retained)"
+    },
+    {
+      "iteration": "iteration-002",
+      "agent": "ttc-persona-tester (general-purpose, sonnet)",
+      "persona": "PERSONA-BLIND-01",
+      "mode": "returning (retest A + regression B + exploration C)",
+      "total_tokens": 85235,
+      "tool_uses": 11,
+      "duration_ms": 194712,
+      "findings": "4 retests (2 verified, 1 residual, 1 partial), 2 new, 0 regressions"
+    },
+    {
+      "iteration": "iteration-002",
+      "agent": "code reviewer (general-purpose, sonnet, requesting-code-review)",
+      "persona": null,
+      "mode": "review of 13080d6..6e4d808",
+      "total_tokens": 81436,
+      "tool_uses": 5,
+      "duration_ms": 55771,
+      "findings": "0 critical, 5 important (all on the release guard), 7 minor"
+    },
+    {
+      "iteration": "iteration-003",
+      "agent": "ttc-persona-tester (sonnet)",
+      "persona": "PERSONA-BLIND-01",
+      "mode": "returning: retest 6 + regression 2 + exploration",
+      "total_tokens": 33426,
+      "tool_uses": 10,
+      "duration_ms": 123638,
+      "findings": "1 new Low (TRUST-003), 5 retests passed, RTE-004 wording only, 0 regressions"
+    }
+  ]
 }

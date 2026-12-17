@@ -160,7 +160,7 @@
       "id": "ACC-001",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Results cards + planner settings",
       "feature_areas": [
         "results",
@@ -185,8 +185,12 @@
       "tests": [
         "tests/e2e/app.spec.ts › ACC-001 (cartes + panneau de détails)"
       ],
-      "last_tested": "iteration-002",
-      "last_verification": null,
+      "last_tested": "iteration-003",
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "PERSONA-BLIND-01",
+        "evidence": "Persona run iteration-003 (PERSONA-BLIND-01, retour, clavier + arbre d’accessibilité, 1280x800, Bellecour → Croix-Rousse et → Terreaux), journal §iteration-003 : « Démarrer : <trajet> » et « Voir les détails : <trajet> » sur cartes et détails, plus de « Démarrer » nu"
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "iteration-002 : corrigé sur les cartes et les boutons Modifier (vérifié par le persona) ; résidu trouvé : « Démarrer » nu dans le panneau de détails, corrigé ensuite (texte masqué « : <trajet> », aussi sur « Pourquoi ce trajet ? »). Reste à revérifier par le persona."
@@ -267,7 +271,7 @@
       "id": "TRUST-002",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Comfort mark + details slope line",
       "feature_areas": [
         "results",
@@ -293,7 +297,11 @@
         "tests/router.test.ts › TRUST-002: a route with any estimated stretch never reads 100 % documented"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "PERSONA-BLIND-01",
+        "evidence": "Persona run iteration-003 (PERSONA-BLIND-01, retour, clavier + arbre d’accessibilité, 1280x800, Bellecour → Croix-Rousse et → Terreaux), journal §iteration-003 : carte et détails cohérents ; 100 % seulement quand rien n’est estimé (Terreaux, 9 % mesurée)"
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "iteration-002 : la phrase « Pente la plus raide » est corrigée (vérifiée). Reste la carte « calculé sur 100 % de données documentées » à côté d'une pente estimée : globalCoverage vaut exactement 1, donc la cause est RTE-005 (calcul de couverture), pas l'arrondi. Bloqué par RTE-005. | iteration-003 : la carte et la fiche disent « X % mesuré ou documenté, Y % estimé » ; une pente estimée n’est plus comptée comme documentée (RTE-005)."
@@ -329,13 +337,13 @@
       "last_verification": null,
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
-      "notes": "iteration-003 : données réelles du 17/12 (106 chantiers actifs) : 0 fermeture piétons documentée, 51 « circulation interdite » sans précision piétons, 55 gênes partielles. Le jeu de la Métropole décrit la circulation routière ; l’accès piéton reste à vérifier sur place (protocole de terrain pour le groupe)."
+      "notes": "iteration-003 : données réelles du 17/12 (106 chantiers actifs) : 0 fermeture piétons documentée, 51 « circulation interdite » sans précision piétons, 55 gênes partielles. Le jeu de la Métropole décrit la circulation routière ; l’accès piéton reste à vérifier sur place (protocole de terrain pour le groupe). | iteration-003 persona : formulation vérifiée (« Chantier : Rue des Capucins (rue fermée aux véhicules, passage à pied non précisé) », lue sans symbole) ; le contournement n’a pas été vérifié en navigateur, seulement par les tests unitaires : reste « Ready for retest »."
     },
     {
       "id": "RTE-005",
       "kind": "hypothesis",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Comfort coverage computation",
       "feature_areas": [
         "routing",
@@ -359,7 +367,11 @@
         "tests/e2e/app.spec.ts › the comfort mark says what it rests on"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "PERSONA-BLIND-01",
+        "evidence": "Persona run iteration-003 (PERSONA-BLIND-01, retour, clavier + arbre d’accessibilité, 1280x800, Bellecour → Croix-Rousse et → Terreaux), journal §iteration-003 : cartes « 98 % mesuré ou documenté, 1 % estimé », plaque, critères et note concordent"
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -540,11 +552,15 @@
       "related_user_stories": [
         "US-005"
       ],
-      "last_tested": "iteration-002",
-      "last_verification": null,
+      "last_tested": "iteration-003",
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "PERSONA-BLIND-01",
+        "evidence": "Persona run iteration-003 (PERSONA-BLIND-01, retour, clavier + arbre d’accessibilité, 1280x800, Bellecour → Croix-Rousse et → Terreaux), journal §iteration-003 : après « Suivre les étapes sans GPS », le focus va sur l’étape, pas sur body"
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "id": "GUIDE-001",
       "severity": "Medium",
       "problem": "Après « Suivre les étapes sans GPS », le focus tombe sur le corps de la page : l'utilisateur clavier ou lecteur d'écran ne sait plus où il est.",
@@ -572,11 +588,15 @@
       "related_user_stories": [
         "US-005"
       ],
-      "last_tested": "iteration-002",
-      "last_verification": null,
+      "last_tested": "iteration-003",
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "PERSONA-BLIND-01",
+        "evidence": "Persona run iteration-003 (PERSONA-BLIND-01, retour, clavier + arbre d’accessibilité, 1280x800, Bellecour → Croix-Rousse et → Terreaux), journal §iteration-003 : la zone annoncée lit « Étape 1 sur 7 / Partez vers le nord par Rue Emile Zola / Sur 210 m » et suit « Étape suivante »"
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "id": "GUIDE-002",
       "severity": "Low",
       "problem": "La région annoncée en mode étapes ne lit que la consigne, sans « Étape n sur N » ni la distance.",
@@ -586,6 +606,37 @@
       "tests": [
         "tests/e2e/app.spec.ts › guidance far from the start (GUIDE-002)"
       ]
+    },
+    {
+      "id": "TRUST-003",
+      "kind": "issue",
+      "severity": "Low",
+      "status": "Ready for retest",
+      "component": "Comparison sentence + comparison table (slope)",
+      "feature_areas": [
+        "results",
+        "compare"
+      ],
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "problem": "La phrase de comparaison oppose une pente mesurée (22 %) à une pente estimée (18 %) sans dire laquelle est estimée.",
+      "evidence": "Persona run iteration-003, Bellecour → Croix-Rousse : « surtout pour une pente maximale de 22 % au lieu de 18 % » ; détails : 18 % estimée, 22 % mesurée.",
+      "acceptance_criterion": "Étant donné deux trajets dont l’un a une pente seulement estimée, quand la phrase de comparaison ou le tableau cite les pentes, alors la valeur estimée porte « (estimée) ».",
+      "found_by": "PERSONA-BLIND-01",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003 926eea5",
+      "related_user_stories": [
+        "US-046"
+      ],
+      "proposed_solution": "core/compare.ts : « (estimée) » après une pente estimée dans la phrase et dans la ligne « Pente la plus raide » du comparateur.",
+      "tests": [
+        "tests/compare.test.ts › estimated slopes in comparisons"
+      ],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     }
   ]
 }

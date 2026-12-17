@@ -24,8 +24,14 @@ export function differences(r: RouteSummary, ref: RouteSummary): Difference[] {
 
   const a = ref.steepestUp?.grade;
   const b = r.steepestUp?.grade;
+  // an estimated slope says so, so a measured figure is never set against an estimate silently
+  const est = (x: RouteSummary) => (x.steepestUp?.source === 'estimated' ? ' (estimée)' : '');
   if (a !== undefined && b !== undefined && Math.abs(a - b) >= FELT.slope)
-    out.push({ key: 'slope', gain: b < a, text: b < a ? `une pente maximale réduite de ${fmtPct(a)} à ${fmtPct(b)}` : `une pente maximale de ${fmtPct(b)} au lieu de ${fmtPct(a)}` });
+    out.push({
+      key: 'slope',
+      gain: b < a,
+      text: b < a ? `une pente maximale réduite de ${fmtPct(a)}${est(ref)} à ${fmtPct(b)}${est(r)}` : `une pente maximale de ${fmtPct(b)}${est(r)} au lieu de ${fmtPct(a)}${est(ref)}`,
+    });
 
   const dc = Math.round(r.climb - ref.climb);
   if (Math.abs(dc) >= FELT.climb) out.push({ key: 'climb', gain: dc < 0, text: dc < 0 ? `${-dc} m de montée en moins` : `${dc} m de montée en plus` });
@@ -103,7 +109,10 @@ export function comparisonRows(routes: RouteSummary[]): CompareRow[] {
   return [
     row('Durée', (r) => r.duration, (v) => `${Math.ceil(v / 60)} min`, true, 60),
     row('Distance', (r) => r.length, fmtDist, true, 100),
-    row('Pente la plus raide', (r) => r.steepestUp?.grade ?? null, fmtPct, true, FELT.slope),
+    {
+      ...row('Pente la plus raide', (r) => r.steepestUp?.grade ?? null, fmtPct, true, FELT.slope),
+      values: routes.map((r) => (r.steepestUp ? `${fmtPct(r.steepestUp.grade)}${r.steepestUp.source === 'estimated' ? ' (estimée)' : ''}` : 'inconnue')),
+    },
     row('Montée', (r) => r.climb, (v) => `${Math.round(v)} m`, true, FELT.climb),
     row('Passages avec marches', (r) => r.stairsVerified + r.stairsSuspected, String, true, 1),
     row('Grands axes', (r) => r.busyRoadLength, fmtDist, true, FELT.busy),
