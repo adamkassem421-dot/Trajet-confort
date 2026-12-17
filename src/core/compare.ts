@@ -36,8 +36,14 @@ export function differences(r: RouteSummary, ref: RouteSummary): Difference[] {
   const dc = Math.round(r.climb - ref.climb);
   if (Math.abs(dc) >= FELT.climb) out.push({ key: 'climb', gain: dc < 0, text: dc < 0 ? `${-dc} m de montée en moins` : `${dc} m de montée en plus` });
 
-  const ds = r.stairsVerified + r.stairsSuspected - (ref.stairsVerified + ref.stairsSuspected);
-  if (ds !== 0) out.push({ key: 'stairs', gain: ds < 0, text: ds < 0 ? `${plural(-ds, 'passage')} avec marches en moins` : `${plural(ds, 'passage')} avec marches en plus` });
+  // known steps and possible steps (« à vérifier ») are never merged into one claim
+  const dv = r.stairsVerified - ref.stairsVerified;
+  const dsus = r.stairsSuspected - ref.stairsSuspected;
+  const ds = dv + dsus;
+  if (ds !== 0) {
+    const kind = dv === 0 ? 'avec marches possibles' : dsus === 0 ? 'avec marches' : 'avec marches, connues ou possibles,';
+    out.push({ key: 'stairs', gain: ds < 0, text: ds < 0 ? `${plural(-ds, 'passage')} ${kind} en moins` : `${plural(ds, 'passage')} ${kind} en plus` });
+  }
 
   const db = r.busyRoadLength - ref.busyRoadLength;
   if (Math.abs(db) >= FELT.busy) out.push({ key: 'busy', gain: db < 0, text: db < 0 ? `${fmtDist(-db)} de grands axes en moins` : `${fmtDist(db)} de grands axes en plus` });
@@ -114,7 +120,10 @@ export function comparisonRows(routes: RouteSummary[]): CompareRow[] {
       values: routes.map((r) => (r.steepestUp ? `${fmtPct(r.steepestUp.grade)}${r.steepestUp.source === 'estimated' ? ' (estimée)' : ''}` : 'inconnue')),
     },
     row('Montée', (r) => r.climb, (v) => `${Math.round(v)} m`, true, FELT.climb),
-    row('Passages avec marches', (r) => r.stairsVerified + r.stairsSuspected, String, true, 1),
+    {
+      ...row('Passages avec marches', (r) => r.stairsVerified + r.stairsSuspected, String, true, 1),
+      values: routes.map((r) => (r.stairsSuspected ? `${r.stairsVerified} connus, ${r.stairsSuspected} possibles` : String(r.stairsVerified))),
+    },
     row('Grands axes', (r) => r.busyRoadLength, fmtDist, true, FELT.busy),
     row('Points à vérifier', (r) => r.warnings.length, String, true, 1),
     row('Confort', (r) => r.globalScore, (v) => `${v}/100`, false, FELT.comfort, 'Non noté'),

@@ -50,6 +50,16 @@
       "tool_uses": 10,
       "duration_ms": 123638,
       "findings": "1 new Low (TRUST-003), 5 retests passed, RTE-004 wording only, 0 regressions"
+    },
+    {
+      "iteration": "iteration-003",
+      "agent": "ttc-persona-tester (sonnet)",
+      "persona": "WHEELCHAIR-MANUAL-01 + STROLLER-01 + INJURY-01 + ENDURANCE-01 (grouped)",
+      "mode": "fresh, 10 personalisation questions",
+      "total_tokens": 47236,
+      "tool_uses": 13,
+      "duration_ms": 260561,
+      "findings": "3 new (TRUST-004, PERS-001, PERS-002) + 1 hypothesis (PERS-003)"
     }
   ]
 }

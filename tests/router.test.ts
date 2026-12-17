@@ -545,3 +545,30 @@ describe('§10: each preference, alone, changes the route in a controlled town',
     });
   }
 });
+
+describe('today only: avoid steps and cobblestones (INJ, iteration-003)', () => {
+  it('Given no step constraint, When « éviter marches et pavés » is ticked for today, Then the route avoids them and the profile is unchanged', async () => {
+    const { withToday } = await import('../src/core/profiles');
+    const net = town([{ a: 'A', b: 'B', stairs: StairsInfo.Verified }, { a: 'B', b: 'C' }, ...DETOUR]);
+    const p = presetById('quotidien');
+    const today = withToday(p, { ...NO_CONTEXT, avoidSteps: true });
+    expect(today.constraints.stairs).toBe('avoid');
+    expect(today.constraints.avoidRough).toBe(true);
+    expect(p.constraints.stairs).toBe('allow');
+    const { g, out } = route(net, today);
+    if (!out.ok) throw new Error(out.message);
+    expect(nodesOf(g, out.routes[0]!.edges)).toBe('ADEFC');
+    // never relaxes a stricter need
+    expect(withToday(presetById('fauteuil'), { ...NO_CONTEXT, avoidSteps: true }).constraints.stairs).toBe('forbid');
+  });
+});
+
+describe('pauses: the longest stretch without a bench is known (END, iteration-003)', () => {
+  it('counts the longest run of sections with no bench', () => {
+    const net = town([{ a: 'A', b: 'B', len: 150 }, { a: 'B', b: 'C', len: 150, benches: 1 }]);
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(presetById('quotidien')));
+    if (!out.ok) throw new Error(out.message);
+    expect(summarize(g, out.routes[0]!, inputs(presetById('quotidien')), 0).longestWithoutBench).toBeCloseTo(150);
+  });
+});

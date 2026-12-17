@@ -339,6 +339,7 @@ function RouteDetails({
       {near && (
         <p className="nearby">
           <span className="nearby__title">Depuis le chemin, à une rue au plus :</span> {amenitiesText(route.amenities, outcome.profile.mobility === 'wheelchair')}, {plural(near.benches, 'banc')} à moins de {NEARBY_METRES} m.{' '}
+          {(outcome.profile.extras.benches || outcome.context.needBreaks) && route.longestWithoutBench > 0 && <>Plus long passage sans banc : {fmtDist(route.longestWithoutBench)}. </>}
           {outcome.profile.extras.toilets && route.amenities.toiletsOpen + route.amenities.toiletsHoursUnknown === 0 && <strong>Aucunes toilettes ouvertes à l’heure prévue sur ce chemin. </strong>}
           <span className="hint">Fonctionnement non garanti : les fontaines sont déclarées d’eau potable par Eau du Grand Lyon, sans information sur leur mise en service.</span>
         </p>

@@ -107,6 +107,8 @@ export interface RouteSummary {
   /** street lighting along the route, in metres: documented (OpenStreetMap), estimated from the street type, unknown */
   lighting: { documentedLit: number; documentedUnlit: number; estimatedLit: number; estimatedUnlit: number; unknown: number };
   benches: number;
+  /** longest stretch of the route, in metres, with no bench on its street sections */
+  longestWithoutBench: number;
   /** metres inside public parks and gardens */
   parkLength: number;
   /** heritage places within 40 m of the route, in walking order */
@@ -203,6 +205,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let busy = 0;
   let unlit = 0;
   let benches = 0;
+  let runWithoutBench = 0;
+  let longestWithoutBench = 0;
   let parkLength = 0;
   let parkAtNight = 0;
   let steepestUp: RouteSummary['steepestUp'] = null;
@@ -293,6 +297,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     else if (documented) lighting[cls === 'lit' ? 'documentedLit' : 'documentedUnlit'] += len;
     else lighting[cls === 'lit' ? 'estimatedLit' : 'estimatedUnlit'] += len;
     benches += E.benches[e]!;
+    if (E.benches[e]! > 0) runWithoutBench = 0;
+    else longestWithoutBench = Math.max(longestWithoutBench, (runWithoutBench += len));
     const parkShare = (E.park?.[e] ?? 0) / 100;
     parkLength += parkShare * len;
     if (ev.flags & Flag.ParkAtNight) parkAtNight += len;
@@ -494,6 +500,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     parkLength,
     heritage,
     benches,
+    longestWithoutBench,
     criteria,
     amenities: routeAmenities(g, raw.edges, conditions.when),
     globalScore: null,

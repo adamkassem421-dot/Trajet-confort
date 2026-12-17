@@ -544,7 +544,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
   // the modes for moving with a constraint are always offered, whatever the person chose to show
   const modes = profiles.filter((p) => !MOVING_NEEDS.includes(p.id) && (shownModes.includes(p.id) || p.id === activeProfile.id));
   const needModes = profiles.filter((p) => MOVING_NEEDS.includes(p.id));
-  const todayCount = [context.tired, context.needBreaks, context.livelyStreets].filter(Boolean).length;
+  const todayCount = [context.tired, context.needBreaks, context.livelyStreets, context.avoidSteps].filter(Boolean).length;
   const needs = needsText(personal);
 
   if (compact && outcome) {
@@ -774,6 +774,10 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
           <label className="check">
             <input type="checkbox" checked={context.livelyStreets} onChange={(e) => setContext({ ...context, livelyStreets: e.target.checked })} />
             <span>Préférer des rues fréquentées et éclairées</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!context.avoidSteps} onChange={(e) => setContext({ ...context, avoidSteps: e.target.checked })} />
+            <span>Éviter les marches et les pavés aujourd’hui</span>
           </label>
         </fieldset>
       </details>

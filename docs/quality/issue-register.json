@@ -637,6 +637,125 @@
       "last_verification": null,
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003 6fb54af",
+      "regression_history": [],
+      "last_verification": null,
+      "last_tested": "iteration-003",
+      "id": "TRUST-004",
+      "kind": "issue",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Comparison sentence + table (steps)",
+      "feature_areas": [
+        "results",
+        "compare"
+      ],
+      "affected_personas": [
+        "PERSONA-STROLLER-01"
+      ],
+      "problem": "Avec « marches : impossible pour moi », la carte « Le plus rapide » disait « 3 passages avec marches en plus » : il s’agissait de marches possibles (à vérifier), lues comme des marches connues malgré la contrainte.",
+      "evidence": "Run groupé iteration-003 (PERSONA-STROLLER-01, 390×844), Bellecour → Croix-Rousse, mode poussette.",
+      "acceptance_criterion": "Étant donné « Impossible pour moi » pour les marches, quand une carte compare les marches, alors les marches seulement possibles sont dites « possibles » et jamais confondues avec des marches connues.",
+      "found_by": "PERSONA-STROLLER-01",
+      "related_user_stories": [
+        "US-002"
+      ],
+      "proposed_solution": "core/compare.ts : marches connues et possibles distinguées dans la phrase et dans le comparateur.",
+      "tests": [
+        "tests/compare.test.ts › possible steps are not called known steps"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Le calcul interdit déjà toute marche vérifiée pour ce profil (fastestEval) ; seules des marches supposées, pénalisées et signalées, peuvent rester."
+    },
+    {
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003 6fb54af",
+      "regression_history": [],
+      "last_verification": null,
+      "last_tested": "iteration-003",
+      "id": "PERS-001",
+      "kind": "issue",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Planner, Pour ce trajet seulement",
+      "feature_areas": [
+        "planner",
+        "profile",
+        "routing"
+      ],
+      "affected_personas": [
+        "PERSONA-INJURY-01"
+      ],
+      "problem": "Impossible d’éviter marches et pavés pour un seul jour (béquilles, entorse) sans changer son profil ou son mode.",
+      "evidence": "Run groupé iteration-003 (PERSONA-INJURY-01) : 3 options seulement dans « Pour ce trajet seulement ».",
+      "acceptance_criterion": "Étant donné un profil sans contrainte de marches, quand je coche « Éviter les marches et les pavés aujourd’hui », alors le trajet évite les marches et les pavés et le profil reste inchangé.",
+      "found_by": "PERSONA-INJURY-01",
+      "related_user_stories": [],
+      "proposed_solution": "TripContext.avoidSteps + withToday() (ajoute, ne retire jamais).",
+      "tests": [
+        "tests/router.test.ts › today only: avoid steps and cobblestones"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003 6fb54af",
+      "regression_history": [],
+      "last_verification": null,
+      "last_tested": "iteration-003",
+      "id": "PERS-002",
+      "kind": "proposal",
+      "severity": "Medium",
+      "status": "Planned",
+      "component": "Profile + routing: pauses",
+      "feature_areas": [
+        "profile",
+        "routing",
+        "results"
+      ],
+      "affected_personas": [
+        "PERSONA-ENDURANCE-01",
+        "PERSONA-ELDERLY-01"
+      ],
+      "problem": "Pas de réglage « distance maximale sans pause » ; les bancs ne sont qu’une préférence.",
+      "evidence": "Run groupé iteration-003 (PERSONA-ENDURANCE-01).",
+      "acceptance_criterion": "Étant donné une distance maximale sans pause, quand je cherche un trajet, alors la fiche indique le plus long passage sans banc et le signale s’il dépasse ma limite.",
+      "found_by": "PERSONA-ENDURANCE-01",
+      "related_user_stories": [],
+      "proposed_solution": "Fait : la fiche indique « Plus long passage sans banc » quand les bancs sont demandés. Reste : la valeur limite et son effet sur le calcul, à décider avec le groupe (pas de seuil publié retenu).",
+      "tests": [
+        "tests/router.test.ts › pauses: the longest stretch without a bench is known"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003 6fb54af",
+      "regression_history": [],
+      "last_verification": null,
+      "last_tested": "iteration-003",
+      "id": "PERS-003",
+      "kind": "hypothesis",
+      "severity": "Low",
+      "status": "New",
+      "component": "Welcome step 3 + planner mode list",
+      "feature_areas": [
+        "onboarding",
+        "planner"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "problem": "Le mode « En fauteuil roulant » n’est pas affiché par défaut (ni à l’étape 3 de l’accueil, ni dans la liste du planificateur) ; la case de l’étape 4 le couvre.",
+      "evidence": "Run groupé iteration-003 (PERSONA-WHEELCHAIR-MANUAL-01).",
+      "acceptance_criterion": "Étant donné une personne en fauteuil à sa première visite, quand elle parcourt l’accueil, alors elle trouve son besoin en une étape sans chercher dans Mon espace.",
+      "found_by": "PERSONA-WHEELCHAIR-MANUAL-01",
+      "related_user_stories": [],
+      "proposed_solution": null,
+      "tests": []
     }
   ]
 }

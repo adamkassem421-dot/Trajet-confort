@@ -295,9 +295,17 @@ export interface TripContext {
   tired: boolean;
   needBreaks: boolean;
   livelyStreets: boolean;
+  /** today only (crutches, a sprain): avoid steps and cobblestones without changing the profile */
+  avoidSteps?: boolean;
 }
 
-export const NO_CONTEXT: TripContext = { tired: false, needBreaks: false, livelyStreets: false };
+export const NO_CONTEXT: TripContext = { tired: false, needBreaks: false, livelyStreets: false, avoidSteps: false };
+
+/** The profile for one trip: today's « éviter marches et pavés » adds to the constraints, never removes. */
+export function withToday(profile: Profile, context: TripContext): Profile {
+  if (!context.avoidSteps) return profile;
+  return { ...profile, constraints: stricter(profile.constraints, { stairs: 'avoid', maxSlope: null, minSidewalk: null, avoidRough: true }) };
+}
 
 export type LightPhase = 'day' | 'twilight' | 'night';
 

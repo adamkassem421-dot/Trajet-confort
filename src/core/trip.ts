@@ -13,7 +13,7 @@ import type { ActiveReport, ActiveWork, CostInputs } from './cost';
 import type { LonLat } from './geo';
 import type { Graph } from './graph';
 import type { WorksFile } from './network';
-import type { LightPhase, Profile, TripContext, WeatherAtTime } from './profiles';
+import { withToday, type LightPhase, type Profile, type TripContext, type WeatherAtTime } from './profiles';
 import { findRoutes } from './router';
 import { compareRoutes, explainDifference, nameAlternatives, summarize, type RouteSummary } from './summary';
 import { parisParts, schedule, type TimeMode } from './time';
@@ -110,7 +110,7 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   let light: LightPhase = conditions.light(start);
 
   const inputsAt = (when: Date): CostInputs => ({
-    profile: req.profile,
+    profile: withToday(req.profile, req.context),
     context: req.context,
     conditions: { when, night: light === 'night', light, weather: weather.ok ? weather.weather : null },
     works: activeWorks(net.works, when),
