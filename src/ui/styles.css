@@ -970,6 +970,8 @@ input[aria-invalid='true'] {
   margin: 0;
   padding: 0;
   display: grid;
+  /* the cards keep the column's width even when open details hold a wide item (text at 200 %) */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
 }
 .route {
@@ -989,14 +991,20 @@ input[aria-invalid='true'] {
 }
 .route__head {
   display: flex;
+  flex-wrap: wrap; /* with large text the duration goes under the title instead of pushing the page sideways */
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2) var(--s-3);
 }
 .route__title {
   font-size: var(--step-1);
   margin: 0;
   min-width: 0;
+  overflow-wrap: normal; /* whole words: never « équili-bré » */
+}
+/* the score and its « /100 » never split across lines (CRIT-1) */
+.mark__score {
+  white-space: nowrap;
 }
 .route__select {
   font: inherit;
@@ -1452,7 +1460,9 @@ details > summary:hover {
   padding: 0.5rem 0.7rem;
   font-size: var(--step--1);
   line-height: 1.5;
-  max-width: 15rem;
+  /* with large text the legend never runs past the map's edge */
+  max-width: min(15rem, calc(100% - 2 * var(--s-3) - 56px));
+  overflow-wrap: normal;
 }
 .map-legend ul {
   margin: 0;
@@ -2146,6 +2156,10 @@ th {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s-3);
+}
+.details__title {
+  font-size: var(--step-0);
+  margin: 0 0 var(--s-2);
 }
 .details__head h3 {
   display: flex;

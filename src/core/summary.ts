@@ -29,7 +29,9 @@ export const CONFIDENCE = { measured: 1, documented: 1, modelled: 0.5, estimated
 export function dataMix(documented: number, estimated: number): string {
   const d = Math.floor(documented * 100);
   const e = Math.min(Math.floor(estimated * 100), 100 - d);
-  return e === 0 ? `${d} % mesuré ou documenté` : `${d} % mesuré ou documenté, ${e} % estimé`;
+  // the part with no data at all is named too, so the shares never seem to leave a gap (CRIT-5)
+  const u = Math.floor(Math.round(Math.max(0, 1 - documented - estimated) * 1000) / 10); // rounded first: 1 - 0.78 - 0.2 is 0.0199…
+  return [`${d} % mesuré ou documenté`, e > 0 && `${e} % estimé`, u > 0 && `${u} % sans donnée`].filter(Boolean).join(', ');
 }
 
 export interface CriterionScore {

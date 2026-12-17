@@ -77,8 +77,10 @@ test('UX-003: details open inside their card and closing gives the focus back', 
   const open = card.getByRole('button', { name: /^Voir les détails/ });
   await open.click();
   await expect(card.locator('#details-title')).toBeFocused();
-  await expect(card.getByRole('button', { name: /^Masquer les détails/ })).toHaveAttribute('aria-expanded', 'true');
-  await card.getByRole('button', { name: /^Fermer les détails/ }).click();
+  await expect(card.locator('.route__actions').first().getByRole('button', { name: /^Masquer les détails/ })).toHaveAttribute('aria-expanded', 'true');
+  // one way to close at the top of the card, one at the end of the panel; both give the focus back
+  await expect(card.getByRole('button', { name: /^Masquer les détails/ })).toHaveCount(2);
+  await card.locator('.details').getByRole('button', { name: /^Masquer les détails/ }).click();
   await expect(card.getByRole('button', { name: /^Voir les détails/ })).toBeFocused();
   await axe(page);
 });
@@ -158,6 +160,24 @@ test('text at 200 % keeps every page usable without horizontal scrolling', async
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `page ${path || 'accueil'}`, timeout: 5_000 })
       .toBeLessThanOrEqual(1);
   }
+});
+
+test('CRIT-1/2: at 200 % text the results stay within the screen and the score never splits', async ({ page }) => {
+  await page.goto('/#/espace');
+  await page.getByRole('radio', { name: 'Double' }).check();
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { timeout: 5_000 }).toBeLessThanOrEqual(1);
+  const score = page.locator('.mark__score').first();
+  if (await score.count()) expect(await score.evaluate((e) => e.getClientRects().length)).toBe(1);
+});
+
+test('the descent limit can be set on a mode page too, and is saved', async ({ page }) => {
+  await page.goto('/#/modes/personnalise');
+  await page.getByRole('checkbox', { name: 'Limiter aussi les descentes' }).check();
+  await page.getByLabel('Descente la plus raide acceptée, en %').fill('4');
+  await page.getByRole('button', { name: 'Enregistrer le mode' }).click();
+  await page.reload();
+  await expect(page.getByLabel('Descente la plus raide acceptée, en %')).toHaveValue('4');
 });
 
 test('mode settings are saved on the device', async ({ page }) => {

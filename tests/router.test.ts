@@ -345,7 +345,8 @@ describe('RTE-005: data reliability behind the score', () => {
     const text = dataMix(s.globalDocumented, s.globalEstimated);
     expect(text).not.toMatch(/^100 %/);
     expect(dataMix(0.995, 0.005)).toBe('99 % mesuré ou documenté');
-    expect(dataMix(0.78, 0.2)).toBe('78 % mesuré ou documenté, 20 % estimé');
+    expect(dataMix(0.78, 0.2)).toBe('78 % mesuré ou documenté, 20 % estimé, 2 % sans donnée');
+    expect(dataMix(0.6, 0.4)).toBe('60 % mesuré ou documenté, 40 % estimé');
   });
 
   it('no score when the reliable share is too low, even if every metre has an estimate', () => {

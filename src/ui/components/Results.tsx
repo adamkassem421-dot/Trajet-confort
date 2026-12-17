@@ -147,7 +147,11 @@ function ComfortMark({ route }: { route: RouteSummary }) {
   return (
     <span className="mark">
       {/* UX-005: says what the number is, and where its detail is */}
-      Confort selon vos réglages : <b>{route.globalScore}</b>/100<span className="visually-hidden">, données {mix}. Le détail est dans « Voir les détails ».</span>
+      Confort selon vos réglages :{' '}
+      <span className="mark__score">
+        <b>{route.globalScore}</b>/100
+      </span>
+      <span className="visually-hidden">, données {mix}. Le détail est dans « Voir les détails ».</span>
     </span>
   );
 }
@@ -293,14 +297,10 @@ function RouteDetails({
   const darkTrip = outcome.light.planned !== 'day';
   return (
     <section className="details" aria-labelledby="details-title" style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }}>
-      <div className="details__head">
-        <h3 id="details-title" tabIndex={-1} ref={heading}>
-          <RouteSwatch role={route.role} /> {route.title}
-        </h3>
-        <button type="button" className="btn btn--quiet btn--small" onClick={onClose}>
-          Fermer les détails
-        </button>
-      </div>
+      {/* inside its card (UX-003): no second title and no second close button at the top (CRIT-4) */}
+      <h4 id="details-title" className="details__title" tabIndex={-1} ref={heading}>
+        Détails du trajet<span className="visually-hidden"> : {route.title}</span>
+      </h4>
 
       {reasons.length > 0 && (
         <ul className="reasons" aria-label={route.role === 'best' ? 'Pourquoi ce trajet' : 'Différences avec le trajet recommandé'}>
@@ -388,6 +388,10 @@ function RouteDetails({
         <a className="btn btn--quiet" href={`#/pourquoi/${index}`}>
           Pourquoi ce trajet ?<span className="visually-hidden"> ({route.title})</span>
         </a>
+        {/* at the end of a long panel, closing is here rather than back at the top */}
+        <button type="button" className="btn btn--quiet" onClick={onClose}>
+          Masquer les détails<span className="visually-hidden"> : {route.title}</span>
+        </button>
       </div>
     </section>
   );
