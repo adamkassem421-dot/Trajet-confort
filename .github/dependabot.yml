@@ -1,0 +1,20 @@
+# Security and version updates for the dependencies (free on public repositories).
+# Each update arrives as a pull request: nothing is merged or published without Adam.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    groups:
+      dependances-de-developpement:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Paris
