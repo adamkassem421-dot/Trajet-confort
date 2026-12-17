@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-15T15:56:24.100Z",
+ "updatedAt": "2026-12-17T04:13:08.375Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -10,11 +10,12 @@
    "url": "https://geoservices.ign.fr/bdtopo",
    "purpose": "Réseau piéton (rues, chemins, escaliers) avec altitude de chaque point",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:44:23.034Z",
-   "lastSuccess": "2026-12-15T08:44:23.034Z",
-   "lastChange": "2026-12-15T08:44:23.034Z",
+   "lastAttempt": "2026-12-17T04:06:57.369Z",
+   "lastSuccess": "2026-12-17T04:06:57.369Z",
+   "lastChange": "2026-12-17T04:06:57.369Z",
    "state": "ok",
-   "count": 37185
+   "count": 37185,
+   "hash": "9b48e4eb0183395a"
   },
   {
    "id": "gl-chaussees-trottoirs",
@@ -24,11 +25,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Largeur et revêtement des trottoirs, pente maximale, vitesse autorisée",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:44:36.240Z",
-   "lastSuccess": "2026-12-15T08:44:36.240Z",
-   "lastChange": "2026-12-15T08:44:36.240Z",
+   "lastAttempt": "2026-12-17T04:07:08.935Z",
+   "lastSuccess": "2026-12-17T04:07:08.935Z",
+   "lastChange": "2026-12-17T04:07:08.935Z",
    "state": "ok",
-   "count": 15745
+   "count": 15745,
+   "hash": "7939b71d2571f9da"
   },
   {
    "id": "gl-escaliers",
@@ -38,11 +40,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Repérage des marches sur l’espace public",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:49:53.348Z",
-   "lastSuccess": "2026-12-15T08:49:53.348Z",
-   "lastChange": "2026-12-15T08:49:53.348Z",
+   "lastAttempt": "2026-12-17T04:07:13.393Z",
+   "lastSuccess": "2026-12-17T04:07:13.393Z",
+   "lastChange": "2026-12-17T04:07:13.393Z",
    "state": "ok",
-   "count": 94125
+   "count": 94852,
+   "hash": "9023f522ec9a6f2f"
   },
   {
    "id": "gl-chantiers",
@@ -52,11 +55,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-15T08:49:53.609Z",
-   "lastSuccess": "2026-12-15T08:49:53.609Z",
-   "lastChange": "2026-12-15T08:49:53.609Z",
+   "lastAttempt": "2026-12-17T04:12:12.872Z",
+   "lastSuccess": "2026-12-17T04:12:12.872Z",
+   "lastChange": "2026-12-17T04:12:12.872Z",
    "state": "ok",
-   "count": 214
+   "count": 220,
+   "hash": "648ca0ac1e07a1c4"
   },
   {
    "id": "gl-bancs",
@@ -66,11 +70,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Bancs pour se reposer",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:49:54.336Z",
-   "lastSuccess": "2026-12-15T08:49:54.336Z",
-   "lastChange": "2026-12-15T08:49:54.336Z",
+   "lastAttempt": "2026-12-17T04:12:13.196Z",
+   "lastSuccess": "2026-12-17T04:12:13.196Z",
+   "lastChange": "2026-12-17T04:12:13.196Z",
    "state": "ok",
-   "count": 9672
+   "count": 9672,
+   "hash": "cefc161f14174814"
   },
   {
    "id": "gl-toilettes",
@@ -80,11 +85,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Toilettes publiques",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:49:54.511Z",
-   "lastSuccess": "2026-12-15T08:49:54.511Z",
-   "lastChange": "2026-12-15T08:49:54.511Z",
+   "lastAttempt": "2026-12-17T04:12:13.902Z",
+   "lastSuccess": "2026-12-17T04:12:13.902Z",
+   "lastChange": "2026-12-17T04:12:13.902Z",
    "state": "ok",
-   "count": 304
+   "count": 304,
+   "hash": "0acee816ba92f977"
   },
   {
    "id": "gl-fontaines",
@@ -94,11 +100,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Points d’eau potable",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:49:54.691Z",
-   "lastSuccess": "2026-12-15T08:49:54.691Z",
-   "lastChange": "2026-12-15T08:49:54.691Z",
+   "lastAttempt": "2026-12-17T04:12:14.062Z",
+   "lastSuccess": "2026-12-17T04:12:14.062Z",
+   "lastChange": "2026-12-17T04:12:14.062Z",
    "state": "ok",
-   "count": 126
+   "count": 126,
+   "hash": "ffd44e00f822ebde"
   },
   {
    "id": "gl-strate-arboree",
@@ -108,11 +115,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Ombre portée par les arbres sur les rues",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:50:01.536Z",
-   "lastSuccess": "2026-12-15T08:50:01.536Z",
-   "lastChange": "2026-12-15T08:50:01.536Z",
+   "lastAttempt": "2026-12-17T04:12:14.215Z",
+   "lastSuccess": "2026-12-17T04:12:14.215Z",
+   "lastChange": "2026-12-17T04:12:14.215Z",
    "state": "ok",
-   "count": 15130
+   "count": 15130,
+   "hash": "ce947ce6fc1b43ef"
   },
   {
    "id": "gl-ilots-chaleur",
@@ -122,11 +130,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Zones plus chaudes l’été",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:50:06.805Z",
-   "lastSuccess": "2026-12-15T08:50:06.805Z",
-   "lastChange": "2026-12-15T08:50:06.805Z",
+   "lastAttempt": "2026-12-17T04:12:21.211Z",
+   "lastSuccess": "2026-12-17T04:12:21.211Z",
+   "lastChange": "2026-12-17T04:12:21.211Z",
    "state": "ok",
-   "count": 12442
+   "count": 12442,
+   "hash": "37b96f38807ff214"
   },
   {
    "id": "gl-metro-acces",
@@ -136,11 +145,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Accès au métro et ascenseurs des stations",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:50:07.034Z",
-   "lastSuccess": "2026-12-15T08:50:07.034Z",
-   "lastChange": "2026-12-15T08:50:07.034Z",
+   "lastAttempt": "2026-12-17T04:12:24.391Z",
+   "lastSuccess": "2026-12-17T04:12:24.391Z",
+   "lastChange": "2026-12-17T04:12:24.391Z",
    "state": "ok",
-   "count": 162
+   "count": 162,
+   "hash": "1af9f5e6d7ed87d9"
   },
   {
    "id": "tcl-arrets",
@@ -150,11 +160,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-15T08:52:04.558Z",
-   "lastSuccess": "2026-12-15T08:52:04.558Z",
-   "lastChange": "2026-12-15T08:52:04.558Z",
+   "lastAttempt": "2026-12-17T04:12:24.527Z",
+   "lastSuccess": "2026-12-17T04:12:24.527Z",
+   "lastChange": "2026-12-17T04:12:24.527Z",
    "state": "ok",
-   "count": 2443
+   "count": 2443,
+   "hash": "a791a8ce8ceebdc6"
   },
   {
    "id": "gl-parcs",
@@ -164,11 +175,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Passages dans les parcs et jardins publics (mode « Je prends l’air »), horaires quand ils sont publiés",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T15:53:02.960Z",
-   "lastSuccess": "2026-12-15T15:53:02.960Z",
-   "lastChange": "2026-12-15T15:53:02.960Z",
+   "lastAttempt": "2026-12-17T04:12:24.841Z",
+   "lastSuccess": "2026-12-17T04:12:24.841Z",
+   "lastChange": "2026-12-17T04:12:24.841Z",
    "state": "ok",
-   "count": 498
+   "count": 498,
+   "hash": "6f81e600c49d068c"
   },
   {
    "id": "gl-lieux-tourisme",
@@ -178,11 +190,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Patrimoine, musées, points de vue et parcs à découvrir en chemin (mode « Balade découverte »)",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T15:53:04.322Z",
-   "lastSuccess": "2026-12-15T15:53:04.322Z",
-   "lastChange": "2026-12-15T15:53:04.322Z",
+   "lastAttempt": "2026-12-17T04:12:25.105Z",
+   "lastSuccess": "2026-12-17T04:12:25.105Z",
+   "lastChange": "2026-12-17T04:12:25.105Z",
    "state": "ok",
-   "count": 1306
+   "count": 1304,
+   "hash": "382b66a7f1091b08"
   },
   {
    "id": "gl-itineraires-sda",
@@ -192,11 +205,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Rues prioritaires de la mise en accessibilité de la voirie",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T08:52:37.276Z",
-   "lastSuccess": "2026-12-15T08:52:37.276Z",
-   "lastChange": "2026-12-15T08:52:37.276Z",
+   "lastAttempt": "2026-12-17T04:12:25.707Z",
+   "lastSuccess": "2026-12-17T04:12:25.707Z",
+   "lastChange": "2026-12-17T04:12:25.707Z",
    "state": "ok",
-   "count": 6289
+   "count": 6289,
+   "hash": "81667ee0b5f81aaf"
   },
   {
    "id": "osm-eclairage",
@@ -206,12 +220,12 @@
    "url": "https://wiki.openstreetmap.org/wiki/FR:Key:lit",
    "purpose": "Rues et chemins éclairés ou non la nuit, quand des contributeurs l’ont renseigné",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-15T15:55:26.394Z",
-   "lastSuccess": "2026-12-15T15:55:26.394Z",
-   "lastChange": "2026-12-15T15:55:26.394Z",
+   "lastAttempt": "2026-12-17T04:12:26.728Z",
+   "lastSuccess": "2026-12-17T04:12:26.728Z",
+   "lastChange": "2026-12-17T04:12:26.728Z",
    "state": "ok",
-   "count": 46035,
-   "hash": "d126ec6106244f14"
+   "count": 46064,
+   "hash": "bd3e89adadcd3696"
   }
  ]
 }
