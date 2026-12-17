@@ -3,7 +3,7 @@
  * their data coverage, a global score only when the data supports it, warnings,
  * step-by-step directions and the comparison that explains the recommendation.
  */
-import { CostModel, Flag, litClass, litDocumented, type CostInputs } from './cost';
+import { CostModel, Flag, litClass, litDocumented, workAccess, type CostInputs } from './cost';
 import { edgeId, type Graph } from './graph';
 import { haversine, LocalProjection, turnAngle, type LonLat } from './geo';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
@@ -13,13 +13,35 @@ import { CRITERIA_LABELS, type Criteria } from './profiles';
 export const RULESET_VERSION = '2026.12-v1';
 export const SCORE_COVERAGE_THRESHOLD = 0.7;
 
+/**
+ * How much one metre of data counts towards the reliability that allows a score (RTE-005).
+ * measured: surveyed by the Métropole (slopes, sidewalk widths); documented: mapped attribute
+ * (OpenStreetMap lighting, surface; Métropole road hierarchy); modelled: derived from a model
+ * over a long enough stretch (IGN altitude on ≥ 50 m, lighting from the street type);
+ * estimated: the same model on a short stretch, where its error is of the order of the value;
+ * unknown: nothing. An estimate is not worthless, but it never counts as documented.
+ */
+export const CONFIDENCE = { measured: 1, documented: 1, modelled: 0.5, estimated: 0.25, unknown: 0 } as const;
+
+/** "78 % mesuré ou documenté, 20 % estimé": what the data behind a score is made of. Floored, so
+ * a route with any estimated or unknown stretch never reads "100 %". */
+export function dataMix(documented: number, estimated: number): string {
+  const d = Math.floor(documented * 100);
+  const e = Math.min(Math.floor(estimated * 100), 100 - d);
+  return e === 0 ? `${d} % mesuré ou documenté` : `${d} % mesuré ou documenté, ${e} % estimé`;
+}
+
 export interface CriterionScore {
   key: keyof Criteria;
   label: string;
   /** 0-100, null when not computable */
   score: number | null;
-  /** share of the route length where the data needed is documented, 0-1 */
+  /** reliability of the data behind the score, 0-1: each metre weighted by CONFIDENCE */
   coverage: number;
+  /** share of the route length where the data is measured or documented, 0-1 */
+  documented: number;
+  /** share of the route length where the data is modelled or estimated, 0-1 */
+  estimated: number;
   weight: number;
   note: string;
 }
@@ -90,7 +112,12 @@ export interface RouteSummary {
   heritage: { name: string; at: LonLat }[];
   criteria: CriterionScore[];
   globalScore: number | null;
+  /** weighted reliability of the data (CONFIDENCE); a score needs SCORE_COVERAGE_THRESHOLD */
   globalCoverage: number;
+  /** weighted share of the data that is measured or documented */
+  globalDocumented: number;
+  /** weighted share of the data that is modelled or estimated */
+  globalEstimated: number;
   warnings: Warning[];
   steps: Step[];
   overDetourLimit: boolean;
@@ -178,7 +205,9 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let steepestUp: RouteSummary['steepestUp'] = null;
   let steepestDown: RouteSummary['steepestDown'] = null;
   // coverage accumulators (metres with documented data)
-  let slopeKnown = 0;
+  let slopeKnown = 0; // confidence-weighted metres
+  let slopeMeasured = 0;
+  let slopeEstimated = 0;
   let surfaceKnown = 0;
   let widthKnown = 0;
   let trafficKnown = 0;
@@ -212,7 +241,13 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     const kind = E.kind[e]!;
     const src = E.slopeSource[e]!;
     if (src !== SlopeSource.None) {
-      slopeKnown += len;
+      if (src === SlopeSource.GrandLyonMeasured) {
+        slopeMeasured += len;
+        slopeKnown += len * CONFIDENCE.measured;
+      } else {
+        slopeEstimated += len;
+        slopeKnown += len * (len >= ESTIMATE_MIN_LENGTH ? CONFIDENCE.modelled : CONFIDENCE.estimated);
+      }
       const source = src === SlopeSource.GrandLyonMeasured ? 'measured' : 'estimated';
       const doc = E.slopeDocumented[e]! / 10;
       const up = Math.max((fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 10, src === SlopeSource.GrandLyonMeasured && (fwd ? E.climbAB[e]! : E.climbBA[e]!) > (fwd ? E.climbBA[e]! : E.climbAB[e]!) ? doc : 0);
@@ -248,8 +283,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     const lit = E.lit[e]!;
     const cls = litClass(lit);
     const documented = litDocumented(lit);
-    // documented lighting counts fully, an estimate from the street type for half
-    if (cls !== 'unknown') litKnown += documented ? len : len * 0.5;
+    // documented lighting counts fully, a model from the street type for half
+    if (cls !== 'unknown') litKnown += len * (documented ? CONFIDENCE.documented : CONFIDENCE.modelled);
     if (cls === 'unlit') unlit += len;
     if (cls === 'unknown') lighting.unknown += len;
     else if (documented) lighting[cls === 'lit' ? 'documentedLit' : 'documentedUnlit'] += len;
@@ -281,7 +316,14 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     const work = model.workOn(e);
     if (work && !worksSeen.has(work.id)) {
       worksSeen.set(work.id, { name: work.name, type: work.type });
-      warnings.push({ kind: 'works', text: `Chantier : ${work.name} (${work.type.toLowerCase()})`, at: mid });
+      const access = workAccess(work);
+      const what =
+        access === 'unknown'
+          ? 'rue fermée aux véhicules, passage à pied non précisé'
+          : access === 'open'
+            ? 'passage à pied maintenu'
+            : work.type.toLowerCase();
+      warnings.push({ kind: 'works', text: `Chantier : ${work.name} (${what})`, at: mid });
     }
     for (const r of model.reportsOn(e))
       warnings.push({ kind: 'report', text: `Signalement ${r.status === 'confirmed' ? 'confirmé' : 'à vérifier'} : ${REPORT_LABELS[r.category]}`, at: mid });
@@ -319,15 +361,21 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     label: CRITERIA_LABELS.effort,
     score: clamp(Math.round(100 * Math.min(1, effortRatio) ** 2)),
     coverage: slopeKnown / L,
+    documented: slopeMeasured / L,
+    estimated: slopeEstimated / L,
     weight: crit.effort,
     note: `${Math.round(climb)} m de montée, effort équivalent à ${fmtDist(effort)} sur le plat`,
   });
-  const accessCoverage = Math.min(slopeKnown, surfaceKnown, profile.constraints.minSidewalk !== null ? widthKnown : L) / L;
+  const widthNeeded = profile.constraints.minSidewalk !== null ? widthKnown : L;
+  const accessCoverage = Math.min(slopeKnown, surfaceKnown, widthNeeded) / L;
+  const accessDocumented = Math.min(slopeMeasured, surfaceKnown, widthNeeded) / L;
   criteria.push({
     key: 'accessibility',
     label: CRITERIA_LABELS.accessibility,
     score: clamp(Math.round((100 * accessOk) / L)),
     coverage: accessCoverage,
+    documented: accessDocumented,
+    estimated: Math.min(slopeMeasured + slopeEstimated, surfaceKnown, widthNeeded) / L - accessDocumented,
     weight: crit.accessibility,
     note:
       stairsVerified + stairsSuspected === 0
@@ -340,7 +388,9 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       key: 'safety',
       label: 'Éclairage',
       score: litKnown > 0 ? clamp(Math.round(100 * (1 - unlit / L))) : null,
-      coverage: litKnown / L, // an estimate from the street type counts for half
+      coverage: litKnown / L, // a model from the street type counts for half
+      documented: (lighting.documentedLit + lighting.documentedUnlit) / L,
+      estimated: (lighting.estimatedLit + lighting.estimatedUnlit) / L,
       weight: crit.safety,
       note: `${conditions.night ? 'De nuit' : 'Au crépuscule'} : éclairage documenté sur ${documentedPct} % du trajet (OpenStreetMap), estimé ailleurs. Un passage éclairé n’est pas une garantie de sécurité.`,
     });
@@ -350,6 +400,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       label: 'Rues calmes',
       score: clamp(Math.round(100 * (1 - busy / L))),
       coverage: trafficKnown / L,
+      documented: trafficKnown / L,
+      estimated: 0,
       weight: crit.safety,
       note: `${fmtDist(busy)} le long de voies à circulation importante`,
     });
@@ -360,6 +412,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     label: CRITERIA_LABELS.environment,
     score: dark ? null : clamp(Math.round(40 + 0.6 * shadePct)),
     coverage: dark ? 0 : conditions.weather ? 1 : 0.8,
+    documented: dark ? 0 : conditions.weather ? 1 : 0.8,
+    estimated: 0,
     weight: dark ? 0 : crit.environment,
     note: dark ? 'L’ombre ne compte pas après le coucher du soleil' : `${shadePct} % à l’ombre des arbres`,
   });
@@ -370,6 +424,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       label: CRITERIA_LABELS.green,
       score: dark ? null : clamp(Math.round(30 + 1.2 * greenPct)),
       coverage: dark ? 0 : 1,
+      documented: dark ? 0 : 1,
+      estimated: 0,
       weight: dark ? 0 : crit.green,
       note: dark ? 'Les parcs ne comptent pas après la tombée de la nuit' : `${fmtDist(parkLength)} dans des parcs ou jardins, ${Math.round((100 * shadeWeighted) / L)} % sous des arbres`,
     });
@@ -380,6 +436,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       label: CRITERIA_LABELS.discovery,
       score: clamp(Math.round(35 + 15 * heritage.length)),
       coverage: 1,
+      documented: 1,
+      estimated: 0,
       weight: crit.discovery,
       note: heritage.length ? `${plural(heritage.length, 'lieu du patrimoine', 'lieux du patrimoine')} à moins de 40 m du trajet` : 'Aucun lieu du patrimoine répertorié près du trajet',
     });
@@ -390,6 +448,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       label: CRITERIA_LABELS.calm,
       score: clamp(Math.round(100 * (1 - busy / L))),
       coverage: trafficKnown / L,
+      documented: trafficKnown / L,
+      estimated: 0,
       weight: crit.calm,
       note: `${fmtDist(busy)} le long de voies passantes (hiérarchie des voies, pas une mesure du bruit)`,
     });
@@ -399,6 +459,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     label: CRITERIA_LABELS.time,
     score: null, // filled relative to the fastest route by compareRoutes
     coverage: 1,
+    documented: 1,
+    estimated: 0,
     weight: crit.time,
     note: `${fmtDuration(duration)} à ${profile.pace.toLocaleString('fr-FR')} km/h`,
   });
@@ -432,6 +494,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     criteria,
     globalScore: null,
     globalCoverage: 0,
+    globalDocumented: 0,
+    globalEstimated: 0,
     warnings: dedupe(warnings),
     steps,
     overDetourLimit: raw.overDetourLimit,
@@ -450,14 +514,20 @@ export function compareRoutes(routes: RouteSummary[]): RouteSummary[] {
     let weighted = 0;
     let weightSum = 0;
     let coveredWeight = 0;
+    let documentedWeight = 0;
+    let estimatedWeight = 0;
     for (const c of r.criteria) {
       const w = W[c.weight]!;
       if (w === 0) continue;
       weightSum += w;
       coveredWeight += w * c.coverage;
+      documentedWeight += w * c.documented;
+      estimatedWeight += w * c.estimated;
       if (c.score !== null) weighted += w * c.score * c.coverage;
     }
     r.globalCoverage = weightSum ? coveredWeight / weightSum : 0;
+    r.globalDocumented = weightSum ? documentedWeight / weightSum : 0;
+    r.globalEstimated = weightSum ? estimatedWeight / weightSum : 0;
     r.globalScore = r.globalCoverage >= SCORE_COVERAGE_THRESHOLD && coveredWeight > 0 ? Math.round(weighted / coveredWeight) : null;
   }
   return routes;

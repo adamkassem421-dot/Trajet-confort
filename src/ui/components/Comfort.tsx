@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { SCORE_COVERAGE_THRESHOLD, type RouteSummary } from '../../core/summary';
+import { dataMix, SCORE_COVERAGE_THRESHOLD, type RouteSummary } from '../../core/summary';
 
 const pct = (x: number) => Math.floor(x * 100); // never round up to "100 % documented"
+
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -59,12 +60,13 @@ export function Score({
   plate?: boolean;
 }) {
   const scored = route.globalScore !== null;
-  const known = pct(route.globalCoverage);
-  const min = pct(SCORE_COVERAGE_THRESHOLD);
+  const documented = pct(route.globalDocumented);
+  const estimated = Math.min(pct(route.globalEstimated), 100 - documented);
+  const mix = dataMix(route.globalDocumented, route.globalEstimated);
   const shown = useCountUp(route.globalScore);
   const said = scored
-    ? `Confort ${route.globalScore} sur 100, calculé sur ${known} % de données documentées.`
-    : `Pas de note de confort : ${known} % du trajet documenté, ${min} % requis.`;
+    ? `Confort ${route.globalScore} sur 100. Données : ${mix}.`
+    : `Pas de note de confort : données trop incertaines (${mix}).`;
 
   if (!plate) return detailed ? <Criteria route={route} /> : null;
   return (
@@ -83,12 +85,10 @@ export function Score({
       </div>
       <div className="comfort__coverage" aria-hidden="true">
         <span className="coverage">
-          <span className="coverage__known" style={{ width: `${known}%` }} />
-          <span className="coverage__min" style={{ left: `${min}%` }} />
+          <span className="coverage__known" style={{ width: `${documented}%` }} />
+          <span className="coverage__estimated" style={{ left: `${documented}%`, width: `${estimated}%` }} />
         </span>
-        <span className="comfort__note">
-          {scored ? `Données documentées : ${known} % du trajet (${min} % au moins pour noter)` : `Données insuffisantes : ${known} % documenté, ${min} % requis`}
-        </span>
+        <span className="comfort__note">{scored ? `Données : ${mix}` : `Données trop incertaines : ${mix}`}</span>
       </div>
       {detailed && <Criteria route={route} />}
     </div>
@@ -108,7 +108,7 @@ function Criteria({ route }: { route: RouteSummary }) {
                 className="bar"
                 data-partial={c.coverage < SCORE_COVERAGE_THRESHOLD}
                 role="img"
-                aria-label={`${c.score} sur 100, données ${pct(c.coverage)} %`}
+                aria-label={`${c.score} sur 100, données ${dataMix(c.documented, c.estimated)}`}
               >
                 <span style={{ width: `${c.score}%` }} />
               </span>

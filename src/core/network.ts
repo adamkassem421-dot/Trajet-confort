@@ -151,6 +151,8 @@ export interface WorksFile {
     id: string;
     name: string;
     detail: string;
+    /** the source's own note for the public (hours, direction, pedestrian access…) */
+    note?: string;
     type: string;
     start: string | null;
     end: string | null;

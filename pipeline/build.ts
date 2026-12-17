@@ -658,6 +658,7 @@ async function main() {
       id: String(p.gid ?? f.id),
       name: String(p.nom ?? 'Chantier'),
       detail: [p.nomchantier, p.precisionlocalisation].filter(Boolean).join(' – '),
+      ...(p.descripchantierinternet ? { note: String(p.descripchantierinternet) } : {}),
       type: String(p.typeperturbation ?? ''),
       start: (p.debutchantier as string) ?? null,
       end: (p.finchantier as string) ?? null,

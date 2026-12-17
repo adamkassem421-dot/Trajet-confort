@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
-import { fmtDist, fmtDuration, fmtPct, plural, SCORE_COVERAGE_THRESHOLD, warningKinds } from '../../core/summary';
+import { fmtDist, fmtDuration, dataMix, fmtPct, plural, warningKinds } from '../../core/summary';
 import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
@@ -126,17 +126,17 @@ function Conditions({ outcome }: { outcome: Outcome }) {
 
 /** Small comfort mark for the cards: the score only when the data supports it. */
 function ComfortMark({ route }: { route: RouteSummary }) {
-  // floor, not round: a route with any undocumented stretch never reads "100 % documenté"
-  const known = Math.floor(route.globalCoverage * 100);
+  // floored: a route with any estimated or unknown stretch never reads "100 % documenté"
+  const mix = dataMix(route.globalDocumented, route.globalEstimated);
   if (route.globalScore === null)
     return (
-      <span className="mark mark--none" title={`${known} % du trajet documenté, ${Math.round(SCORE_COVERAGE_THRESHOLD * 100)} % requis pour une note`}>
-        Non noté<span className="visually-hidden"> : {known} % du trajet documenté, {Math.round(SCORE_COVERAGE_THRESHOLD * 100)} % requis</span>
+      <span className="mark mark--none" title={`Données trop incertaines pour une note : ${mix}`}>
+        Non noté<span className="visually-hidden"> : données trop incertaines, {mix}</span>
       </span>
     );
   return (
     <span className="mark">
-      <b>{route.globalScore}</b>/100 confort<span className="visually-hidden">, calculé sur {known} % de données documentées</span>
+      <b>{route.globalScore}</b>/100 confort<span className="visually-hidden">, données {mix}</span>
     </span>
   );
 }

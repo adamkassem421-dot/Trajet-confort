@@ -220,12 +220,22 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
       }
     }
   }
-  if (!fastestEdges)
+  if (!fastestEdges) {
+    // RTE-004: say when works closed to pedestrians are what leaves no way through
+    const ignoringClosures: Evaluator = (e, fwd) => {
+      const ev = fastestEval(e, fwd);
+      return ev.closedBy ? { ...ev, forbidden: false, cost: ev.time } : ev;
+    };
+    const through = dijkstra(g, fromNode, toNode, ignoringClosures);
+    const closed = through ? [...new Set(through.map((s) => fastestEval(edgeId(s), s >= 0).closedBy).filter((n): n is string => !!n))] : [];
     return {
       ok: false,
       reason: 'no-route',
-      message: 'Aucun trajet à pied ne respecte vos contraintes obligatoires entre ces deux points.',
+      message: closed.length
+        ? `Aucun trajet à pied possible pour l’instant : le seul passage compatible avec vos contraintes traverse un chantier fermé aux piétons (${closed.slice(0, 2).join(', ')}). Essayez un autre point de départ ou d’arrivée, ou revenez après les travaux.`
+        : 'Aucun trajet à pied ne respecte vos contraintes obligatoires entre ces deux points.',
     };
+  }
   const fullEval = preferenceEval(1);
   const fastest = measure(g, fastestEdges, fullEval);
   const fastestTime = measure(g, fastestEdges, fastestEval).time;

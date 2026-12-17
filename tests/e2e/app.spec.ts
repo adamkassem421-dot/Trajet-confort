@@ -258,7 +258,10 @@ test('the relief of the chosen route can be explored with the keyboard', async (
 test('the comfort mark says what it rests on', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   const first = page.locator('.route').first();
-  await expect(first.locator('.mark').first()).toHaveText(/(\d+\/100 confort, calculé sur \d+ %|Non noté : \d+ %)/);
+  await expect(first.locator('.mark').first()).toHaveText(/(\d+\/100 confort, données \d+ % mesuré ou documenté|Non noté : données trop incertaines, \d+ %)/);
+  // RTE-005 / TRUST-002: the plate never claims more than it knows
+  await first.getByRole('button', { name: /^Voir les détails/ }).click();
+  await expect(page.locator('.comfort__note').first()).toHaveText(/^Données( trop incertaines)? : \d{1,3} % mesuré ou documenté/);
 });
 
 test('on a phone the menu is one button', async ({ page }, info) => {

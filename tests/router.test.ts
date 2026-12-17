@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Flag } from '../src/core/cost';
+import { Flag, workAccess } from '../src/core/cost';
 import { Graph, edgeId } from '../src/core/graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass, type NetworkFile } from '../src/core/network';
 import { presetById, NO_CONTEXT, type Profile } from '../src/core/profiles';
 import { findRoutes, overlap } from '../src/core/router';
-import { compareRoutes, summarize } from '../src/core/summary';
+import { compareRoutes, dataMix, summarize } from '../src/core/summary';
 
 /**
  * A small test town. Nodes on a grid of 100 m (≈ 0.0009° lat, 0.0013° lon at Lyon).
@@ -224,5 +224,130 @@ describe('summary', () => {
     expect(s!.steepestUp?.grade).toBeCloseTo(5);
     expect(s!.length).toBeCloseTo(200);
     expect(edgeId(s!.edges[0]!)).toBe(0);
+  });
+});
+
+describe('RTE-004: works and pedestrian access', () => {
+  // A→B→C direct (edges 0, 1) is 200 m; the detour A→D→E→F→C is 400 m
+  const net = town([{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, ...DETOUR]);
+  const work = (type: string, note?: string) => ({ id: 'w1', name: 'Rue Test', detail: 'Travaux de voirie', type, ...(note ? { note } : {}), edges: [0] });
+  const plan = (w: ReturnType<typeof work>, profile = presetById('quotidien'), when = '2026-12-15T10:00:00Z', light: 'day' | 'night' = 'day') => {
+    const g = new Graph(net);
+    const base = inputs(profile);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, { ...base, conditions: { ...base.conditions, when: new Date(when), light, night: light === 'night' }, works: [w] });
+    return { g, out };
+  };
+
+  it('classifies the Métropole perturbation types for someone on foot', () => {
+    expect(workAccess({ name: 'x', type: 'Circulation interdite' })).toBe('unknown');
+    expect(workAccess({ name: 'x', type: 'Circulation réduite' })).toBe('partial');
+    expect(workAccess({ name: 'x', type: 'Circulation interdite', note: 'Cheminement piéton fermé, déviation par la rue Y' })).toBe('closed');
+    expect(workAccess({ name: 'x', type: 'Circulation interdite', note: 'accès piétons maintenu' })).toBe('open');
+    // a works *about* pedestrian crossings does not close the footway by itself
+    expect(workAccess({ name: 'x', type: 'Circulation interdite', detail: 'Sécurisation traversées piétonnes' })).toBe('unknown');
+  });
+
+  it('never routes through a documented pedestrian closure, whatever the detour', () => {
+    const { g, out } = plan(work('Circulation interdite', 'Trottoir fermé aux piétons'));
+    if (!out.ok) throw new Error(out.message);
+    for (const r of out.routes) expect(nodesOf(g, r.edges)).toBe('ADEFC');
+  });
+
+  it('says why when a documented closure leaves no way through', () => {
+    const only = town([{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }]);
+    const g = new Graph(only);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, { ...inputs(presetById('quotidien')), works: [work('Circulation interdite', 'piétons déviés')] });
+    expect(out.ok).toBe(false);
+    if (out.ok) return;
+    expect(out.message).toMatch(/chantier fermé aux piétons \(Rue Test\)/);
+  });
+
+  it('keeps the generic message when the profile alone leaves no way through', () => {
+    const only = town([{ a: 'A', b: 'B', stairs: StairsInfo.Verified }, { a: 'B', b: 'C' }]);
+    const g = new Graph(only);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, { ...inputs(presetById('fauteuil')), works: [work('Circulation interdite', 'piétons déviés')] });
+    expect(out.ok).toBe(false);
+    if (out.ok) return;
+    expect(out.message).not.toMatch(/chantier/);
+  });
+
+  it('prefers a documented alternative to a road closed with unknown pedestrian access', () => {
+    const { g, out } = plan(work('Circulation interdite'));
+    if (!out.ok) throw new Error(out.message);
+    expect(nodesOf(g, out.routes[0]!.edges)).toBe('ADEFC');
+  });
+
+  it('keeps a road with narrowed traffic usable for an everyday walk, flagged', () => {
+    const { g, out } = plan(work('Circulation réduite'));
+    if (!out.ok) throw new Error(out.message);
+    expect(nodesOf(g, out.routes[0]!.edges)).toBe('ABC');
+  });
+
+  it('a daytime-only closure does not bind at night', () => {
+    const { g, out } = plan(work('Circulation interdite de jour'), presetById('quotidien'), '2026-12-15T22:00:00Z', 'night');
+    if (!out.ok) throw new Error(out.message);
+    expect(nodesOf(g, out.routes[0]!.edges)).toBe('ABC');
+  });
+});
+
+describe('RTE-005: data reliability behind the score', () => {
+  const summaryOf = (specs: EdgeSpec[]) => {
+    const net = town(specs);
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(presetById('quotidien')));
+    if (!out.ok) throw new Error(out.message);
+    return compareRoutes(out.routes.map((r, i) => summarize(g, r, inputs(presetById('quotidien')), i)))[0]!;
+  };
+  const effort = (s: ReturnType<typeof summaryOf>) => s.criteria.find((c) => c.key === 'effort')!;
+
+  it('a measured slope counts as documented', () => {
+    const s = summaryOf([{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }]);
+    expect(effort(s).documented).toBeCloseTo(1);
+    expect(effort(s).estimated).toBe(0);
+    expect(effort(s).coverage).toBeCloseTo(1);
+  });
+
+  it('an altitude-model slope is estimated, never documented, and weighs less', () => {
+    const s = summaryOf([
+      { a: 'A', b: 'B', slopeSource: SlopeSource.IgnElevation },
+      { a: 'B', b: 'C' },
+    ]);
+    expect(effort(s).documented).toBeCloseTo(0.5);
+    expect(effort(s).estimated).toBeCloseTo(0.5);
+    // 100 m measured + 100 m modelled (≥ 50 m) at half weight
+    expect(effort(s).coverage).toBeCloseTo(0.75);
+    expect(s.globalDocumented).toBeLessThan(1);
+    expect(s.globalEstimated).toBeGreaterThan(0);
+  });
+
+  it('a short estimated piece counts for less than a long modelled one', () => {
+    const s = summaryOf([
+      { a: 'A', b: 'B', slopeSource: SlopeSource.IgnElevation, len: 30 },
+      { a: 'B', b: 'C', slopeSource: SlopeSource.IgnElevation },
+    ]);
+    // 30 m × 0.25 + 100 m × 0.5 over 130 m
+    expect(effort(s).coverage).toBeCloseTo((30 * 0.25 + 100 * 0.5) / 130);
+  });
+
+  it('TRUST-002: a route with any estimated stretch never reads 100 % documented', () => {
+    const s = summaryOf([
+      { a: 'A', b: 'B', slopeSource: SlopeSource.IgnElevation, len: 5 },
+      { a: 'B', b: 'C', len: 995 },
+    ]);
+    const text = dataMix(s.globalDocumented, s.globalEstimated);
+    expect(text).not.toMatch(/^100 %/);
+    expect(dataMix(0.995, 0.005)).toBe('99 % mesuré ou documenté');
+    expect(dataMix(0.78, 0.2)).toBe('78 % mesuré ou documenté, 20 % estimé');
+  });
+
+  it('no score when the reliable share is too low, even if every metre has an estimate', () => {
+    const s = summaryOf([
+      { a: 'A', b: 'B', slopeSource: SlopeSource.IgnElevation, len: 40 },
+      { a: 'B', b: 'C', slopeSource: SlopeSource.IgnElevation, len: 40 },
+    ]);
+    expect(effort(s).estimated).toBeCloseTo(1);
+    expect(effort(s).coverage).toBeCloseTo(0.25);
+    // score and figures agree: the global score is only there above the threshold
+    expect(s.globalScore === null).toBe(s.globalCoverage < 0.7);
   });
 });

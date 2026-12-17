@@ -16,7 +16,7 @@ export const enum Flag {
   StairsToVerify = 1,
   SlopeToVerify = 2,
   WidthToVerify = 4,
-  Works = 8,
+  Works = 8, // pedestrian access through the works not documented: « à vérifier »
   Reported = 16,
   SurfaceToVerify = 32,
   ParkAtNight = 64,
@@ -26,7 +26,41 @@ export interface ActiveWork {
   id: string;
   name: string;
   type: string;
+  /** free text from the source (works name, place, internet note), read for pedestrian access */
+  detail?: string;
+  note?: string;
   edges: number[];
+}
+
+/**
+ * What a works area means for someone on foot (RTE-004). The Métropole dataset
+ * (« chantiers perturbants ») describes road traffic: « Circulation interdite » closes
+ * the road to vehicles and says nothing about the footway unless its text does.
+ * - closed: the text documents that pedestrians cannot pass → never routed through;
+ * - open: the text documents that pedestrians keep a way through;
+ * - unknown: road closed, pedestrian access not stated → avoided when a reasonable
+ *   alternative exists, flagged « à vérifier » otherwise;
+ * - partial: road narrowed, alternated or one-way → footway may be narrowed.
+ */
+export type WorkAccess = 'closed' | 'open' | 'unknown' | 'partial';
+// word edges written out: \b does not see accented letters
+const END = '(?![a-zàâçéèêëîïôûùüÿ])';
+const PEDESTRIAN_CLOSED = new RegExp(
+  `(pi[ée]tons?|trottoirs?)[^.;]{0,40}(interdits?|ferm[ée]e?s?|barr[ée]e?s?|interrompue?s?|supprim[ée]e?s?|d[ée]vi[ée]e?s?)${END}` +
+    `|(interdite?s?|ferm[ée]e?s?)[^.;]{0,20}(aux|des) pi[ée]tons`,
+  'i',
+);
+const PEDESTRIAN_OPEN = new RegExp(`(pi[ée]tons?|acc[eè]s pi[ée]tons?)[^.;]{0,40}(maintenue?s?|autoris[ée]e?s?|conserv[ée]e?s?|possibles?)${END}`, 'i');
+export function workAccess(w: Pick<ActiveWork, 'type' | 'detail' | 'note' | 'name'>): WorkAccess {
+  const text = [w.name, w.detail, w.note].filter(Boolean).join(' ');
+  if (PEDESTRIAN_CLOSED.test(text)) return 'closed';
+  if (PEDESTRIAN_OPEN.test(text)) return 'open';
+  if (/^circulation interdite/i.test(w.type)) return 'unknown';
+  return 'partial';
+}
+/** « Circulation interdite de jour »: only binding in daylight hours. */
+export function workBindsNow(w: Pick<ActiveWork, 'type'>, light: 'day' | 'twilight' | 'night'): boolean {
+  return !/de jour/i.test(w.type) || light === 'day';
 }
 
 export interface ActiveReport {
@@ -63,6 +97,8 @@ export interface EdgeEval {
   /** generalised cost in seconds-equivalent */
   cost: number;
   flags: number;
+  /** set when the only reason the edge is forbidden is a documented pedestrian closure: the works' name */
+  closedBy?: string;
 }
 
 /** Tobler (1993) hiking function, used as a relative walking-speed factor on slopes. */
@@ -207,12 +243,20 @@ export class CostModel {
     }
 
     // ---- 5. works and reports
+    const light0 = conditions.light ?? (conditions.night ? 'night' : 'day');
+    let closedBy: string | undefined;
     const work = this.works.get(e);
-    if (work) {
-      flags |= Flag.Works;
-      const blocking = work.type.startsWith('Circulation interdite');
+    if (work && workBindsNow(work, light0)) {
       const sensitive = c.stairs === 'forbid' || c.minSidewalk !== null;
-      hard += time * (sensitive ? (blocking ? 3 : 1.5) : blocking ? 0.6 : 0.2) + (sensitive ? 90 : 20);
+      const access = workAccess(work);
+      if (access === 'closed') closedBy = work.name || 'chantier'; // never traded against the detour cap
+      else if (access === 'unknown') {
+        flags |= Flag.Works;
+        hard += time * (sensitive ? 4 : 2.5) + (sensitive ? 180 : 120);
+      } else if (access === 'partial') {
+        flags |= Flag.Works;
+        hard += time * (sensitive ? 1.5 : 0.2) + (sensitive ? 90 : 20);
+      } else hard += time * 0.1;
     }
     for (const r of this.reports.get(e) ?? []) {
       flags |= Flag.Reported;
@@ -227,6 +271,7 @@ export class CostModel {
     }
 
     if (forbidden) return { forbidden, time, cost: Infinity, flags };
+    if (closedBy) return { forbidden: true, time, cost: Infinity, flags, closedBy };
 
     // ---- 6. preferences
     const crit = profile.criteria;

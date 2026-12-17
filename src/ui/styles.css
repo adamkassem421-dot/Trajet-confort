@@ -1279,13 +1279,13 @@ details > summary:hover {
 .comfort[data-scored='false'] .coverage__known {
   background: var(--line-strong);
 }
-.coverage__min {
+.coverage__estimated {
   position: absolute;
-  top: -0.25rem;
-  bottom: -0.25rem;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--ink);
+  top: 0;
+  bottom: 0;
+  /* estimated share: same neutral tone, dotted so it never reads as documented */
+  background: radial-gradient(circle, var(--line-strong) 1.2px, transparent 1.5px) 0 0 / 5px 5px, var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .comfort__note {
   font-size: var(--step--1);
@@ -3005,6 +3005,10 @@ th {
   .bar span,
   .coverage__known {
     background: Highlight;
+  }
+  .coverage__estimated {
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px Highlight;
   }
   .comfort__plate,
   .route__duration,
