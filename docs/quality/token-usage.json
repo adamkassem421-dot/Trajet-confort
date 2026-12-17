@@ -70,6 +70,16 @@
       "tool_uses": 16,
       "duration_ms": 139032,
       "findings": "8 (DES-001 to DES-006; 6 fixed, 1 rejected with justification, 1 open)"
+    },
+    {
+      "iteration": "iteration-003",
+      "agent": "ttc-verifier",
+      "persona": null,
+      "mode": "release gate + register claims",
+      "total_tokens": 36652,
+      "tool_uses": 9,
+      "duration_ms": 158459,
+      "findings": "gate green (tsc, 160 unit, 87 e2e, registers); 0 of 19 Ready-for-retest issues verified (no browser checks run)"
     }
   ]
 }

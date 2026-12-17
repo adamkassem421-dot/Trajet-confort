@@ -115,16 +115,20 @@
     {
       "id": "iteration-003",
       "date": "2026-12-17",
-      "status": "in progress",
-      "objective": "Lot 1 fiabilité du prompt maître (suite PR 4) : chantiers, fiabilité des données, toilettes et fontaines, trajets distincts, Fourvière en fauteuil ; re-tests.",
-      "level": 2,
-      "level_note": "corrections moteur + re-test persona qui revient",
+      "status": "complete",
+      "objective": "Prompt maître suite PR 4, lots 1 à 5 : fiabilité (chantiers, confiance des données, toilettes et fontaines, trajets distincts, Fourvière), personnalisation, UX et guidage, critique visuelle, validation.",
+      "level": 3,
+      "level_note": "moteur + interface + guidage ; personas, critique visuelle et vérificateur indépendants",
       "budget": {
         "max_cycles": 3,
-        "agent_runs_max": 4
+        "agent_runs_max": 5
       },
       "personas": [
-        "PERSONA-BLIND-01"
+        "PERSONA-BLIND-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-STROLLER-01",
+        "PERSONA-INJURY-01",
+        "PERSONA-ENDURANCE-01"
       ],
       "issues_retested": [
         "ACC-001",
@@ -137,7 +141,19 @@
         "TRUST-001"
       ],
       "issues_new": [
-        "TRUST-003"
+        "TRUST-003",
+        "TRUST-004",
+        "PERS-001",
+        "PERS-002",
+        "PERS-003",
+        "GUIDE-003",
+        "UX-008",
+        "DES-001",
+        "DES-002",
+        "DES-003",
+        "DES-004",
+        "DES-005",
+        "DES-006"
       ],
       "verified_resolved": [
         "ACC-001",
@@ -153,18 +169,36 @@
         "RTE-004",
         "RTE-005",
         "TRUST-002",
-        "TRUST-003"
+        "TRUST-003",
+        "TRUST-004",
+        "PERS-001",
+        "UX-001",
+        "UX-002",
+        "UX-003",
+        "UX-005",
+        "UX-006",
+        "UX-007",
+        "UX-008",
+        "GUIDE-003",
+        "DES-001",
+        "DES-002",
+        "DES-003",
+        "DES-005"
       ],
       "tests_added": [
         "router.test RTE-001/002/004/005",
         "trip.test RTE-003",
         "compare.test TRUST-003",
-        "e2e comfort mark RTE-005"
+        "e2e comfort mark RTE-005",
+        "router.test Lot 2 Given/When/Then, §10 chaque préférence (9), UX-006",
+        "guidance.test matchRoute (5)",
+        "mapcredits.test",
+        "e2e §12 recalcul, UX-001, UX-003, CRIT-1/2 texte 200 %, descente page mode"
       ],
       "regressions": [],
-      "checks": "tsc OK, vitest 134, playwright complet 77 passés 3 ignorés (avant TRUST-003)",
-      "stop_reason": null,
-      "next_action": "Lot 2 personnalisation, puis lots 3 à 5"
+      "checks": "tsc OK, vitest 160/160, playwright 87 passés 3 ignorés (desktop + 320 px), registres OK ; vérificateur indépendant : portes vertes, 0 des 19 « prêts pour re-test » vérifiés (pas de contrôle navigateur).",
+      "stop_reason": "Les 5 lots sont faits ; la suite dépend de décisions du groupe (seuils) et du re-test des 19 corrections.",
+      "next_action": "Re-test des 19 corrections par un persona ou le vérificateur en navigateur ; décisions de groupe PERS-002, poussette, vibrations ; GTFS ; DES-006, UX-004."
     }
   ]
 }
