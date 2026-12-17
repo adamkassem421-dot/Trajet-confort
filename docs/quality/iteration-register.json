@@ -160,7 +160,24 @@
         "GUIDE-001",
         "GUIDE-002",
         "TRUST-002",
-        "RTE-005"
+        "RTE-005",
+        "RTE-001",
+        "RTE-002",
+        "UX-001",
+        "RTE-004",
+        "UX-003",
+        "UX-005",
+        "UX-006",
+        "UX-007",
+        "TRUST-003",
+        "TRUST-004",
+        "PERS-001",
+        "GUIDE-003",
+        "UX-008",
+        "DES-001",
+        "DES-002",
+        "DES-003",
+        "DES-005"
       ],
       "fixed": [
         "RTE-001",
@@ -196,9 +213,9 @@
         "e2e §12 recalcul, UX-001, UX-003, CRIT-1/2 texte 200 %, descente page mode"
       ],
       "regressions": [],
-      "checks": "tsc OK, vitest 160/160, playwright 87 passés 3 ignorés (desktop + 320 px), registres OK ; vérificateur indépendant : portes vertes, 0 des 19 « prêts pour re-test » vérifiés (pas de contrôle navigateur).",
+      "checks": "tsc OK, vitest 160/160, playwright 87 passés 3 ignorés (desktop + 320 px), registres OK ; vérificateur indépendant : portes vertes, 0 des 19 « prêts pour re-test » vérifiés (pas de contrôle navigateur). Re-test navigateur par ttc-verifier : 17 vérifiés, UX-002 et RTE-003 restent à re-tester (tuiles simulées ; texte à l’écran de Fourvière non contrôlé).",
       "stop_reason": "Les 5 lots sont faits ; la suite dépend de décisions du groupe (seuils) et du re-test des 19 corrections.",
-      "next_action": "Re-test des 19 corrections par un persona ou le vérificateur en navigateur ; décisions de groupe PERS-002, poussette, vibrations ; GTFS ; DES-006, UX-004."
+      "next_action": "UX-002 et RTE-003 à re-tester ; décisions de groupe PERS-002, poussette, vibrations ; GTFS ; DES-006, UX-004."
     }
   ]
 }

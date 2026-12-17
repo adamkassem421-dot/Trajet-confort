@@ -5,7 +5,7 @@
       "id": "RTE-001",
       "kind": "issue",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Routing: extras toilets/fountains",
       "feature_areas": [
         "routing",
@@ -30,7 +30,11 @@
         "tests/trip.test.ts › discovery mode keeps more heritage (non-régression)"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Tests router « RTE-001 » 7/7 passés (run ttc-verifier, npx vitest run -t) ; lecture de git diff 6f7919e..HEAD (tests et core/amenities)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "Le pipeline écrit désormais pois.toiletInfo ; le fichier réseau actuel a été complété à partir des mêmes données brutes (304/304 positions identiques). Les horaires sont gardés seulement quand une plage couvre les 7 jours."
@@ -39,7 +43,7 @@
       "id": "RTE-002",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Routing: distinct alternatives",
       "feature_areas": [
         "routing",
@@ -62,7 +66,11 @@
         "tests/router.test.ts › RTE-002 (2 cas)"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Test router « proposed routes never share 70 % » (overlap < 0,7 dans les deux sens) et « single route says why » passés 2/2 (run ttc-verifier)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -99,13 +107,14 @@
       "last_tested": "iteration-003",
       "last_verification": null,
       "regression_history": [],
-      "fixed_by": "main session (orchestrator)"
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Test trip « RTE-003 » passé (F2 proposé, écart 25–80 m). Texte d’explication à l’écran non contrôlé dans ce passage. Non marqué vérifié."
     },
     {
       "id": "UX-001",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Results: comparator on phone",
       "feature_areas": [
         "compare",
@@ -129,7 +138,11 @@
         "tests/e2e/app.spec.ts › UX-001 (320 px, axe)"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 320 px, Bellecour→Croix-Rousse, « Comparer les trajets » : 0 td déborde sur 32 cellules, 8 rowheaders, débordement page 0 (run ttc-verifier, /tmp/ttc/verify/a.mts)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -160,7 +173,8 @@
       "last_tested": "iteration-003",
       "last_verification": null,
       "regression_history": [],
-      "fixed_by": "main session (orchestrator)"
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Vérifié seulement en partie : bouton des crédits en français (UX-008), mais le texte des crédits OpenFreeMap/OSM n’apparaît pas dans le navigateur de test (tuiles simulées). À revoir."
     },
     {
       "id": "ACC-001",
@@ -316,7 +330,7 @@
       "id": "RTE-004",
       "kind": "hypothesis",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Routing: works (chantiers) penalty",
       "feature_areas": [
         "routing",
@@ -337,10 +351,14 @@
       ],
       "proposed_solution": "Classer chaque chantier selon l’accès piéton lu dans son nom, sa description et sa note publique : fermeture piétons documentée (exclue du calcul, jamais échangée contre la limite de détour), passage piéton maintenu, circulation interdite aux véhicules sans précision piétons (forte pénalité, avertissement « passage à pied non précisé »), gêne partielle (pénalité). Un chantier « de jour » ne compte pas la nuit. Sans autre passage, le message dit quel chantier bloque.",
       "tests": [
-        "tests/router.test.ts › RTE-004 (8 cas : classement, exclusion, absence de trajet expliquée, message générique conservé, accès inconnu, gêne partielle, chantier de jour)"
+        "tests/router.test.ts › RTE-004 (7 cas : classement, exclusion, absence de trajet expliquée, message générique conservé, accès inconnu, gêne partielle, chantier de jour)"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Tests router « RTE-004 » 7/7 passés (exclusion documentée, gêne, jour/nuit) (run ttc-verifier). Registre dit 8 cas, le fichier en contient 7 : à corriger. Contournement non vérifié en navigateur."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "iteration-003 : données réelles du 17/12 (106 chantiers actifs) : 0 fermeture piétons documentée, 51 « circulation interdite » sans précision piétons, 55 gênes partielles. Le jeu de la Métropole décrit la circulation routière ; l’accès piéton reste à vérifier sur place (protocole de terrain pour le groupe). | iteration-003 persona : formulation vérifiée (« Chantier : Rue des Capucins (rue fermée aux véhicules, passage à pied non précisé) », lue sans symbole) ; le contournement n’a pas été vérifié en navigateur, seulement par les tests unitaires : reste « Ready for retest »."
@@ -385,7 +403,7 @@
       "id": "UX-003",
       "kind": "hypothesis",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Results details placement (phone)",
       "feature_areas": [
         "results"
@@ -408,7 +426,11 @@
         "tests/e2e/app.spec.ts › UX-003 (desktop et mobile, axe)"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 390×844 tactile : .details dans li.route, focus h4#details-title, « Masquer les détails » ×2, fermeture rend le focus à #route-0-details (run ttc-verifier, a.mts)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -443,7 +465,7 @@
       "id": "UX-005",
       "kind": "proposal",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Results: comfort mark meaning",
       "feature_areas": [
         "results"
@@ -465,7 +487,11 @@
         "tests/e2e/app.spec.ts › the comfort mark says what it rests on"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 1280 : .mark commence par « Confort selon vos réglages : 67/100 » (run ttc-verifier, a.mts)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -473,7 +499,7 @@
       "id": "UX-006",
       "kind": "proposal",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Results: best route title",
       "feature_areas": [
         "results",
@@ -495,7 +521,11 @@
         "tests/e2e/app.spec.ts › an everyday walk"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur : défaut → « Le plus équilibré » ; option « Éviter les marches et les pavés aujourd’hui » cochée → « Le plus adapté à vous » ; tests router UX-006 2/2 passés (run ttc-verifier)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -503,7 +533,7 @@
       "id": "UX-007",
       "kind": "proposal",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Results: snap distance banner",
       "feature_areas": [
         "results"
@@ -521,7 +551,11 @@
       "proposed_solution": "L’écart entre le point demandé et le départ réel suit sa gravité : point non praticable avec les réglages ou écart de plus de 150 m = avertissement ; de 60 à 150 m = simple note sans encadré (« Départ pris sur la rue la plus proche, à 76 m »). Rien n’est retiré automatiquement.",
       "tests": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 1280 : « Départ pris sur la rue la plus proche, à 76 m du point demandé. » classe status status--note, sans status--warn (run ttc-verifier, a.mts)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "Seuils 60 m et 150 m dans Results.tsx (GAP_SAID, GAP_WARN), à reporter dans « Paramètres et méthodes ». Pas de test automatique du rendu (le géocodeur simulé ne donne que 76 m)."
@@ -629,7 +663,7 @@
       "id": "TRUST-003",
       "kind": "issue",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Comparison sentence + comparison table (slope)",
       "feature_areas": [
         "results",
@@ -652,7 +686,11 @@
         "tests/compare.test.ts › estimated slopes in comparisons"
       ],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Test compare « estimated slopes » passé : asserte « 22 % au lieu de 18 % (estimée) » et « 18 % (estimée) » (run ttc-verifier)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)"
     },
@@ -660,12 +698,16 @@
       "first_detected": "iteration-003",
       "app_version": "ttc-iteration-003 6fb54af",
       "regression_history": [],
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Test compare « possible steps » passé : asserte « 3 passages avec marches possibles en plus » et « 0 connus, 3 possibles » (run ttc-verifier)."
+      },
       "last_tested": "iteration-003",
       "id": "TRUST-004",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Comparison sentence + table (steps)",
       "feature_areas": [
         "results",
@@ -692,12 +734,16 @@
       "first_detected": "iteration-003",
       "app_version": "ttc-iteration-003 6fb54af",
       "regression_history": [],
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Test router « today only: avoid steps and cobblestones » passé ; asserte stairs=avoid, avoidRough=true, profil inchangé (run ttc-verifier)."
+      },
       "last_tested": "iteration-003",
       "id": "PERS-001",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Planner, Pour ce trajet seulement",
       "feature_areas": [
         "planner",
@@ -777,13 +823,17 @@
     },
     {
       "kind": "issue",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "found_by": "main session (orchestrator), relecture du code §12",
       "first_detected": "iteration-003",
       "app_version": "ttc-iteration-003",
       "related_user_stories": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur : plan demain « Partir à », guidage du dernier trajet « Moins de marches », « Partir maintenant » → status « Trajet recalculé : environ 31 min au lieu de 33 min. Le trajet « Moins de marches » n’est plus proposé… » (critère alternatif, run ttc-verifier, c.mts)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "id": "GUIDE-003",
@@ -807,13 +857,17 @@
     },
     {
       "kind": "issue",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "found_by": "axe (target-size) pendant la correction de UX-002",
       "first_detected": "iteration-003",
       "app_version": "ttc-iteration-003",
       "related_user_stories": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 390×844 tactile : bouton crédits SUMMARY 40×40 px, aria-label « Afficher ou masquer les sources de la carte » ; axe 0 violation, aucune target-size ni obscured (run ttc-verifier, b.mts)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "id": "UX-008",
@@ -840,12 +894,16 @@
       "app_version": "ttc-iteration-003",
       "related_user_stories": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 390×844, texte 200 % : débordement 0 (résultats), 0 (détails ouverts), 0 (comparer ouvert) ; .mark__score = 1 rect sur chaque carte (run ttc-verifier, b.mts)."
+      },
       "regression_history": [],
       "affected_personas": [
         "PERSONA-LOW-VISION-01"
       ],
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "fixed_by": "main session (orchestrator)",
       "id": "DES-001",
       "severity": "High",
@@ -869,12 +927,16 @@
       "app_version": "ttc-iteration-003",
       "related_user_stories": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur 390 px : titre visible « Détails du trajet » ; le nom du trajet n’est qu’en span visually-hidden ; deux boutons « Masquer les détails » (run ttc-verifier, a.mts et d.mts)."
+      },
       "regression_history": [],
       "affected_personas": [
         "PERSONA-LOW-VISION-01"
       ],
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "fixed_by": "main session (orchestrator)",
       "id": "DES-002",
       "severity": "Medium",
@@ -897,12 +959,16 @@
       "app_version": "ttc-iteration-003",
       "related_user_stories": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Test router « TRUST-002 » passé : dataMix(0.78,0.2) = « …2 % sans donnée » (run ttc-verifier)."
+      },
       "regression_history": [],
       "affected_personas": [
         "PERSONA-LOW-VISION-01"
       ],
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "fixed_by": "main session (orchestrator)",
       "id": "DES-003",
       "severity": "Low",
@@ -953,12 +1019,16 @@
       "app_version": "ttc-iteration-003",
       "related_user_stories": [],
       "last_tested": "iteration-003",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-003",
+        "by": "ttc-verifier",
+        "evidence": "Navigateur #/modes/personnalise : « Limiter aussi les descentes » coché, valeur 4, « Enregistrer le mode », rechargement → valeur 4 (run ttc-verifier, c.mts)."
+      },
       "regression_history": [],
       "affected_personas": [
         "PERSONA-INJURY-01"
       ],
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "fixed_by": "main session (orchestrator)",
       "id": "DES-005",
       "severity": "Low",

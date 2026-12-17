@@ -80,6 +80,16 @@
       "tool_uses": 9,
       "duration_ms": 158459,
       "findings": "gate green (tsc, 160 unit, 87 e2e, registers); 0 of 19 Ready-for-retest issues verified (no browser checks run)"
+    },
+    {
+      "iteration": "iteration-003",
+      "agent": "ttc-verifier",
+      "persona": null,
+      "mode": "browser retest of 19 Ready-for-retest fixes",
+      "total_tokens": 58734,
+      "tool_uses": 27,
+      "duration_ms": 1270001,
+      "findings": "17 verified resolved, 2 left for retest (UX-002, RTE-003), 0 reopened"
     }
   ]
 }
