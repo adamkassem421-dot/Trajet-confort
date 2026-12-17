@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LonLat } from '../../core/geo';
-import { checkPosition, checkTime, END_KEY, walkedSummary, type PositionCheck, type TimeCheck, type TripEnd } from '../../core/guidance';
+import { checkPosition, checkTime, END_KEY, matchRoute, walkedSummary, type PositionCheck, type TimeCheck, type TripEnd } from '../../core/guidance';
 import { poisAlong } from '../../core/nearby';
 import { fmtDist, fmtDuration, type RouteSummary } from '../../core/summary';
 import { frTime, schedule } from '../../core/time';
@@ -68,6 +68,8 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   const [gpsTrouble, setGpsTrouble] = useState(false);
 
   const watchId = useRef<number | null>(null);
+  /** false once the page is left: a late GPS answer or a late recalculation must do nothing (§12) */
+  const alive = useRef(true);
   const wakeLock = useRef<{ release: () => Promise<void> } | null>(null);
   const announcedSteps = useRef(new Set<number>());
   const announcedWarnings = useRef(new Set<number>());
@@ -88,11 +90,15 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   }, [settings]);
   useEffect(() => {
     // after a reroute from the person's own position, keep guiding without asking again
-    if (sessionStorage.getItem('ttc:autostart')) {
+    // the change is said by the new guide: the old one is unmounted, which cuts its voice
+    const auto = sessionStorage.getItem('ttc:autostart');
+    if (auto) {
       sessionStorage.removeItem('ttc:autostart');
-      void startGps();
+      void startGps(auto === '1' ? '' : auto);
     }
+    alive.current = true;
     return () => {
+      alive.current = false;
       // leaving the page while guided: the trip is abandoned, never counted as walked
       if (phaseRef.current === 'running') store.endRecent('abandoned');
       stop();
@@ -123,6 +129,20 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
 
+  /**
+   * Shows a recalculated trip: the route of the same kind as the one chosen, never silently
+   * the first one, and says what changed. `remaining` is what was left of the chosen route.
+   */
+  function guideRecalculated(next: NonNullable<typeof store.outcome>, remaining: number, autostart: boolean) {
+    const routes = next.answer.ok ? next.answer.routes : [];
+    const m = matchRoute({ ...route, duration: remaining }, routes);
+    if (autostart) sessionStorage.setItem('ttc:autostart', m.change || '1');
+    store.setOutcome({ ...next, when: 'now' });
+    location.hash = `#/guidage/${Math.max(0, m.index)}`;
+    store.notify(m.change);
+    return m.change;
+  }
+
   /* ---------- before starting: the time, then the position ---------- */
 
   function begin() {
@@ -144,11 +164,10 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     setBusy(true);
     const plan = { ...outcome.plan, ...nowPlan(), from: outcome.plan.from, to: outcome.plan.to, mode: 'depart' as const };
     const res = await runPlan(plan, outcome.mode, outcome.profile, outcome.context, store.reports);
+    if (!alive.current) return;
     setBusy(false);
     if (res.ok && res.outcome.answer.ok) {
-      store.setOutcome({ ...res.outcome, when: 'now' });
-      store.notify('Trajet recalculé pour un départ maintenant.');
-      location.hash = '#/guidage/0';
+      guideRecalculated(res.outcome, route.duration, false);
     } else {
       store.notify(res.ok ? 'Pas de trajet à pied adapté pour un départ maintenant.' : res.message);
       location.hash = '#/';
@@ -163,6 +182,8 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     setPhase('checking');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        // the person may have chosen « Suivre les étapes » or left meanwhile
+        if (!alive.current || phaseRef.current !== 'checking') return;
         const at: LonLat = [pos.coords.longitude, pos.coords.latitude];
         setMe({ at, accuracy: pos.coords.accuracy });
         const bbox = store.network?.area.bbox ?? [4.77, 45.70, 4.92, 45.81];
@@ -173,7 +194,10 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
           setPhase('ask-position');
         }
       },
-      (err) => setPhase(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable'),
+      (err) => {
+        if (!alive.current || phaseRef.current !== 'checking') return;
+        setPhase(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable');
+      },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
     );
   }
@@ -183,12 +207,10 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     setBusy(true);
     const plan = { ...outcome.plan, ...nowPlan(), to: outcome.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
     const res = await runPlan(plan, outcome.mode, outcome.profile, outcome.context, store.reports);
+    if (!alive.current) return;
     setBusy(false);
     if (res.ok && res.outcome.answer.ok) {
-      store.setOutcome({ ...res.outcome, when: 'now' });
-      sessionStorage.setItem('ttc:autostart', '1');
-      location.hash = '#/guidage/0';
-      store.notify('Nouveau trajet calculé depuis votre position.');
+      guideRecalculated(res.outcome, route.duration, true);
     } else {
       store.notify('Pas de trajet adapté depuis votre position. Rejoignez le départ prévu ou suivez les étapes.');
     }
@@ -196,13 +218,13 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
 
   /* ---------- GPS guidance ---------- */
 
-  async function startGps() {
+  async function startGps(before = '') {
     if (!('geolocation' in navigator)) {
       setPhase('unavailable');
       return;
     }
     setPhase('running');
-    say(route.steps[0]?.instruction ?? 'C’est parti.');
+    say(`${before ? `${before} ` : ''}${route.steps[0]?.instruction ?? 'C’est parti.'}`);
     try {
       const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
       wakeLock.current = (await nav.wakeLock?.request('screen')) ?? null;
@@ -213,11 +235,12 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   }
 
   function onFix(pos: GeolocationPosition) {
+    if (watchId.current === null) return; // a fix already on its way when guidance stopped
     const at: LonLat = [pos.coords.longitude, pos.coords.latitude];
     const accuracy = pos.coords.accuracy;
     setMe({ at, accuracy });
     setGpsTrouble((was) => {
-      if (was) window.setTimeout(() => say('Position retrouvée.'), 0);
+      if (was) window.setTimeout(() => watchId.current !== null && say('Position retrouvée.'), 0);
       return false;
     });
     const p = tracker.locate(at, alongRef.current);
@@ -252,13 +275,14 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   }
 
   function onGpsError(err: GeolocationPositionError) {
+    if (watchId.current === null) return;
     // only a refusal ends guidance; a timeout or a lost signal (tunnel, covered passage) is temporary
     if (err.code === err.PERMISSION_DENIED) {
       stop();
       setPhase('denied');
     } else {
       setGpsTrouble((was) => {
-        if (!was) window.setTimeout(() => say('Signal GPS perdu. Le guidage reprend dès que votre position revient.'), 0);
+        if (!was) window.setTimeout(() => watchId.current !== null && say('Signal GPS perdu. Le guidage reprend dès que votre position revient.'), 0);
         return true;
       });
     }
@@ -269,14 +293,14 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     setBusy(true);
     const plan = { ...outcome.plan, ...nowPlan(), to: outcome.plan.to, mode: 'depart' as const, from: { label: 'Ma position', detail: '', position: me.at, kind: 'my-position' as const } };
     const res = await runPlan(plan, outcome.mode, outcome.profile, outcome.context, store.reports);
+    // ended or left while the new route was being computed: nothing to switch to
+    if (!alive.current || phaseRef.current !== 'running') return;
     setBusy(false);
     if (res.ok && res.outcome.answer.ok) {
       stop();
       phaseRef.current = 'ready'; // not abandoned: guidance goes on with the new route
-      store.setOutcome({ ...res.outcome, when: 'now' });
-      sessionStorage.setItem('ttc:autostart', '1');
-      location.hash = '#/guidage/0';
-      store.notify('Nouveau trajet calculé depuis votre position.');
+      const left = route.duration * Math.max(0, 1 - alongRef.current / Math.max(1, tracker.length));
+      guideRecalculated(res.outcome, left, true);
     } else {
       say('Pas de nouveau trajet adapté depuis ici. Revenez sur le trajet prévu.');
     }

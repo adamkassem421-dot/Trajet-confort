@@ -378,6 +378,31 @@ test('a trip planned for later asks before guiding', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Modifier l’heure' })).toBeVisible();
 });
 
+test('§12: leaving now recalculates and keeps guiding the route of the same kind, and says what changed', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await pick(page, 'Départ', 'Bellecour');
+  await pick(page, 'Arrivée', 'Croix-Rousse');
+  await page.locator('[aria-controls="when-box"]').click();
+  await page.getByRole('radio', { name: 'Partir à' }).check();
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  await page.getByLabel('Date').fill(tomorrow);
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  const chosen = page.locator('.route').last();
+  const title = (await chosen.locator('.route__title').innerText()).trim();
+  await chosen.getByRole('link', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
+  await page.getByRole('button', { name: 'Partir maintenant' }).click();
+  const said = page.getByRole('status').filter({ hasText: 'Trajet recalculé' }).first();
+  await expect(said).toBeVisible({ timeout: 30_000 });
+  const message = await said.innerText();
+  const guided = (await page.locator('.guide__title').innerText()).trim();
+  // the same kind of route, or a sentence that says it is no longer offered
+  if (message.includes('n’est plus proposé')) expect(message).toContain(title);
+  else expect(guided).toContain(title);
+});
+
 test('a review needs only the stars and says where it is kept', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   await page.goto('/#/avis/0');
