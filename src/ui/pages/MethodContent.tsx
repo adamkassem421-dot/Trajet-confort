@@ -1,6 +1,6 @@
 import { DEFAULT_DETOUR, LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK } from '../../core/profiles';
 import { MAX_OVERLAP } from '../../core/router';
-import { ESTIMATE_MIN_LENGTH, ESTIMATE_MIN_RISE, RULESET_VERSION, SCORE_COVERAGE_THRESHOLD } from '../../core/summary';
+import { CONFIDENCE, ESTIMATE_MIN_LENGTH, ESTIMATE_MIN_RISE, RULESET_VERSION, SCORE_COVERAGE_THRESHOLD } from '../../core/summary';
 import { TRANSFER_RADIUS } from '../../core/transit';
 import { LONG_WALK_SECONDS, TRANSIT_SAVING_SECONDS } from '../../core/trip';
 
@@ -59,7 +59,7 @@ export function MethodContent() {
         Le détour reste limité : au plus {pct(DEFAULT_DETOUR.maxRatio - 1)} de temps en plus que le trajet le plus rapide qui respecte vos limites, et jamais plus de {DEFAULT_DETOUR.maxExtraMinutes} minutes (réglable dans votre profil). Trois trajets au plus sont proposés, à condition qu’ils partagent moins de {pct(MAX_OVERLAP)} de leur longueur.
       </p>
       <p>
-        Chaque critère est noté de 0 à 100 avec la part du trajet où la donnée existe. Le score global n’est affiché que si au moins {pct(SCORE_COVERAGE_THRESHOLD)} des données pondérées sont connues ; sinon seuls les critères sont montrés.
+        Chaque critère est noté de 0 à 100. Chaque mètre de donnée compte selon sa fiabilité : mesurée ou documentée pour {CONFIDENCE.measured}, modélisée (altitude IGN sur au moins {ESTIMATE_MIN_LENGTH} m, éclairage déduit du type de rue) pour {CONFIDENCE.modelled.toLocaleString('fr-FR')}, estimée sur un passage plus court pour {CONFIDENCE.estimated.toLocaleString('fr-FR')}, inconnue pour 0. Le score global n’est affiché que si cette fiabilité pondérée atteint {pct(SCORE_COVERAGE_THRESHOLD)} ; sinon seuls les critères sont montrés. La fiche indique toujours la part mesurée ou documentée et la part estimée.
       </p>
       <p>
         La pente la plus raide affichée ne retient une pente estimée que sur au moins {ESTIMATE_MIN_LENGTH} m et {ESTIMATE_MIN_RISE.toLocaleString('fr-FR')} m de dénivelé : en dessous, l’écart est de l’ordre de l’erreur du modèle d’altitude. Ces passages comptent quand même dans le calcul.

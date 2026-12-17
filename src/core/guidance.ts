@@ -58,3 +58,47 @@ export function walkedSummary(first: { at: number; along: number } | null, last:
 
 /** Session key where the guidance page leaves how the last trip ended, for the review page. */
 export const END_KEY = 'ttc:trip-end';
+
+/** What a recalculated route must keep from the one the person chose. */
+export interface ChosenRoute {
+  role: string;
+  title: string;
+  edges: number[];
+  duration: number;
+}
+
+export interface RouteMatch {
+  index: number;
+  /** said on screen and by voice: what changed compared with the route the person chose */
+  change: string;
+}
+
+/**
+ * After a recalculation (leave now, from my position, back on track), keep guiding the
+ * route of the same kind as the one chosen, never silently the first one (§12).
+ * Same title first (« Moins de marches »…), then same role, then the most shared streets.
+ */
+export function matchRoute(chosen: ChosenRoute, routes: ChosenRoute[]): RouteMatch {
+  if (routes.length === 0) return { index: -1, change: '' };
+  let index = routes.findIndex((r) => r.title === chosen.title);
+  // an alternative is defined by what it does better: another alternative is not the same route
+  if (index < 0 && chosen.role !== 'alternative') index = routes.findIndex((r) => r.role === chosen.role);
+  if (index < 0) {
+    const had = new Set(chosen.edges);
+    let best = -1;
+    routes.forEach((r, i) => {
+      const shared = r.edges.length ? r.edges.filter((e) => had.has(e)).length / r.edges.length : 0;
+      if (shared > best) {
+        best = shared;
+        index = i;
+      }
+    });
+  }
+  const same = routes[index]!.title === chosen.title;
+  const minutes = (s: number) => Math.max(1, Math.round(s / 60));
+  const now = minutes(routes[index]!.duration);
+  const before = minutes(chosen.duration);
+  const time = now === before ? `environ ${now} min, comme prévu` : `environ ${now} min au lieu de ${before} min`;
+  const kind = same ? '' : ` Le trajet « ${chosen.title} » n’est plus proposé : vous suivez « ${routes[index]!.title} ».`;
+  return { index, change: `Trajet recalculé : ${time}.${kind}` };
+}

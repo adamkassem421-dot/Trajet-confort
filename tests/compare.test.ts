@@ -111,3 +111,21 @@ describe('warningKinds (TRUST-001)', () => {
     expect(warningKinds([])).toBe('');
   });
 });
+
+describe('estimated slopes in comparisons (iteration-003, PERSONA-BLIND-01)', () => {
+  it('says « estimée » when one side of the comparison is an estimate', () => {
+    const ref = mk({ steepestUp: { grade: 18, source: 'estimated', at: [0, 0] } });
+    const r = mk({ steepestUp: { grade: 22, source: 'measured', at: [0, 0] } });
+    expect(differenceSentence(r, ref)).toContain('22 % au lieu de 18 % (estimée)');
+    expect(comparisonRows([r, ref]).find((x) => x.label === 'Pente la plus raide')!.values).toEqual(['22 %', '18 % (estimée)']);
+  });
+});
+
+describe('possible steps are not called known steps (STR, iteration-003)', () => {
+  it('says « avec marches possibles » when only suspected steps differ', () => {
+    const ref = mk({ stairsVerified: 0, stairsSuspected: 0 });
+    const r = mk({ stairsVerified: 0, stairsSuspected: 3 });
+    expect(differences(r, ref).find((d) => d.key === 'stairs')!.text).toBe('3 passages avec marches possibles en plus');
+    expect(comparisonRows([r, ref]).find((x) => x.label === 'Passages avec marches')!.values).toEqual(['0 connus, 3 possibles', '0']);
+  });
+});

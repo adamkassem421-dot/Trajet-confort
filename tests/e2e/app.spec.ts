@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
 test('an everyday walk gives compact, explained routes', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
-  await expect(page.getByRole('button', { name: 'Le plus adapté à vous', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Le plus équilibré', exact: true })).toBeVisible();
   const card = page.locator('.route').first();
   await expect(card.getByRole('link', { name: 'Démarrer' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Voir les détails' })).toBeVisible();
@@ -68,6 +68,34 @@ test('an everyday walk gives compact, explained routes', async ({ page }) => {
   await expect(page.locator('#details-title')).toBeFocused();
   await page.getByRole('link', { name: 'Pourquoi ce trajet ?' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pourquoi');
+  await axe(page);
+});
+
+test('UX-003: details open inside their card and closing gives the focus back', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  const card = page.locator('.route').last();
+  const open = card.getByRole('button', { name: /^Voir les détails/ });
+  await open.click();
+  await expect(card.locator('#details-title')).toBeFocused();
+  await expect(card.locator('.route__actions').first().getByRole('button', { name: /^Masquer les détails/ })).toHaveAttribute('aria-expanded', 'true');
+  // one way to close at the top of the card, one at the end of the panel; both give the focus back
+  await expect(card.getByRole('button', { name: /^Masquer les détails/ })).toHaveCount(2);
+  await card.locator('.details').getByRole('button', { name: /^Masquer les détails/ }).click();
+  await expect(card.getByRole('button', { name: /^Voir les détails/ })).toBeFocused();
+  await axe(page);
+});
+
+test('UX-001: on a 320 px phone the comparison keeps whole words and each criterion readable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  await page.getByRole('button', { name: 'Comparer les trajets' }).click();
+  const table = page.locator('.compare__table');
+  await expect(table.locator('.compare__label').first()).toBeVisible();
+  // no cell is narrower than its longest word
+  const cut = await table.locator('td').evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth + 1).length);
+  expect(cut).toBe(0);
+  // screen readers still get one header per row
+  await expect(table.getByRole('rowheader').first()).toHaveText('Durée');
   await axe(page);
 });
 
@@ -127,10 +155,29 @@ test('text at 200 % keeps every page usable without horizontal scrolling', async
   await page.getByRole('radio', { name: 'Double' }).check();
   for (const path of ['', 'espace', 'sources', 'bienvenue']) {
     await page.goto(`/#/${path}`);
-    await page.waitForTimeout(300);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, `page ${path || 'accueil'}`).toBeLessThanOrEqual(1);
+    // measured once the page has settled (a fixed 300 ms wait was flaky under load); a real overflow stays
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `page ${path || 'accueil'}`, timeout: 5_000 })
+      .toBeLessThanOrEqual(1);
   }
+});
+
+test('CRIT-1/2: at 200 % text the results stay within the screen and the score never splits', async ({ page }) => {
+  await page.goto('/#/espace');
+  await page.getByRole('radio', { name: 'Double' }).check();
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { timeout: 5_000 }).toBeLessThanOrEqual(1);
+  const score = page.locator('.mark__score').first();
+  if (await score.count()) expect(await score.evaluate((e) => e.getClientRects().length)).toBe(1);
+});
+
+test('the descent limit can be set on a mode page too, and is saved', async ({ page }) => {
+  await page.goto('/#/modes/personnalise');
+  await page.getByRole('checkbox', { name: 'Limiter aussi les descentes' }).check();
+  await page.getByLabel('Descente la plus raide acceptée, en %').fill('4');
+  await page.getByRole('button', { name: 'Enregistrer le mode' }).click();
+  await page.reload();
+  await expect(page.getByLabel('Descente la plus raide acceptée, en %')).toHaveValue('4');
 });
 
 test('mode settings are saved on the device', async ({ page }) => {
@@ -258,7 +305,10 @@ test('the relief of the chosen route can be explored with the keyboard', async (
 test('the comfort mark says what it rests on', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   const first = page.locator('.route').first();
-  await expect(first.locator('.mark').first()).toHaveText(/(\d+\/100 confort, calculé sur \d+ %|Non noté : \d+ %)/);
+  await expect(first.locator('.mark').first()).toHaveText(/(Confort selon vos réglages : \d+\/100, données \d+ % mesuré ou documenté|Non noté : données trop incertaines, \d+ %)/);
+  // RTE-005 / TRUST-002: the plate never claims more than it knows
+  await first.getByRole('button', { name: /^Voir les détails/ }).click();
+  await expect(page.locator('.comfort__note').first()).toHaveText(/^Données( trop incertaines)? : \d{1,3} % mesuré ou documenté/);
 });
 
 test('on a phone the menu is one button', async ({ page }, info) => {
@@ -373,6 +423,31 @@ test('a trip planned for later asks before guiding', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Ce trajet est prévu plus tard' })).toBeVisible();
   for (const name of ['Partir maintenant', 'Conserver le trajet prévu']) await expect(page.getByRole('button', { name })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Modifier l’heure' })).toBeVisible();
+});
+
+test('§12: leaving now recalculates and keeps guiding the route of the same kind, and says what changed', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  await pick(page, 'Départ', 'Bellecour');
+  await pick(page, 'Arrivée', 'Croix-Rousse');
+  await page.locator('[aria-controls="when-box"]').click();
+  await page.getByRole('radio', { name: 'Partir à' }).check();
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  await page.getByLabel('Date').fill(tomorrow);
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  const chosen = page.locator('.route').last();
+  const title = (await chosen.locator('.route__title').innerText()).trim();
+  await chosen.getByRole('link', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
+  await page.getByRole('button', { name: 'Partir maintenant' }).click();
+  const said = page.getByRole('status').filter({ hasText: 'Trajet recalculé' }).first();
+  await expect(said).toBeVisible({ timeout: 30_000 });
+  const message = await said.innerText();
+  const guided = (await page.locator('.guide__title').innerText()).trim();
+  // the same kind of route, or a sentence that says it is no longer offered
+  if (message.includes('n’est plus proposé')) expect(message).toContain(title);
+  else expect(guided).toContain(title);
 });
 
 test('a review needs only the stars and says where it is kept', async ({ page }) => {

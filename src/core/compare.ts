@@ -24,14 +24,26 @@ export function differences(r: RouteSummary, ref: RouteSummary): Difference[] {
 
   const a = ref.steepestUp?.grade;
   const b = r.steepestUp?.grade;
+  // an estimated slope says so, so a measured figure is never set against an estimate silently
+  const est = (x: RouteSummary) => (x.steepestUp?.source === 'estimated' ? ' (estimée)' : '');
   if (a !== undefined && b !== undefined && Math.abs(a - b) >= FELT.slope)
-    out.push({ key: 'slope', gain: b < a, text: b < a ? `une pente maximale réduite de ${fmtPct(a)} à ${fmtPct(b)}` : `une pente maximale de ${fmtPct(b)} au lieu de ${fmtPct(a)}` });
+    out.push({
+      key: 'slope',
+      gain: b < a,
+      text: b < a ? `une pente maximale réduite de ${fmtPct(a)}${est(ref)} à ${fmtPct(b)}${est(r)}` : `une pente maximale de ${fmtPct(b)}${est(r)} au lieu de ${fmtPct(a)}${est(ref)}`,
+    });
 
   const dc = Math.round(r.climb - ref.climb);
   if (Math.abs(dc) >= FELT.climb) out.push({ key: 'climb', gain: dc < 0, text: dc < 0 ? `${-dc} m de montée en moins` : `${dc} m de montée en plus` });
 
-  const ds = r.stairsVerified + r.stairsSuspected - (ref.stairsVerified + ref.stairsSuspected);
-  if (ds !== 0) out.push({ key: 'stairs', gain: ds < 0, text: ds < 0 ? `${plural(-ds, 'passage')} avec marches en moins` : `${plural(ds, 'passage')} avec marches en plus` });
+  // known steps and possible steps (« à vérifier ») are never merged into one claim
+  const dv = r.stairsVerified - ref.stairsVerified;
+  const dsus = r.stairsSuspected - ref.stairsSuspected;
+  const ds = dv + dsus;
+  if (ds !== 0) {
+    const kind = dv === 0 ? 'avec marches possibles' : dsus === 0 ? 'avec marches' : 'avec marches, connues ou possibles,';
+    out.push({ key: 'stairs', gain: ds < 0, text: ds < 0 ? `${plural(-ds, 'passage')} ${kind} en moins` : `${plural(ds, 'passage')} ${kind} en plus` });
+  }
 
   const db = r.busyRoadLength - ref.busyRoadLength;
   if (Math.abs(db) >= FELT.busy) out.push({ key: 'busy', gain: db < 0, text: db < 0 ? `${fmtDist(-db)} de grands axes en moins` : `${fmtDist(db)} de grands axes en plus` });
@@ -103,9 +115,15 @@ export function comparisonRows(routes: RouteSummary[]): CompareRow[] {
   return [
     row('Durée', (r) => r.duration, (v) => `${Math.ceil(v / 60)} min`, true, 60),
     row('Distance', (r) => r.length, fmtDist, true, 100),
-    row('Pente la plus raide', (r) => r.steepestUp?.grade ?? null, fmtPct, true, FELT.slope),
+    {
+      ...row('Pente la plus raide', (r) => r.steepestUp?.grade ?? null, fmtPct, true, FELT.slope),
+      values: routes.map((r) => (r.steepestUp ? `${fmtPct(r.steepestUp.grade)}${r.steepestUp.source === 'estimated' ? ' (estimée)' : ''}` : 'inconnue')),
+    },
     row('Montée', (r) => r.climb, (v) => `${Math.round(v)} m`, true, FELT.climb),
-    row('Passages avec marches', (r) => r.stairsVerified + r.stairsSuspected, String, true, 1),
+    {
+      ...row('Passages avec marches', (r) => r.stairsVerified + r.stairsSuspected, String, true, 1),
+      values: routes.map((r) => (r.stairsSuspected ? `${r.stairsVerified} connus, ${r.stairsSuspected} possibles` : String(r.stairsVerified))),
+    },
     row('Grands axes', (r) => r.busyRoadLength, fmtDist, true, FELT.busy),
     row('Points à vérifier', (r) => r.warnings.length, String, true, 1),
     row('Confort', (r) => r.globalScore, (v) => `${v}/100`, false, FELT.comfort, 'Non noté'),

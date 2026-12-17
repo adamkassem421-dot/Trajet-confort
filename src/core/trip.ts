@@ -8,13 +8,14 @@
  * Weather and daylight come through the `Conditions` seam: the app passes Open-Meteo and
  * SunCalc, tests pass fixed values.
  */
+import { haversine } from './geo';
 import type { ActiveReport, ActiveWork, CostInputs } from './cost';
 import type { LonLat } from './geo';
 import type { Graph } from './graph';
 import type { WorksFile } from './network';
-import type { LightPhase, Profile, TripContext, WeatherAtTime } from './profiles';
+import { isUntouchedDefault, withToday, type LightPhase, type Profile, type TripContext, type WeatherAtTime } from './profiles';
 import { findRoutes } from './router';
-import { compareRoutes, explainDifference, nameAlternatives, summarize, type RouteSummary } from './summary';
+import { compareRoutes, explainDifference, nameAlternatives, summarize, UNTOUCHED_BEST_TITLE, type RouteSummary } from './summary';
 import { parisParts, schedule, type TimeMode } from './time';
 import { findTransit, type TransitOption } from './transit';
 
@@ -53,10 +54,13 @@ export interface TransitView {
   option: TransitOption;
   walkTo: LonLat[];
   walkFrom: LonLat[];
+  /** metres between the requested start / destination and where the usable walk begins / ends */
+  startGap: number;
+  endGap: number;
 }
 
 export type WalkAnswer =
-  | { ok: true; routes: RouteSummary[]; reasons: string[][]; referenceTime: number; snapFrom: number; snapTo: number }
+  | { ok: true; routes: RouteSummary[]; reasons: string[][]; referenceTime: number; snapFrom: number; snapTo: number; single?: string; moved?: { from: boolean; to: boolean } }
   | { ok: false; reason: string; message: string };
 
 export interface TripAnswer {
@@ -106,7 +110,7 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   let light: LightPhase = conditions.light(start);
 
   const inputsAt = (when: Date): CostInputs => ({
-    profile: req.profile,
+    profile: withToday(req.profile, req.context),
     context: req.context,
     conditions: { when, night: light === 'night', light, weather: weather.ok ? weather.weather : null },
     works: activeWorks(net.works, when),
@@ -145,6 +149,8 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   }
 
   const routes = compareRoutes(nameAlternatives(found.routes.map((r, i) => summarize(graph, r, inputs, i)), light !== 'day'));
+  // nothing personalised: « adapté à vous » would claim a fit nobody asked for (UX-006)
+  if (isUntouchedDefault(req.profile, req.context)) for (const r of routes) if (r.role === 'best') r.title = UNTOUCHED_BEST_TITLE;
   const best = routes[0]!;
   const fastest = routes.find((r) => r.role === 'fastest');
   const reasons = routes.map((r) => (r === best ? (fastest ? explainDifference(best, fastest) : []) : explainDifference(r, best)));
@@ -156,7 +162,7 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   }
 
   return {
-    walk: { ok: true, routes, reasons, referenceTime: found.referenceTime, snapFrom: found.snapFrom, snapTo: found.snapTo },
+    walk: { ok: true, routes, reasons, referenceTime: found.referenceTime, snapFrom: found.snapFrom, snapTo: found.snapTo, ...(found.single ? { single: found.single } : {}), ...(found.moved ? { moved: found.moved } : {}) },
     transit,
     transitReason: transit ? 'faster' : null,
     start: start.toISOString(),
@@ -170,5 +176,9 @@ function transitView(g: Graph, req: TripRequest, inputs: CostInputs): TransitVie
   const option = findTransit(g, req.from, req.to, inputs);
   if (!option) return null;
   const line = (edges: number[]) => edges.flatMap((s, i) => (i === 0 ? g.edgeGeometry(s) : g.edgeGeometry(s).slice(1)));
-  return { option, walkTo: line(option.walkToStop), walkFrom: line(option.walkFromStop) };
+  const walkTo = line(option.walkToStop);
+  const walkFrom = line(option.walkFromStop);
+  const startGap = walkTo.length ? haversine(req.from, walkTo[0]!) : 0;
+  const endGap = walkFrom.length ? haversine(req.to, walkFrom.at(-1)!) : 0;
+  return { option, walkTo, walkFrom, startGap, endGap };
 }

@@ -49,7 +49,7 @@ export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Pe
       </label>
       {c.maxSlope !== null && (
         <div className="field field--indent">
-          <label htmlFor={`${idPrefix}-slope`}>Pente maximale en %</label>
+          <label htmlFor={`${idPrefix}-slope`}>{value.rolling ? 'Pente maximale en %, montée et descente' : 'Montée la plus raide acceptée, en %'}</label>
           <input
             id={`${idPrefix}-slope`}
             type="number"
@@ -64,6 +64,31 @@ export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Pe
             La norme de la voirie accessible est {LEGAL_MAX_SLOPE} %.
           </p>
         </div>
+      )}
+      {!value.rolling && (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={c.maxDown != null} onChange={(e) => setC({ maxDown: e.target.checked ? LEGAL_MAX_SLOPE : null })} aria-describedby={`${idPrefix}-down-hint`} />
+            <span>Limiter aussi les descentes</span>
+          </label>
+          <p id={`${idPrefix}-down-hint`} className="hint field--indent">
+            Pour des genoux sensibles ou une charge lourde, une descente peut gêner plus qu’une montée. Aucune valeur médicale n’existe : réglez celle qui vous convient.
+          </p>
+          {c.maxDown != null && (
+            <div className="field field--indent">
+              <label htmlFor={`${idPrefix}-down`}>Descente la plus raide acceptée, en %</label>
+              <input
+                id={`${idPrefix}-down`}
+                type="number"
+                min={2}
+                max={15}
+                step={0.5}
+                value={c.maxDown}
+                onChange={(e) => setC({ maxDown: Math.min(15, Math.max(2, Number(e.target.value) || LEGAL_MAX_SLOPE)) })}
+              />
+            </div>
+          )}
+        </>
       )}
       <label className="check">
         <input type="checkbox" checked={c.minSidewalk !== null} onChange={(e) => setC({ minSidewalk: e.target.checked ? LEGAL_MIN_SIDEWALK : null })} />

@@ -10,7 +10,9 @@
  */
 
 export type StairsRule = 'allow' | 'avoid' | 'forbid';
-export type Mobility = 'walk' | 'wheelchair';
+/** walk; wheelchair (slopes both ways, wheelchair effort, accessible toilets); pushing a stroller
+ * or a suitcase: a walker's effort and slopes, but steps and narrow or rough ground matter */
+export type Mobility = 'walk' | 'wheelchair' | 'pushing';
 export type Weight = 0 | 1 | 2 | 3;
 
 export interface Criteria {
@@ -29,8 +31,10 @@ export interface Criteria {
 
 export interface Constraints {
   stairs: StairsRule;
-  /** maximum slope in percent, or null for no limit */
+  /** maximum slope in percent, or null for no limit: climbs for a walker, both ways in a wheelchair */
   maxSlope: number | null;
+  /** separate limit for descents in percent (knees, a heavy load), or null; absent in older saves */
+  maxDown?: number | null;
   /** minimum clear sidewalk width in metres, or null */
   minSidewalk: number | null;
   /** avoid cobblestones and rough surfaces */
@@ -128,7 +132,7 @@ export const PRESETS: Profile[] = [
     label: 'Avec ma valise ou une poussette',
     description: 'Je roule quelque chose : pas de marches, des trottoirs larges et des sols réguliers.',
     family: 'everyday',
-    mobility: 'wheelchair',
+    mobility: 'pushing',
     pace: 4.2,
     constraints: { stairs: 'forbid', maxSlope: null, minSidewalk: LEGAL_MIN_SIDEWALK, avoidRough: true },
     criteria: C({ effort: 2, accessibility: 3, safety: 2, environment: 1, time: 2 }),
@@ -184,9 +188,12 @@ export const DEFAULT_SHOWN_MODES = ['quotidien', 'presse', 'prendre-air', 'decou
 export function normalizeProfile(saved: Partial<Profile> & { id: string }): Profile {
   const preset = PRESETS.find((p) => p.id === saved.id);
   const base = preset ? structuredClone(preset) : structuredClone(PRESETS.find((p) => p.id === 'personnalise')!);
+  // the stroller mode was stored as "wheelchair" before "pushing" existed (iteration-003)
+  const mobility = saved.id === 'poussette' && saved.mobility === 'wheelchair' ? 'pushing' : (saved.mobility ?? base.mobility);
   return {
     ...base,
     ...saved,
+    mobility,
     label: preset ? preset.label : (saved.label ?? base.label),
     description: preset ? preset.description : (saved.description ?? base.description),
     family: base.family,
@@ -242,6 +249,7 @@ export function rollingConstraints(c: Constraints): Constraints {
   return {
     stairs: 'forbid',
     maxSlope: c.maxSlope ?? LEGAL_MAX_SLOPE,
+    maxDown: c.maxDown ?? null,
     minSidewalk: c.minSidewalk ?? LEGAL_MIN_SIDEWALK,
     avoidRough: c.avoidRough,
   };
@@ -256,6 +264,7 @@ export function stricter(a: Constraints, b: Constraints): Constraints {
   return {
     stairs: STAIRS_ORDER[a.stairs] >= STAIRS_ORDER[b.stairs] ? a.stairs : b.stairs,
     maxSlope: minNum(a.maxSlope, b.maxSlope),
+    maxDown: minNum(a.maxDown ?? null, b.maxDown ?? null),
     minSidewalk: maxNum(a.minSidewalk, b.minSidewalk),
     avoidRough: a.avoidRough || b.avoidRough,
   };
@@ -286,9 +295,17 @@ export interface TripContext {
   tired: boolean;
   needBreaks: boolean;
   livelyStreets: boolean;
+  /** today only (crutches, a sprain): avoid steps and cobblestones without changing the profile */
+  avoidSteps?: boolean;
 }
 
-export const NO_CONTEXT: TripContext = { tired: false, needBreaks: false, livelyStreets: false };
+export const NO_CONTEXT: TripContext = { tired: false, needBreaks: false, livelyStreets: false, avoidSteps: false };
+
+/** The profile for one trip: today's « éviter marches et pavés » adds to the constraints, never removes. */
+export function withToday(profile: Profile, context: TripContext): Profile {
+  if (!context.avoidSteps) return profile;
+  return { ...profile, constraints: stricter(profile.constraints, { stairs: 'avoid', maxSlope: null, minSidewalk: null, avoidRough: true }) };
+}
 
 export type LightPhase = 'day' | 'twilight' | 'night';
 
@@ -323,3 +340,21 @@ export const CRITERIA_LABELS: Record<keyof Criteria, string> = {
   discovery: 'Découverte (patrimoine)',
   calm: 'Rues moins passantes',
 };
+
+/**
+ * True when nothing was personalised: the default « Mon quotidien » as shipped, no need and
+ * nothing for today. The best route is then « Le plus équilibré », not « adapté à vous » (UX-006).
+ */
+export function isUntouchedDefault(profile: Profile, context: TripContext): boolean {
+  if (context.tired || context.needBreaks || context.livelyStreets || context.avoidSteps) return false;
+  const base = PRESETS[0]!;
+  // key order and absent vs null do not count (a saved profile may carry maxDown: null)
+  const flat = (o: object) =>
+    Object.entries(o)
+      .filter(([, v]) => v !== null && v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join(',');
+  const keep = (p: Profile) => [p.id, p.mobility, p.pace, flat(p.constraints), flat(p.criteria), flat(p.detour), flat(p.extras)].join('|');
+  return keep(profile) === keep(base);
+}

@@ -43,7 +43,7 @@ export function ModePage({ id }: { id: string }) {
     const clean: Profile = {
       ...draft,
       pace: clamp(draft.pace, 1.5, 7),
-      constraints: { ...c, maxSlope: c.maxSlope === null ? null : clamp(c.maxSlope, 2, 15), minSidewalk: c.minSidewalk === null ? null : clamp(c.minSidewalk, 0.8, 3) },
+      constraints: { ...c, maxSlope: c.maxSlope === null ? null : clamp(c.maxSlope, 2, 15), minSidewalk: c.minSidewalk === null ? null : clamp(c.minSidewalk, 0.8, 3), maxDown: c.maxDown == null ? null : clamp(c.maxDown, 2, 15) },
       detour: { maxRatio: 1 + clamp((draft.detour.maxRatio - 1) * 100, 0, 60) / 100, maxExtraMinutes: clamp(draft.detour.maxExtraMinutes, 0, 30) },
     };
     setDraft(clean);
@@ -92,8 +92,12 @@ export function ModePage({ id }: { id: string }) {
               <span>À pied</span>
             </label>
             <label className="choice">
+              <input type="radio" name="mobility" checked={draft.mobility === 'pushing'} onChange={() => set({ mobility: 'pushing' })} />
+              <span>En poussant une poussette ou une valise</span>
+            </label>
+            <label className="choice">
               <input type="radio" name="mobility" checked={draft.mobility === 'wheelchair'} onChange={() => set({ mobility: 'wheelchair' })} />
-              <span>En roulant (fauteuil, poussette, valise)</span>
+              <span>En fauteuil roulant</span>
             </label>
           </div>
         </fieldset>
@@ -124,6 +128,24 @@ export function ModePage({ id }: { id: string }) {
                 La norme pour la voirie accessible est {LEGAL_MAX_SLOPE} %. Une rampe à 8 % se monte encore sur moins de 2 m.
               </p>
             </div>
+          )}
+          {/* the same descent limit as in « Mon espace » (Lot 2): only on foot, a rolling person's limit covers both ways */}
+          {draft.mobility === 'walk' && (
+            <>
+              <label className="check">
+                <input type="checkbox" checked={draft.constraints.maxDown != null} onChange={(e) => setC({ maxDown: e.target.checked ? LEGAL_MAX_SLOPE : null })} aria-describedby="max-down-hint" />
+                <span>Limiter aussi les descentes</span>
+              </label>
+              <p id="max-down-hint" className="hint">
+                Pour des genoux sensibles ou une charge lourde, une descente peut gêner plus qu’une montée. Aucune valeur médicale n’existe : réglez celle qui vous convient.
+              </p>
+              {draft.constraints.maxDown != null && (
+                <div className="field">
+                  <label htmlFor="max-down">Descente la plus raide acceptée, en %</label>
+                  <input id="max-down" type="number" min={2} max={15} step={0.5} value={draft.constraints.maxDown} onChange={(e) => setC({ maxDown: Number(e.target.value) })} />
+                </div>
+              )}
+            </>
           )}
         </fieldset>
 

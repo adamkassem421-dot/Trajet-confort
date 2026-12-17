@@ -544,7 +544,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
   // the modes for moving with a constraint are always offered, whatever the person chose to show
   const modes = profiles.filter((p) => !MOVING_NEEDS.includes(p.id) && (shownModes.includes(p.id) || p.id === activeProfile.id));
   const needModes = profiles.filter((p) => MOVING_NEEDS.includes(p.id));
-  const todayCount = [context.tired, context.needBreaks, context.livelyStreets].filter(Boolean).length;
+  const todayCount = [context.tired, context.needBreaks, context.livelyStreets, context.avoidSteps].filter(Boolean).length;
   const needs = needsText(personal);
 
   if (compact && outcome) {
@@ -775,6 +775,10 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
             <input type="checkbox" checked={context.livelyStreets} onChange={(e) => setContext({ ...context, livelyStreets: e.target.checked })} />
             <span>Préférer des rues fréquentées et éclairées</span>
           </label>
+          <label className="check">
+            <input type="checkbox" checked={!!context.avoidSteps} onChange={(e) => setContext({ ...context, avoidSteps: e.target.checked })} />
+            <span>Éviter les marches et les pavés aujourd’hui</span>
+          </label>
         </fieldset>
       </details>
 
@@ -815,7 +819,8 @@ function needsText(p: ReturnType<typeof useStore>['personal']): string {
   if (p.rolling) out.push('en fauteuil roulant');
   if (p.constraints.stairs === 'forbid') out.push('sans escaliers');
   else if (p.constraints.stairs === 'avoid') out.push('escaliers évités');
-  if (p.constraints.maxSlope !== null) out.push(`pente de ${p.constraints.maxSlope.toLocaleString('fr-FR')} % au plus`);
+  if (p.constraints.maxSlope !== null) out.push(`${p.rolling ? 'pente' : 'montée'} de ${p.constraints.maxSlope.toLocaleString('fr-FR')} % au plus`);
+  if (!p.rolling && p.constraints.maxDown != null) out.push(`descente de ${p.constraints.maxDown.toLocaleString('fr-FR')} % au plus`);
   if (p.constraints.minSidewalk !== null) out.push(`trottoirs de ${p.constraints.minSidewalk.toLocaleString('fr-FR')} m au moins`);
   if (p.constraints.avoidRough) out.push('pavés évités');
   if (p.breaks) out.push('bancs sur le chemin');

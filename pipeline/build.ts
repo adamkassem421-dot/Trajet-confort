@@ -605,6 +605,9 @@ async function main() {
   /* ---- 5. points of interest ---- */
   const flatPts = (fc: FeatureCollection) =>
     (fc.features as Feature<Point>[]).filter((f) => f.geometry).flatMap((f) => [µ(f.geometry.coordinates[0]!), µ(f.geometry.coordinates[1]!)]);
+  // RTE-001: wheelchair access and opening hours, in the same order as flatPts (-1 unknown)
+  const toiletInfo = (fc: FeatureCollection) =>
+    (fc.features as Feature<Point>[]).filter((f) => f.geometry).flatMap((f) => toiletTriplet(f.properties as Record<string, unknown>));
   const inBbox = (c: number[]) => c[0]! >= area.bbox[0] && c[0]! <= area.bbox[2] && c[1]! >= area.bbox[1] && c[1]! <= area.bbox[3];
   const stops = (stopsFc.features as Feature<Point>[])
     .filter((f) => f.geometry && inBbox(f.geometry.coordinates))
@@ -658,6 +661,7 @@ async function main() {
       id: String(p.gid ?? f.id),
       name: String(p.nom ?? 'Chantier'),
       detail: [p.nomchantier, p.precisionlocalisation].filter(Boolean).join(' – '),
+      ...(p.descripchantierinternet ? { note: String(p.descripchantierinternet) } : {}),
       type: String(p.typeperturbation ?? ''),
       start: (p.debutchantier as string) ?? null,
       end: (p.finchantier as string) ?? null,
@@ -686,6 +690,7 @@ async function main() {
     pois: {
       benches: flatPts(benches),
       toilets: flatPts(toilets),
+      toiletInfo: toiletInfo(toilets),
       fountains: flatPts(fountains),
       metro: (metro.features as Feature<Point>[])
         .filter((f) => f.geometry)
@@ -769,3 +774,25 @@ main().catch((err) => {
   console.error(err);
   process.exit(1);
 });
+
+/** [access 1/0/-1, opens, closes in minutes, -1 unknown] from the Métropole toilets layer. Hours
+ * are kept only when one daily span covers all seven days; anything else is left unknown. */
+export function toiletTriplet(p: Record<string, unknown>): [number, number, number] {
+  const access = p.acceshandi === true || p.acceshandi === 'true' ? 1 : p.acceshandi === false || p.acceshandi === 'false' ? 0 : -1;
+  let spec = p.openinghoursspecification as unknown;
+  if (typeof spec === 'string') {
+    try {
+      spec = JSON.parse(spec);
+    } catch {
+      spec = null;
+    }
+  }
+  const list = Array.isArray(spec) ? (spec as { opens?: string; closes?: string; dayOfWeek?: string[] }[]) : [];
+  const mins = (t?: string) => (t && /^\d{2}:\d{2}/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : -1);
+  if (list.length === 1 && (list[0]!.dayOfWeek?.length ?? 0) === 7) {
+    const o = mins(list[0]!.opens);
+    const c = mins(list[0]!.closes);
+    if (o >= 0 && c >= 0) return [access, o, c];
+  }
+  return [access, -1, -1];
+}

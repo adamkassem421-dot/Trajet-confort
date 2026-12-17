@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
-import { fmtDist, fmtDuration, fmtPct, plural, SCORE_COVERAGE_THRESHOLD, warningKinds } from '../../core/summary';
+import { fmtDist, fmtDuration, dataMix, fmtPct, plural, warningKinds } from '../../core/summary';
 import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
@@ -44,6 +44,11 @@ export function Results() {
 
   if (!outcome) return null;
   const { answer } = outcome;
+  /** closing gives the focus back to the button that opened the details */
+  function closeDetails(i: number) {
+    setDetails(false);
+    window.setTimeout(() => document.getElementById(`route-${i}-details`)?.focus(), 0);
+  }
   const routes = answer.ok ? answer.routes : [];
   const best = routes[0];
   return (
@@ -54,8 +59,9 @@ export function Results() {
       <Conditions outcome={outcome} />
       {answer.ok ? (
         <>
-          {answer.snapFrom > 60 && <p className="status status--warn">Le trajet commence à {Math.round(answer.snapFrom)} m du point demandé, sur le passage praticable le plus proche.</p>}
-          {answer.snapTo > 60 && <p className="status status--warn">Le trajet s’arrête à {Math.round(answer.snapTo)} m du point demandé, sur le passage praticable le plus proche.</p>}
+          {answer.single && <p className="status">{answer.single}</p>}
+          <GapNote end="from" gap={answer.snapFrom} moved={!!answer.moved?.from} />
+          <GapNote end="to" gap={answer.snapTo} moved={!!answer.moved?.to} />
           {outcome.transit && outcome.transitReason === 'faster' && (
             <TransitPanel
               transit={outcome.transit}
@@ -74,11 +80,18 @@ export function Results() {
                 outcome={outcome}
                 selected={selected === i}
                 onSelect={() => setSelected(i)}
+                detailsOpen={details && selected === i}
                 onDetails={() => {
+                  if (details && selected === i) return closeDetails(i);
                   setSelected(i);
                   setDetails(true);
                 }}
-              />
+              >
+                {/* UX-003: the details open right under their card, not after the comparison */}
+                {details && selected === i && (
+                  <RouteDetails route={r} index={i} reasons={answer.reasons[i] ?? []} outcome={outcome} heading={detailsHeading} onClose={() => closeDetails(i)} />
+                )}
+              </RouteCard>
             ))}
           </ol>
           {routes.length > 1 && (
@@ -87,9 +100,6 @@ export function Results() {
             </button>
           )}
           {compare && <Comparator routes={routes} />}
-          {details && routes[selected] && (
-            <RouteDetails route={routes[selected]!} index={selected} reasons={answer.reasons[selected] ?? []} outcome={outcome} heading={detailsHeading} onClose={() => setDetails(false)} />
-          )}
         </>
       ) : (
         <NoRoute outcome={outcome} />
@@ -126,17 +136,22 @@ function Conditions({ outcome }: { outcome: Outcome }) {
 
 /** Small comfort mark for the cards: the score only when the data supports it. */
 function ComfortMark({ route }: { route: RouteSummary }) {
-  // floor, not round: a route with any undocumented stretch never reads "100 % documenté"
-  const known = Math.floor(route.globalCoverage * 100);
+  // floored: a route with any estimated or unknown stretch never reads "100 % documenté"
+  const mix = dataMix(route.globalDocumented, route.globalEstimated);
   if (route.globalScore === null)
     return (
-      <span className="mark mark--none" title={`${known} % du trajet documenté, ${Math.round(SCORE_COVERAGE_THRESHOLD * 100)} % requis pour une note`}>
-        Non noté<span className="visually-hidden"> : {known} % du trajet documenté, {Math.round(SCORE_COVERAGE_THRESHOLD * 100)} % requis</span>
+      <span className="mark mark--none" title={`Données trop incertaines pour une note : ${mix}`}>
+        Non noté<span className="visually-hidden"> : données trop incertaines, {mix}</span>
       </span>
     );
   return (
     <span className="mark">
-      <b>{route.globalScore}</b>/100 confort<span className="visually-hidden">, calculé sur {known} % de données documentées</span>
+      {/* UX-005: says what the number is, and where its detail is */}
+      Confort selon vos réglages :{' '}
+      <span className="mark__score">
+        <b>{route.globalScore}</b>/100
+      </span>
+      <span className="visually-hidden">, données {mix}. Le détail est dans « Voir les détails ».</span>
     </span>
   );
 }
@@ -150,6 +165,8 @@ function RouteCard({
   selected,
   onSelect,
   onDetails,
+  detailsOpen,
+  children,
 }: {
   route: RouteSummary;
   index: number;
@@ -159,6 +176,8 @@ function RouteCard({
   selected: boolean;
   onSelect: () => void;
   onDetails: () => void;
+  detailsOpen: boolean;
+  children?: React.ReactNode;
 }) {
   const sched = schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration);
   const nextDay = crossesMidnight(sched.departure, sched.arrival);
@@ -192,10 +211,12 @@ function RouteCard({
         <a className={selected ? 'btn' : 'btn btn--quiet'} href={`#/guidage/${index}`} aria-describedby={titleId}>
           Démarrer<span className="visually-hidden"> : {route.title}</span>
         </a>
-        <button type="button" className="btn btn--quiet" onClick={onDetails}>
-          Voir les détails<span className="visually-hidden"> : {route.title}</span>
+        <button type="button" className="btn btn--quiet" id={`route-${index}-details`} aria-expanded={detailsOpen} onClick={onDetails}>
+          {detailsOpen ? 'Masquer les détails' : 'Voir les détails'}
+          <span className="visually-hidden"> : {route.title}</span>
         </button>
       </div>
+      {children}
     </li>
   );
 }
@@ -231,7 +252,12 @@ function Comparator({ routes }: { routes: RouteSummary[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row) => [
+              // on a phone the criterion gets a full-width line above its values (UX-001);
+              // screen readers keep the row header below, so this line is hidden from them
+              <tr key={`${row.label}-label`} className="compare__label" aria-hidden="true">
+                <td colSpan={routes.length + 1}>{row.label}</td>
+              </tr>,
               <tr key={row.label}>
                 <th scope="row">{row.label}</th>
                 {row.values.map((v, i) => (
@@ -240,8 +266,8 @@ function Comparator({ routes }: { routes: RouteSummary[] }) {
                     {row.best === i && <span className="visually-hidden"> (le mieux)</span>}
                   </td>
                 ))}
-              </tr>
-            ))}
+              </tr>,
+            ])}
           </tbody>
         </table>
       </div>
@@ -271,14 +297,10 @@ function RouteDetails({
   const darkTrip = outcome.light.planned !== 'day';
   return (
     <section className="details" aria-labelledby="details-title" style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }}>
-      <div className="details__head">
-        <h3 id="details-title" tabIndex={-1} ref={heading}>
-          <RouteSwatch role={route.role} /> {route.title}
-        </h3>
-        <button type="button" className="btn btn--quiet btn--small" onClick={onClose}>
-          Fermer les détails
-        </button>
-      </div>
+      {/* inside its card (UX-003): no second title and no second close button at the top (CRIT-4) */}
+      <h4 id="details-title" className="details__title" tabIndex={-1} ref={heading}>
+        Détails du trajet<span className="visually-hidden"> : {route.title}</span>
+      </h4>
 
       {reasons.length > 0 && (
         <ul className="reasons" aria-label={route.role === 'best' ? 'Pourquoi ce trajet' : 'Différences avec le trajet recommandé'}>
@@ -329,8 +351,10 @@ function RouteDetails({
 
       {near && (
         <p className="nearby">
-          <span className="nearby__title">À moins de {NEARBY_METRES} m du chemin :</span> {plural(near.benches, 'banc')}, {plural(near.toilets, 'toilettes publiques', 'toilettes publiques')},{' '}
-          {plural(near.fountains, 'point d’eau potable', 'points d’eau potable')}. <span className="hint">Fonctionnement et horaires non garantis.</span>
+          <span className="nearby__title">Depuis le chemin, à une rue au plus :</span> {amenitiesText(route.amenities, outcome.profile.mobility === 'wheelchair')}, {plural(near.benches, 'banc')} à moins de {NEARBY_METRES} m.{' '}
+          {(outcome.profile.extras.benches || outcome.context.needBreaks) && route.longestWithoutBench > 0 && <>Plus long passage sans banc : {fmtDist(route.longestWithoutBench)}. </>}
+          {outcome.profile.extras.toilets && route.amenities.toiletsOpen + route.amenities.toiletsHoursUnknown === 0 && <strong>Aucunes toilettes ouvertes à l’heure prévue sur ce chemin. </strong>}
+          <span className="hint">Fonctionnement non garanti : les fontaines sont déclarées d’eau potable par Eau du Grand Lyon, sans information sur leur mise en service.</span>
         </p>
       )}
       {route.heritage.length > 0 && (
@@ -364,6 +388,10 @@ function RouteDetails({
         <a className="btn btn--quiet" href={`#/pourquoi/${index}`}>
           Pourquoi ce trajet ?<span className="visually-hidden"> ({route.title})</span>
         </a>
+        {/* at the end of a long panel, closing is here rather than back at the top */}
+        <button type="button" className="btn btn--quiet" onClick={onClose}>
+          Masquer les détails<span className="visually-hidden"> : {route.title}</span>
+        </button>
       </div>
     </section>
   );
@@ -387,4 +415,53 @@ export function stairsText(r: Pick<RouteSummary, 'stairsVerified' | 'stairsSuspe
   const known = r.stairsVerified === 0 ? 'Aucun escalier connu' : plural(r.stairsVerified, 'escalier');
   if (!r.stairsSuspected) return r.stairsVerified === 0 ? 'Aucune connue' : known;
   return `${known}, ${plural(r.stairsSuspected, 'passage avec marches possible', 'passages avec marches possibles')}`;
+}
+
+/** "2 toilettes publiques (1 accessible en fauteuil ; ouvertes à l’heure prévue : 1, horaires inconnus : 1), 1 point d’eau potable" */
+function amenitiesText(a: RouteSummary['amenities'], wheelchair: boolean): string {
+  const parts: string[] = [];
+  if (a.toilets > 0) {
+    const detail: string[] = [];
+    if (a.toiletsAccessible > 0 || wheelchair) detail.push(`${a.toiletsAccessible} ${a.toiletsAccessible >= 2 ? 'accessibles' : 'accessible'} en fauteuil`);
+    const hours: string[] = [];
+    if (a.toiletsOpen > 0) hours.push(`ouvertes à l’heure prévue : ${a.toiletsOpen}`);
+    if (a.toiletsHoursUnknown > 0) hours.push(`horaires inconnus : ${a.toiletsHoursUnknown}`);
+    const closed = a.toilets - a.toiletsOpen - a.toiletsHoursUnknown;
+    if (closed > 0) hours.push(`fermées à l’heure prévue : ${closed}`);
+    if (hours.length) detail.push(hours.join(', '));
+    parts.push(`${plural(a.toilets, 'toilettes publiques', 'toilettes publiques')} (${detail.join(' ; ')})`);
+  } else parts.push('aucunes toilettes publiques');
+  parts.push(a.fountains > 0 ? plural(a.fountains, 'point d’eau potable', 'points d’eau potable') : 'aucun point d’eau potable');
+  return parts.join(', ');
+}
+
+/** Beyond this, the walk between the requested point and the network is long enough to check. */
+export const GAP_WARN = 150;
+/** Below this, the gap is the ordinary distance from an address to its street: nothing is said. */
+export const GAP_SAID = 60;
+
+/**
+ * The distance between the requested point and where the route really starts or ends (UX-007).
+ * Its look follows its weight: a moved point (not usable with the person's settings) or a long
+ * gap is a warning; an ordinary gap to the nearest street is a plain note.
+ */
+function GapNote({ end, gap, moved }: { end: 'from' | 'to'; gap: number; moved: boolean }) {
+  const m = Math.round(gap);
+  const start = end === 'from';
+  if (moved && gap > 15)
+    return (
+      <p className="status status--warn">
+        {start ? 'Le point de départ demandé n’est pas praticable avec vos réglages : le trajet commence à ' : 'La destination demandée n’est pas praticable avec vos réglages : le trajet s’arrête à '}
+        {m} m, au passage praticable le plus proche.
+      </p>
+    );
+  if (gap > GAP_WARN)
+    return (
+      <p className="status status--warn">
+        {start ? `Le trajet commence à ${m} m du point demandé` : `Le trajet s’arrête à ${m} m du point demandé`} : cette portion n’est pas calculée, vérifiez-la avant de partir.
+      </p>
+    );
+  if (gap > GAP_SAID)
+    return <p className="status status--note">{start ? `Départ pris sur la rue la plus proche, à ${m} m du point demandé.` : `Arrivée prise sur la rue la plus proche, à ${m} m du point demandé.`}</p>;
+  return null;
 }

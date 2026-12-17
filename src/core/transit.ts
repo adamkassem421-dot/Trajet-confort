@@ -115,15 +115,17 @@ export function findTransit(g: Graph, from: LonLat, to: LonLat, inputs: CostInpu
   const model = new CostModel(g, inputs);
   const MAX_WALK = 25 * 60 * 3; // generous cost bound (~25 min with penalties)
   // like the walking search, skip a nearest node that is cut off for this profile
+  // RTE-003: when every candidate is in a small area (the Fourvière plateau for a wheelchair,
+  // reached by funicular), keep the one that reaches the most, not merely the nearest
   const start = (p: LonLat) => {
-    let first: { node: number; r: ReturnType<typeof reach> } | null = null;
+    let most: { node: number; r: ReturnType<typeof reach>; n: number } | null = null;
     for (const node of g.nearestNodes(p, 4, SNAP_RADIUS)) {
       const r = reach(g, model, node, MAX_WALK);
-      first ??= { node, r };
       let n = 0;
       for (const t of r.time) if (Number.isFinite(t) && ++n > 30) return { node, r };
+      if (!most || n > most.n) most = { node, r, n };
     }
-    return first;
+    return most;
   };
   const sa = start(from);
   const sb = start(to);

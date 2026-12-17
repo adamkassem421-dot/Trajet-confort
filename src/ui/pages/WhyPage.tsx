@@ -1,5 +1,5 @@
 import type { RouteSummary } from '../../core/summary';
-import { fmtDist, fmtDuration, fmtPct } from '../../core/summary';
+import { dataMix, fmtDist, fmtDuration, fmtPct } from '../../core/summary';
 import { Relief } from '../components/Relief';
 import { Score } from '../components/Results';
 import { useStore } from '../store';
@@ -68,7 +68,7 @@ export function WhyPage({ index }: { index: number }) {
       <ul>
         {route.criteria.map((c) => (
           <li key={c.key}>
-            <strong>{c.label}</strong> : {c.note} {c.coverage < 1 && <span className="hint">(données disponibles sur {Math.round(c.coverage * 100)} % du trajet)</span>}
+            <strong>{c.label}</strong> : {c.note} {c.documented < 1 && <span className="hint">(données : {dataMix(c.documented, c.estimated)})</span>}
           </li>
         ))}
       </ul>
