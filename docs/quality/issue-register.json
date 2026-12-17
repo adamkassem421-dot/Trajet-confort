@@ -105,7 +105,7 @@
       "id": "UX-001",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Confirmed",
+      "status": "Ready for retest",
       "component": "Results: comparator on phone",
       "feature_areas": [
         "compare",
@@ -116,7 +116,7 @@
         "PERSONA-LOW-VISION-01"
       ],
       "problem": "Le tableau du comparateur est serré sur 320 px.",
-      "evidence": "Critique Impeccable Sprint 4 (rapport du Sprint 4).",
+      "evidence": "Critique Impeccable Sprint 4 (rapport du Sprint 4). | iteration-003 : capture 320 px avant/après dans apercu/iteration-003 ; aucune cellule plus étroite que son mot le plus long.",
       "acceptance_criterion": "Étant donné un écran de 320 px et texte à 100 %, alors chaque cellule du comparateur se lit sans troncature ni défilement horizontal.",
       "found_by": "critique Impeccable Sprint 4",
       "first_detected": "iteration-000",
@@ -124,17 +124,20 @@
       "related_user_stories": [
         "US-041"
       ],
-      "proposed_solution": null,
-      "tests": [],
-      "last_tested": "iteration-000",
+      "proposed_solution": "Sur un écran de 30 rem ou moins, chaque critère passe sur sa propre ligne pleine largeur au-dessus de ses valeurs ; les trois valeurs se partagent la largeur, mots entiers. Les lecteurs d’écran gardent l’en-tête de ligne (la ligne visible leur est masquée).",
+      "tests": [
+        "tests/e2e/app.spec.ts › UX-001 (320 px, axe)"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "UX-002",
       "kind": "proposal",
       "severity": "Low",
-      "status": "New",
+      "status": "Ready for retest",
       "component": "Map: credits language",
       "feature_areas": [
         "map",
@@ -150,11 +153,14 @@
       "first_detected": "iteration-000",
       "app_version": "main 13080d6",
       "related_user_stories": [],
-      "proposed_solution": null,
-      "tests": [],
-      "last_tested": "iteration-000",
+      "proposed_solution": "Crédits des tuiles traduits (« Données : » au lieu de « Data from »), liens et ayants droit inchangés ; boutons du contrôle nommés en français.",
+      "tests": [
+        "tests/mapcredits.test.ts"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "ACC-001",
@@ -379,7 +385,7 @@
       "id": "UX-003",
       "kind": "hypothesis",
       "severity": "Medium",
-      "status": "Under investigation",
+      "status": "Ready for retest",
       "component": "Results details placement (phone)",
       "feature_areas": [
         "results"
@@ -389,7 +395,7 @@
         "PERSONA-COGNITIVE-01"
       ],
       "problem": "Les détails s'ouvrent après le bouton « Comparer », loin de la carte cliquée ; sur téléphone ils sont hors écran. Le focus va bien au titre des détails (test e2e), mais le lien visuel avec la carte est perdu.",
-      "evidence": "Fresh run iteration-001 (arbre d'accessibilité) ; déjà relevé par la critique Sprint 4.",
+      "evidence": "Fresh run iteration-001 (arbre d'accessibilité) ; déjà relevé par la critique Sprint 4. | iteration-003 : avant, sur 320 px, la carte choisie était 2 450 px au-dessus du titre des détails.",
       "acceptance_criterion": "Étant donné un téléphone 390×844, quand j'ouvre les détails d'un trajet, alors ils apparaissent sous cette carte ou l'écran y défile avec le focus.",
       "found_by": "PERSONA-FRESH-01",
       "first_detected": "iteration-001",
@@ -397,11 +403,14 @@
       "related_user_stories": [
         "US-041"
       ],
-      "proposed_solution": null,
-      "tests": [],
-      "last_tested": "iteration-001",
+      "proposed_solution": "Les détails s’ouvrent dans la carte du trajet, juste sous ses boutons ; le bouton devient « Masquer les détails » (aria-expanded) ; fermer rend le focus au bouton.",
+      "tests": [
+        "tests/e2e/app.spec.ts › UX-003 (desktop et mobile, axe)"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "UX-004",
@@ -434,7 +443,7 @@
       "id": "UX-005",
       "kind": "proposal",
       "severity": "Low",
-      "status": "New",
+      "status": "Ready for retest",
       "component": "Results: comfort mark meaning",
       "feature_areas": [
         "results"
@@ -451,17 +460,20 @@
       "related_user_stories": [
         "US-046"
       ],
-      "proposed_solution": null,
-      "tests": [],
-      "last_tested": "iteration-001",
+      "proposed_solution": "La marque se lit « Confort selon vos réglages : N/100 » ; les lecteurs d’écran entendent en plus où est le détail.",
+      "tests": [
+        "tests/e2e/app.spec.ts › the comfort mark says what it rests on"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "UX-006",
       "kind": "proposal",
       "severity": "Low",
-      "status": "New",
+      "status": "Ready for retest",
       "component": "Results: best route title",
       "feature_areas": [
         "results",
@@ -477,17 +489,21 @@
       "first_detected": "iteration-001",
       "app_version": "main 13080d6",
       "related_user_stories": [],
-      "proposed_solution": null,
-      "tests": [],
-      "last_tested": "iteration-001",
+      "proposed_solution": "Quand rien n’est personnalisé (« Mon quotidien » tel que livré, rien pour aujourd’hui), le meilleur trajet s’appelle « Le plus équilibré » ; « Le plus adapté à vous » dès qu’un réglage change.",
+      "tests": [
+        "tests/router.test.ts › UX-006 (2 cas)",
+        "tests/e2e/app.spec.ts › an everyday walk"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "UX-007",
       "kind": "proposal",
       "severity": "Low",
-      "status": "New",
+      "status": "Ready for retest",
       "component": "Results: snap distance banner",
       "feature_areas": [
         "results"
@@ -502,11 +518,13 @@
       "first_detected": "iteration-001",
       "app_version": "main 13080d6",
       "related_user_stories": [],
-      "proposed_solution": null,
+      "proposed_solution": "L’écart entre le point demandé et le départ réel suit sa gravité : point non praticable avec les réglages ou écart de plus de 150 m = avertissement ; de 60 à 150 m = simple note sans encadré (« Départ pris sur la rue la plus proche, à 76 m »). Rien n’est retiré automatiquement.",
       "tests": [],
-      "last_tested": "iteration-001",
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Seuils 60 m et 150 m dans Results.tsx (GAP_SAID, GAP_WARN), à reporter dans « Paramètres et méthodes ». Pas de test automatique du rendu (le géocodeur simulé ne donne que 76 m)."
     },
     {
       "id": "ACC-003",
@@ -756,6 +774,64 @@
       "related_user_stories": [],
       "proposed_solution": null,
       "tests": []
+    },
+    {
+      "kind": "issue",
+      "status": "Ready for retest",
+      "found_by": "main session (orchestrator), relecture du code §12",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)",
+      "id": "GUIDE-003",
+      "severity": "Medium",
+      "component": "Guidance: recalculation",
+      "feature_areas": [
+        "guidance"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-BLIND-01"
+      ],
+      "problem": "Après « Partir maintenant », « Recalculer depuis ma position » ou un recalcul en route, le guidage suivait toujours le premier trajet (#/guidage/0), même si la personne en avait choisi un autre, sans dire ce qui changeait. Une réponse GPS ou un calcul arrivé après la fin ou après avoir quitté la page pouvait encore agir.",
+      "evidence": "Lecture de GuidancePage.tsx (trois redirections fixes vers #/guidage/0).",
+      "acceptance_criterion": "Étant donné un trajet choisi puis recalculé, alors le guidage suit le trajet de même nature (même nom, sinon même rôle, sinon le plus de rues communes) et annonce la durée avant/après ; s’il n’existe plus, il le dit. Après la fin ou en quittant la page, aucune réponse tardive ne relance le GPS ni la voix.",
+      "proposed_solution": "matchRoute (core/guidance.ts) ; garde « alive » et contrôles de phase sur les réponses tardives ; le message de changement est dit par le nouveau guidage.",
+      "tests": [
+        "tests/guidance.test.ts › matchRoute (5 cas)",
+        "tests/e2e/app.spec.ts › §12 leaving now"
+      ]
+    },
+    {
+      "kind": "issue",
+      "status": "Ready for retest",
+      "found_by": "axe (target-size) pendant la correction de UX-002",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)",
+      "id": "UX-008",
+      "severity": "Medium",
+      "component": "Map: credits on phone",
+      "feature_areas": [
+        "map"
+      ],
+      "affected_personas": [
+        "PERSONA-LOW-VISION-01"
+      ],
+      "problem": "Sur téléphone, le bouton des crédits de la carte (en bas à droite) était en partie caché par le volet du trajet ; l’icône apparaissait deux fois et le bouton était nommé en anglais.",
+      "evidence": "axe : « partially obscured, 7 px by 44 px ». Les tests précédents ne le voyaient pas car les tuiles simulées n’arrivent jamais.",
+      "acceptance_criterion": "Étant donné la carte plein écran sur un téléphone, volet ouvert, alors le bouton des crédits est entier, de 40 px, nommé en français, et axe ne relève rien.",
+      "proposed_solution": "Crédits placés sous les boutons de zoom, bouton de 40 px au style des autres, chevron des listes de l’application retiré, repliés une fois au départ sur téléphone.",
+      "tests": [
+        "tests/e2e/app.spec.ts › on a phone the map opens full screen (axe)"
+      ]
     }
   ]
 }
