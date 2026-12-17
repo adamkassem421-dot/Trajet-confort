@@ -55,8 +55,16 @@ export function Results() {
       {answer.ok ? (
         <>
           {answer.single && <p className="status">{answer.single}</p>}
-          {answer.snapFrom > 60 && <p className="status status--warn">Le trajet commence à {Math.round(answer.snapFrom)} m du point demandé, sur le passage praticable le plus proche.</p>}
-          {answer.snapTo > 60 && <p className="status status--warn">Le trajet s’arrête à {Math.round(answer.snapTo)} m du point demandé, sur le passage praticable le plus proche.</p>}
+          {answer.moved?.from && answer.snapFrom > 15 ? (
+            <p className="status status--warn">Le point de départ demandé n’est pas praticable avec vos réglages : le trajet commence à {Math.round(answer.snapFrom)} m, au passage praticable le plus proche.</p>
+          ) : (
+            answer.snapFrom > 60 && <p className="status status--warn">Le trajet commence à {Math.round(answer.snapFrom)} m du point demandé, sur le passage praticable le plus proche.</p>
+          )}
+          {answer.moved?.to && answer.snapTo > 15 ? (
+            <p className="status status--warn">La destination demandée n’est pas praticable avec vos réglages : le trajet s’arrête à {Math.round(answer.snapTo)} m, au passage praticable le plus proche.</p>
+          ) : (
+            answer.snapTo > 60 && <p className="status status--warn">Le trajet s’arrête à {Math.round(answer.snapTo)} m du point demandé, sur le passage praticable le plus proche.</p>
+          )}
           {outcome.transit && outcome.transitReason === 'faster' && (
             <TransitPanel
               transit={outcome.transit}

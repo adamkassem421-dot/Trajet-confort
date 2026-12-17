@@ -27,7 +27,18 @@ export interface RouteRequest {
 }
 
 export type RouteOutcome =
-  | { ok: true; routes: RawRoute[]; fromNode: number; toNode: number; snapFrom: number; snapTo: number; referenceTime: number; single?: string }
+  | {
+      ok: true;
+      routes: RawRoute[];
+      fromNode: number;
+      toNode: number;
+      snapFrom: number;
+      snapTo: number;
+      referenceTime: number;
+      single?: string;
+      /** the start or end was moved off the nearest node because that node is unusable for this profile */
+      moved?: { from: boolean; to: boolean };
+    }
   | { ok: false; reason: 'outside' | 'same-place' | 'no-route'; message: string };
 
 class MinHeap {
@@ -153,6 +164,9 @@ export function overlap(g: Graph, a: number[], b: number[]): number {
 
 export const MAX_OVERLAP = 0.7;
 
+/** Furthest an endpoint is moved off an unusable node inside an area that is an island for the profile. */
+export const ISLAND_MOVE = 60;
+
 /** Fewer usable nodes than this around a point means it sits in an isolated pocket. */
 export const POCKET_SIZE = 30;
 
@@ -205,19 +219,38 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
   };
 
   let fastestEdges = dijkstra(g, fromNode, toNode, fastestEval);
+  const nearFrom = fromNode;
+  const nearTo = toNode;
   if (!fastestEdges && (isPocket(g, fromNode, fastestEval) || isPocket(g, toNode, fastestEval))) {
     // The nearest node is cut off for this profile (an estimated-steep path in the middle of a
     // square, say): move the point to another node close by that opens onto the wider network.
     // Never used when the network around is large, so an obstacle is never jumped over.
-    for (const [a, b] of g.snapPairs(req.from, req.to)) {
-      if (a === fromNode && b === toNode) continue;
-      if (isPocket(g, a, fastestEval) || isPocket(g, b, fastestEval)) continue;
-      fastestEdges = dijkstra(g, a, b, fastestEval);
-      if (fastestEdges) {
-        fromNode = a;
-        toNode = b;
-        break;
+    // Second pass (RTE-003): a whole area may be an island for this profile, such as the
+    // Fourvière plateau for a wheelchair, reached by funicular; inside it, any usable node
+    // close by is accepted, and the move is always said.
+    // An endpoint is moved in that pass only off a node with no usable section at all, and by
+    // ISLAND_MOVE metres at most from the requested point, so no flight of steps is jumped.
+    const isolated = (n: number) => {
+      for (let k = g.adjStart[n]!; k < g.adjStart[n + 1]!; k++) {
+        const s = g.adjEdge[k]!;
+        if (!fastestEval(edgeId(s), s >= 0).forbidden || !fastestEval(edgeId(s), s < 0).forbidden) return false;
       }
+      return true;
+    };
+    const islandOk = (n: number, near: number, p: LonLat) => n === near || (isolated(near) && haversine(p, g.nodeLonLat(n)) <= ISLAND_MOVE);
+    for (const allowPocket of [false, true]) {
+      for (const [a, b] of g.snapPairs(req.from, req.to)) {
+        if (a === fromNode && b === toNode) continue;
+        if (!allowPocket && (isPocket(g, a, fastestEval) || isPocket(g, b, fastestEval))) continue;
+        if (allowPocket && !(islandOk(a, nearFrom, req.from) && islandOk(b, nearTo, req.to))) continue;
+        fastestEdges = dijkstra(g, a, b, fastestEval);
+        if (fastestEdges) {
+          fromNode = a;
+          toNode = b;
+          break;
+        }
+      }
+      if (fastestEdges) break;
     }
   }
   if (!fastestEdges) {
@@ -294,5 +327,6 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
     single = fasterTwin
       ? `Un seul trajet proposé : une variante fait gagner ${fasterTwin} min, mais elle suit presque le même chemin (plus de ${Math.round(MAX_OVERLAP * 100)} % en commun) en passant par des rues moins adaptées à vos réglages.`
       : `Un seul trajet proposé : aucun autre chemin assez différent (moins de ${Math.round(MAX_OVERLAP * 100)} % en commun) ne reste dans la limite de détour.`;
-  return { ok: true, routes, fromNode, toNode, snapFrom, snapTo, referenceTime, ...(single ? { single } : {}) };
+  const moved = fromNode !== nearFrom || toNode !== nearTo ? { from: fromNode !== nearFrom, to: toNode !== nearTo } : undefined;
+  return { ok: true, routes, fromNode, toNode, snapFrom, snapTo, referenceTime, ...(single ? { single } : {}), ...(moved ? { moved } : {}) };
 }

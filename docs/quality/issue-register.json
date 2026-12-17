@@ -70,7 +70,7 @@
       "id": "RTE-003",
       "kind": "issue",
       "severity": "High",
-      "status": "Confirmed",
+      "status": "Ready for retest",
       "component": "Routing: Fourvière esplanade",
       "feature_areas": [
         "routing",
@@ -82,7 +82,7 @@
         "PERSONA-WHEELCHAIR-POWERED-01"
       ],
       "problem": "En fauteuil, Saint-Jean → Fourvière : aucun trajet. Le funiculaire F2 est trouvé mais les ~100 m jusqu'à l'esplanade sont refusés (pentes estimées > 7 %).",
-      "evidence": "Banc d'essai 17-12 ; limite connue depuis v1 (mémoire projet).",
+      "evidence": "Banc d'essai 17-12 ; limite connue depuis v1 (mémoire projet). | iteration-003 : station F2 → belvédère praticable (pentes mesurées 1 à 2 %) ; rue Roger Radisson 6 % mesurée et montée Cardinal Decourtray 14 % mesurée, refusées à juste titre. Résultat : F2 depuis Vieux Lyon, 12 min, la marche s’arrête à 47 m du point demandé et l’écran le dit.",
       "acceptance_criterion": "Étant donné le besoin fauteuil, quand je demande Saint-Jean → basilique de Fourvière, alors l'appli propose F2 + un cheminement documenté, ou explique précisément le tronçon inconnu sans l'assouplir en silence.",
       "found_by": "banc d'essai critères d'acceptation (autre fil, 17-12)",
       "first_detected": "iteration-000",
@@ -91,11 +91,15 @@
         "US-007",
         "US-034"
       ],
-      "proposed_solution": "Données de pente mesurées (LiDAR Grand Lyon) sur l'esplanade ; jamais d'assouplissement silencieux.",
-      "tests": [],
-      "last_tested": "iteration-000",
+      "proposed_solution": "Cause : ce n’était pas F2. Le point « basilique » tombe sur une allée du jardin du Rosaire (pentes estimées 17 à 25 %), et la recherche à pied comme celle en TCL gardaient ce nœud isolé. Désormais, dans une zone qui est un îlot pour le profil (le plateau, atteint par F2), une extrémité sans aucun passage utilisable est déplacée de 60 m au plus, et toujours annoncée ; la recherche TCL garde le point de départ ou d’arrivée qui atteint le plus de rues. La limite de 5 % n’est pas assouplie. Protocole de terrain : docs/research/terrain/protocole-fourviere-chantiers.md.",
+      "tests": [
+        "tests/trip.test.ts › RTE-003 Fourvière in a wheelchair",
+        "tests/router.test.ts (non-régression : jamais de saut de marches, cas existants)"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "UX-001",

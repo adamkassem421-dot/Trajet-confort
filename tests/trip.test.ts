@@ -246,3 +246,17 @@ describe('modes and personal constraints', () => {
     expect(b.walk.routes[0]!.heritage.length).toBeGreaterThanOrEqual(a.walk.routes[0]!.heritage.length);
   });
 });
+
+describe('RTE-003: Fourvière in a wheelchair', () => {
+  it('proposes the F2 funicular and says where the usable walk ends, without relaxing the slope limit', async () => {
+    const a = await planTrip(network, request({ from: [4.827, 45.7608], to: [4.8226, 45.7623], profile: presetById('fauteuil') }), fixed(23));
+    // no walking route: the slopes up the hill are above the 5 % limit
+    expect(a.walk.ok).toBe(false);
+    expect(a.transit?.option.legs.map((l) => l.line)).toEqual(['F2']);
+    // the basilica point sits on a steep garden path: the walk stops short, and the gap is given
+    expect(a.transit!.endGap).toBeGreaterThan(25);
+    expect(a.transit!.endGap).toBeLessThan(80);
+    expect(presetById('fauteuil').constraints.maxSlope).toBe(5);
+  });
+});
+
