@@ -60,6 +60,16 @@
       "tool_uses": 13,
       "duration_ms": 260561,
       "findings": "3 new (TRUST-004, PERS-001, PERS-002) + 1 hypothesis (PERS-003)"
+    },
+    {
+      "iteration": "iteration-003",
+      "agent": "ttc-design-critic",
+      "persona": null,
+      "mode": "independent critique, 6 screens × phone/desktop, dark, 200 % text",
+      "total_tokens": 35708,
+      "tool_uses": 16,
+      "duration_ms": 139032,
+      "findings": "8 (DES-001 to DES-006; 6 fixed, 1 rejected with justification, 1 open)"
     }
   ]
 }

@@ -832,6 +832,173 @@
       "tests": [
         "tests/e2e/app.spec.ts › on a phone the map opens full screen (axe)"
       ]
+    },
+    {
+      "kind": "issue",
+      "found_by": "ttc-design-critic (agent, iteration-003)",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "affected_personas": [
+        "PERSONA-LOW-VISION-01"
+      ],
+      "status": "Ready for retest",
+      "fixed_by": "main session (orchestrator)",
+      "id": "DES-001",
+      "severity": "High",
+      "component": "Results at 200 % text",
+      "feature_areas": [
+        "results",
+        "accessibility"
+      ],
+      "problem": "À texte 200 % sur téléphone, la page des résultats défilait de côté (111 px, puis 20 px détails ouverts) et la note « 67/100 » se coupait en « 6 /10 » + « 7 0 ».",
+      "evidence": "Critique iteration-003 (CRIT-1, CRIT-2), mesures scrollWidth 501 et 410 pour 390. Cause : le titre « Le plus équilibré » (mot plus long) et la colonne de la grille dimensionnée sur le contenu.",
+      "acceptance_criterion": "Étant donné un téléphone de 390 px et le texte double, alors la page des résultats, détails ouverts ou non, ne défile pas de côté et la note reste d’un seul tenant.",
+      "proposed_solution": "En-tête de carte qui passe à la ligne, colonne de grille minmax(0, 1fr), légende de carte bornée, note dans un bloc insécable.",
+      "tests": [
+        "tests/e2e/app.spec.ts › CRIT-1/2 (desktop et mobile)"
+      ]
+    },
+    {
+      "kind": "issue",
+      "found_by": "ttc-design-critic (agent, iteration-003)",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "affected_personas": [
+        "PERSONA-LOW-VISION-01"
+      ],
+      "status": "Ready for retest",
+      "fixed_by": "main session (orchestrator)",
+      "id": "DES-002",
+      "severity": "Medium",
+      "component": "Results: details inside the card",
+      "feature_areas": [
+        "results"
+      ],
+      "problem": "Détails ouverts : titre du trajet répété et deux boutons de fermeture aux noms différents (« Masquer les détails » et « Fermer les détails »).",
+      "evidence": "Critique iteration-003 (CRIT-4).",
+      "acceptance_criterion": "Étant donné des détails ouverts, alors le titre du trajet n’apparaît qu’une fois et les deux façons de fermer portent le même nom.",
+      "proposed_solution": "Titre interne « Détails du trajet » (h4) ; « Masquer les détails » en haut de la carte et à la fin du panneau.",
+      "tests": [
+        "tests/e2e/app.spec.ts › UX-003"
+      ]
+    },
+    {
+      "kind": "issue",
+      "found_by": "ttc-design-critic (agent, iteration-003)",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "affected_personas": [
+        "PERSONA-LOW-VISION-01"
+      ],
+      "status": "Ready for retest",
+      "fixed_by": "main session (orchestrator)",
+      "id": "DES-003",
+      "severity": "Low",
+      "component": "Comfort: data shares",
+      "feature_areas": [
+        "comfort"
+      ],
+      "problem": "Les parts « mesuré ou documenté » et « estimé » ne faisaient pas 100 % (98 + 1) sans dire ce qu’était le reste ; un segment de 1 % est invisible sur la barre.",
+      "evidence": "Critique iteration-003 (CRIT-5).",
+      "acceptance_criterion": "Étant donné un trajet avec une part sans aucune donnée d’au moins 1 %, alors le texte la nomme « sans donnée ».",
+      "proposed_solution": "dataMix nomme la part sans donnée ; la barre reste en deux motifs (plein, pointillé).",
+      "tests": [
+        "tests/router.test.ts › TRUST-002"
+      ]
+    },
+    {
+      "kind": "issue",
+      "found_by": "ttc-design-critic (agent, iteration-003)",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "affected_personas": [
+        "PERSONA-LOW-VISION-01"
+      ],
+      "id": "DES-004",
+      "severity": "Low",
+      "status": "Rejected with justification",
+      "component": "Typography: slashed zero",
+      "feature_areas": [
+        "design"
+      ],
+      "problem": "Le zéro barré apparaît dans le texte courant (« 120 m », « 0 »).",
+      "evidence": "Critique iteration-003 (CRIT-6).",
+      "acceptance_criterion": "Sans objet : le comportement est voulu.",
+      "proposed_solution": null,
+      "tests": [],
+      "notes": "Le zéro barré est dessiné ainsi par Atkinson Hyperlegible, police choisie pour distinguer 0 et O pour les personnes malvoyantes ; Adam a demandé de la garder. Aucun réglage de police ne l’active.",
+      "fixed_by": null,
+      "justification": "Le zéro barré est dessiné ainsi par Atkinson Hyperlegible, police choisie pour distinguer 0 et O pour les personnes malvoyantes ; Adam a demandé de la garder. Aucun réglage de police ne l’active."
+    },
+    {
+      "kind": "issue",
+      "found_by": "ttc-design-critic (agent, iteration-003)",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "affected_personas": [
+        "PERSONA-INJURY-01"
+      ],
+      "status": "Ready for retest",
+      "fixed_by": "main session (orchestrator)",
+      "id": "DES-005",
+      "severity": "Low",
+      "component": "Mode page: descent limit",
+      "feature_areas": [
+        "profile"
+      ],
+      "problem": "« Limiter aussi les descentes » existait dans Mon espace mais pas sur la page d’un mode.",
+      "evidence": "Critique iteration-003 (CRIT-8) ; revue des 4 personas mobilité.",
+      "acceptance_criterion": "Étant donné la page d’un mode à pied, alors on peut limiter les descentes et la valeur est enregistrée.",
+      "proposed_solution": "Même champ sur la page d’un mode, à pied seulement.",
+      "tests": [
+        "tests/e2e/app.spec.ts › the descent limit can be set on a mode page too"
+      ]
+    },
+    {
+      "kind": "issue",
+      "found_by": "ttc-design-critic (agent, iteration-003)",
+      "first_detected": "iteration-003",
+      "app_version": "ttc-iteration-003",
+      "related_user_stories": [],
+      "last_tested": "iteration-003",
+      "last_verification": null,
+      "regression_history": [],
+      "affected_personas": [
+        "PERSONA-LOW-VISION-01"
+      ],
+      "id": "DES-006",
+      "severity": "Low",
+      "status": "New",
+      "component": "Mode page buttons, map pill",
+      "feature_areas": [
+        "design"
+      ],
+      "problem": "Page d’un mode sur téléphone : « Enregistrer le mode » et « Revenir aux réglages d’origine » de hauteurs différentes ; pastille « Fond : Standard » proche du repère d’arrivée.",
+      "evidence": "Critique iteration-003 (CRIT-7, CRIT-8).",
+      "acceptance_criterion": "Étant donné la page d’un mode sur 390 px, alors les deux boutons ont la même hauteur ; la pastille de fond ne recouvre aucun repère.",
+      "proposed_solution": null,
+      "tests": [],
+      "fixed_by": null
     }
   ]
 }
