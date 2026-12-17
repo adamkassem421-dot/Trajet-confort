@@ -627,6 +627,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
           </span>
           <button type="button" className="link-btn" aria-expanded={pickWhen} aria-controls="when-box" aria-describedby="when-value" onClick={() => setPickWhen((o) => !o)}>
             {pickWhen ? 'Fermer' : 'Modifier'}
+            <span className="visually-hidden"> l’heure de départ</span>
           </button>
         </div>
         {pickWhen && (
@@ -687,6 +688,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
           </span>
           <button ref={modeToggle} type="button" className="link-btn" aria-expanded={pickMode} aria-controls="mode-box" aria-describedby="mode-value" onClick={() => setPickMode((o) => !o)}>
             {pickMode ? 'Fermer' : 'Modifier'}
+            <span className="visually-hidden"> le mode</span>
           </button>
         </div>
         {pickMode && (

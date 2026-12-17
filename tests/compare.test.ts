@@ -97,3 +97,17 @@ describe('rolling in a wheelchair', () => {
     expect(p.constraints.maxSlope).toBe(8);
   });
 });
+
+describe('warningKinds (TRUST-001)', () => {
+  it('names each kind of point to check once, in order of appearance', async () => {
+    const { warningKinds } = await import('../src/core/summary');
+    expect(
+      warningKinds([
+        { kind: 'works', text: 'Chantier : A' },
+        { kind: 'slope', text: 'Pente estimée' },
+        { kind: 'works', text: 'Chantier : B' },
+      ]),
+    ).toBe('chantier, pente');
+    expect(warningKinds([])).toBe('');
+  });
+});

@@ -1106,6 +1106,7 @@ input[aria-invalid='true'] {
 }
 .warnings li::before {
   content: '!';
+  content: '!' / ''; /* decorative: screen readers already hear « à vérifier » */
   position: absolute;
   left: 0.6rem;
   top: 0.5rem;
@@ -1992,6 +1993,7 @@ th {
 }
 .mark--warn::before {
   content: '!';
+  content: '!' / ''; /* decorative: screen readers already hear « à vérifier » */
   display: inline-grid;
   place-items: center;
   width: 1rem;

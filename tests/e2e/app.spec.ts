@@ -1,29 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-
-/** Address search, weather and map tiles are answered locally so the tests run offline. */
-async function offline(page: Page) {
-  await page.route('https://data.geopf.fr/geocodage/**', (route) => {
-    const text = new URL(route.request().url()).searchParams.get('text') ?? '';
-    const places: Record<string, [number, number, string]> = {
-      bellecour: [4.832, 45.7578, 'Place Bellecour'],
-      terreaux: [4.8341, 45.7672, 'Place des Terreaux'],
-      'croix-rousse': [4.832491, 45.775546, 'Place de la Croix-Rousse'],
-    };
-    const hit = Object.entries(places).find(([k]) => text.toLowerCase().includes(k));
-    const results = hit ? [{ x: hit[1][0], y: hit[1][1], fulltext: `${hit[1][2]}, 69001 Lyon`, kind: 'street', city: 'Lyon', zipcode: '69001' }] : [];
-    return route.fulfill({ json: { results } });
-  });
-  await page.route('https://api.open-meteo.com/**', (route) => {
-    const now = Date.now();
-    const time = Array.from({ length: 48 }, (_, i) => new Date(now - 3600_000 + i * 3600_000).toISOString().slice(0, 13) + ':00');
-    const fill = (v: number) => time.map(() => v);
-    return route.fulfill({
-      json: { hourly: { time, temperature_2m: fill(14), apparent_temperature: fill(13), precipitation: fill(0), precipitation_probability: fill(5), wind_speed_10m: fill(8), weather_code: fill(1) } },
-    });
-  });
-  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
-}
+import { offline } from './offline';
 
 async function pick(page: Page, label: string, text: string) {
   await page.getByRole('combobox', { name: label }).fill(text);
@@ -82,7 +59,7 @@ test.beforeEach(async ({ page }) => {
 test('an everyday walk gives compact, explained routes', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
-  await expect(page.getByRole('button', { name: 'Le plus adapté à vous' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Le plus adapté à vous', exact: true })).toBeVisible();
   const card = page.locator('.route').first();
   await expect(card.getByRole('link', { name: 'Démarrer' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Voir les détails' })).toBeVisible();
@@ -367,6 +344,10 @@ test('guidance far from the start asks what to do first', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Suivre les étapes sans GPS' })).toBeVisible();
   await page.getByRole('button', { name: 'Suivre les étapes sans GPS' }).click();
   await expect(page.getByText(/Étape 1 sur/)).toBeVisible();
+  // GUIDE-001: focus lands on the current step, not on the page body
+  await expect(page.locator('.instruction')).toBeFocused();
+  // GUIDE-002: the live region holds the step number with the instruction
+  await expect(page.locator('.instruction[aria-live="polite"]')).toContainText(/Étape 1 sur/);
   await axe(page);
 });
 
@@ -439,4 +420,31 @@ test('leaving a running guidance asks first', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Oui, arrêter le guidage et revenir aux trajets' })).toBeVisible();
   await page.getByRole('button', { name: 'Continuer le guidage' }).click();
   await expect(page.locator('.instruction')).toBeVisible();
+});
+
+/* ---------- regression tests from persona findings (docs/quality/issue-register.json) ---------- */
+
+test('ACC-001: each action names its route, and the two "Modifier" buttons say what they change', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Modifier l’heure de départ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Modifier le mode' })).toBeVisible();
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  const titles = await page.locator('.route .route__title').allInnerTexts();
+  const starts = await page.locator('.route').getByRole('link', { name: /^Démarrer : / }).evaluateAll((els) => els.map((e) => e.textContent?.trim()));
+  const details = await page.locator('.route').getByRole('button', { name: /^Voir les détails : / }).count();
+  expect(starts.length).toBe(titles.length);
+  expect(new Set(starts).size).toBe(starts.length);
+  expect(details).toBe(titles.length);
+  // ACC-001 residual: the details panel's actions name the route too
+  await page.locator('.route').first().getByRole('button', { name: /^Voir les détails : / }).click();
+  await expect(page.getByRole('link', { name: 'Démarrer', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^Pourquoi ce trajet \? \(/ }).first()).toBeVisible();
+});
+
+test('ACC-002 / TRUST-001: a card says what its points to check are, without reading the "!" glyph', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  const marks = page.locator('.route .mark--warn');
+  test.skip((await marks.count()) === 0, 'no route with a point to check in today’s data');
+  for (const text of await marks.allInnerTexts()) expect(text).toMatch(/à vérifier : \p{L}/u);
+  expect(await marks.first().ariaSnapshot()).not.toContain('!');
 });

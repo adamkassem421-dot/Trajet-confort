@@ -81,6 +81,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const panel = useRef<HTMLDivElement>(null);
+  const stepBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     save('guidance', settings);
@@ -100,6 +101,8 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   useEffect(() => {
     // each question and the end screen take the focus, so a screen reader hears them
     if (['ask-time', 'ask-position', 'done', 'denied', 'unavailable'].includes(phase)) panel.current?.focus();
+    // the button that led here disappears: put the focus on the first step, never on the page body (GUIDE-001)
+    if (phase === 'steps') stepBox.current?.focus();
   }, [phase]);
 
   function say(text: string) {
@@ -498,11 +501,12 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
 
         {phase === 'steps' && (
           <>
-            <div className="instruction">
+            {/* the whole step is announced on change: number, instruction and distance (GUIDE-002) */}
+            <div className="instruction" ref={stepBox} tabIndex={-1} aria-live="polite" aria-atomic="true">
               <p className="instruction__distance">
                 Étape {manualStep + 1} sur {route.steps.length}
               </p>
-              <p className="instruction__text" aria-live="polite">
+              <p className="instruction__text">
                 {route.steps[manualStep]?.instruction}
               </p>
               {route.steps[manualStep]!.distance > 0 && <p className="instruction__next">Sur {fmtDist(route.steps[manualStep]!.distance)}</p>}
