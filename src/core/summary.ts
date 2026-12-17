@@ -3,6 +3,7 @@
  * their data coverage, a global score only when the data supports it, warnings,
  * step-by-step directions and the comparison that explains the recommendation.
  */
+import { routeAmenities, type RouteAmenities } from './amenities';
 import { CostModel, Flag, litClass, litDocumented, workAccess, type CostInputs } from './cost';
 import { edgeId, type Graph } from './graph';
 import { haversine, LocalProjection, turnAngle, type LonLat } from './geo';
@@ -111,6 +112,8 @@ export interface RouteSummary {
   /** heritage places within 40 m of the route, in walking order */
   heritage: { name: string; at: LonLat }[];
   criteria: CriterionScore[];
+  /** toilets and drinking-water points reachable at most one street section off the route */
+  amenities: RouteAmenities;
   globalScore: number | null;
   /** weighted reliability of the data (CONFIDENCE); a score needs SCORE_COVERAGE_THRESHOLD */
   globalCoverage: number;
@@ -492,6 +495,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     heritage,
     benches,
     criteria,
+    amenities: routeAmenities(g, raw.edges, conditions.when),
     globalScore: null,
     globalCoverage: 0,
     globalDocumented: 0,

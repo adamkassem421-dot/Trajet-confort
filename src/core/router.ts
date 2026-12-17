@@ -27,7 +27,7 @@ export interface RouteRequest {
 }
 
 export type RouteOutcome =
-  | { ok: true; routes: RawRoute[]; fromNode: number; toNode: number; snapFrom: number; snapTo: number; referenceTime: number }
+  | { ok: true; routes: RawRoute[]; fromNode: number; toNode: number; snapFrom: number; snapTo: number; referenceTime: number; single?: string }
   | { ok: false; reason: 'outside' | 'same-place' | 'no-route'; message: string };
 
 class MinHeap {
@@ -262,9 +262,11 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
   const best = measure(g, bestEdges, fullEval);
 
   const routes: RawRoute[] = [{ role: 'best', edges: bestEdges, ...best, overDetourLimit: false }];
-  if (overlap(g, fastestEdges, bestEdges) < MAX_OVERLAP || fastest.time < best.time - 60) {
-    routes.push({ role: 'fastest', edges: fastestEdges, ...fastest, overDetourLimit: false });
-  }
+  // RTE-002: two proposed routes never share MAX_OVERLAP or more of their length, even when the
+  // fastest one saves time; that saving is said instead, so nothing is hidden
+  const fastestShared = Math.max(overlap(g, fastestEdges, bestEdges), overlap(g, bestEdges, fastestEdges));
+  if (fastestShared < MAX_OVERLAP) routes.push({ role: 'fastest', edges: fastestEdges, ...fastest, overDetourLimit: false });
+  const fasterTwin = fastestShared >= MAX_OVERLAP && fastest.time < best.time - 60 ? Math.round((best.time - fastest.time) / 60) : 0;
 
   // alternative: penalise what is already used and search again
   const penalty = new Map<number, number>();
@@ -272,7 +274,7 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
   const altEdges = dijkstra(g, fromNode, toNode, fullEval, penalty);
   if (altEdges) {
     const alt = measure(g, altEdges, fullEval);
-    const distinct = routes.every((r) => overlap(g, altEdges, r.edges) < MAX_OVERLAP);
+    const distinct = routes.every((r) => Math.max(overlap(g, altEdges, r.edges), overlap(g, r.edges, altEdges)) < MAX_OVERLAP);
     if (distinct && alt.time <= limit && routes.length < 3) routes.push({ role: 'alternative', edges: altEdges, ...alt, overDetourLimit: false });
   }
 
@@ -287,5 +289,10 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
 
   const snapFrom = haversine(req.from, g.nodeLonLat(fromNode));
   const snapTo = haversine(req.to, g.nodeLonLat(toNode));
-  return { ok: true, routes, fromNode, toNode, snapFrom, snapTo, referenceTime };
+  let single: string | undefined;
+  if (routes.length === 1)
+    single = fasterTwin
+      ? `Un seul trajet proposé : une variante fait gagner ${fasterTwin} min, mais elle suit presque le même chemin (plus de ${Math.round(MAX_OVERLAP * 100)} % en commun) en passant par des rues moins adaptées à vos réglages.`
+      : `Un seul trajet proposé : aucun autre chemin assez différent (moins de ${Math.round(MAX_OVERLAP * 100)} % en commun) ne reste dans la limite de détour.`;
+  return { ok: true, routes, fromNode, toNode, snapFrom, snapTo, referenceTime, ...(single ? { single } : {}) };
 }

@@ -7,6 +7,7 @@
  * 2. Missing data on a hard constraint keeps the edge usable with a strong penalty and a flag.
  * 3. Preferences add weighted penalties on top of travel time.
  */
+import { amenityIndex, type AmenityIndex } from './amenities';
 import type { Graph } from './graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
 import type { Conditions, Profile, TripContext, Weight } from './profiles';
@@ -131,8 +132,30 @@ export function litDocumented(code: number): boolean {
   return code === 3 || code === 4;
 }
 
+const amenityCache = new WeakMap<Graph, Map<string, AmenityIndex>>();
+
+/** Toilet and water edges for one person, cached per quarter hour (opening hours change little). */
+function cachedAmenities(g: Graph, inputs: CostInputs): AmenityIndex | null {
+  const { extras, mobility } = inputs.profile;
+  if (!extras.toilets && !extras.fountains) return null;
+  const needAccessible = mobility === 'wheelchair';
+  const when = inputs.conditions.when;
+  const quarter = Math.floor(when.getTime() / 900_000);
+  const key = `${extras.toilets ? 1 : 0}${extras.fountains ? 1 : 0}${needAccessible ? 1 : 0}:${quarter}`;
+  let byKey = amenityCache.get(g);
+  if (!byKey) amenityCache.set(g, (byKey = new Map()));
+  let idx = byKey.get(key);
+  if (!idx) {
+    if (byKey.size > 8) byKey.clear();
+    idx = amenityIndex(g, { needAccessible, when }, { toilets: extras.toilets, fountains: extras.fountains });
+    byKey.set(key, idx);
+  }
+  return idx;
+}
+
 export class CostModel {
   private works = new Map<number, ActiveWork>();
+  private amenities: AmenityIndex | null;
   private reports = new Map<number, ActiveReport[]>();
   readonly speed: number; // m/s
 
@@ -146,6 +169,7 @@ export class CostModel {
       list.push(r);
       this.reports.set(r.edge, list);
     }
+    this.amenities = cachedAmenities(g, inputs);
     const tiredFactor = inputs.context.tired ? 0.85 : 1;
     this.speed = (inputs.profile.pace * tiredFactor * 1000) / 3600;
   }
@@ -349,6 +373,12 @@ export class CostModel {
     if (profile.extras.benches || context.needBreaks) {
       if (E.benches[e]! > 0) soft -= Math.min(time * 0.2, 20);
       else if (len > 120) soft += time * 0.15;
+    }
+
+    // RTE-001: pass by a usable toilet or a drinking-water point, within the detour limit
+    if (this.amenities) {
+      if (profile.extras.toilets && this.amenities.toilet.has(e)) soft -= Math.min(time * 0.5, 30);
+      if (profile.extras.fountains && this.amenities.fountain.has(e)) soft -= Math.min(time * 0.5, 30);
     }
 
     // time weight: a strong time priority shrinks every preference

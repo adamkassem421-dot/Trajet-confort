@@ -5,7 +5,7 @@
       "id": "RTE-001",
       "kind": "issue",
       "severity": "High",
-      "status": "Confirmed",
+      "status": "Ready for retest",
       "component": "Routing: extras toilets/fountains",
       "feature_areas": [
         "routing",
@@ -16,7 +16,7 @@
         "PERSONA-ENDURANCE-01"
       ],
       "problem": "Cases « passer près de toilettes / fontaines » sans effet sur le calcul : interrupteur non fonctionnel.",
-      "evidence": "Banc d'essai 17-12 (onglet Excel « Critères d'acceptation »), lecture de src/core/cost.ts : extras.toilets/fountains jamais lus.",
+      "evidence": "Banc d'essai 17-12 (onglet Excel « Critères d'acceptation »), lecture de src/core/cost.ts : extras.toilets/fountains jamais lus. | iteration-003 : données toilettes de la Métropole : accès fauteuil documenté pour 206/304 (202 oui), horaires sur 124/304 ; fontaines (126) sans état de service. Banc réel : Part-Dieu → Gratte-Ciel à 11 h, +58 m pour passer devant une toilette accessible ouverte ; à 0 h 30, pas de détour (toilette fermée).",
       "acceptance_criterion": "Étant donné l'option toilettes cochée, quand deux trajets diffèrent par le nombre de toilettes à < 40 m, alors celui qui en a le plus est favorisé dans la limite du détour ; sinon l'option n'est pas proposée.",
       "found_by": "banc d'essai critères d'acceptation (autre fil, 17-12)",
       "first_detected": "iteration-000",
@@ -24,17 +24,22 @@
       "related_user_stories": [
         "US-015"
       ],
-      "proposed_solution": "Brancher dans cost.ts (comme les bancs) ou retirer l'option et le dire.",
-      "tests": [],
-      "last_tested": "iteration-000",
+      "proposed_solution": "Module core/amenities.ts : une toilette ou une fontaine compte si la rue où elle se trouve (à 40 m au plus) est sur le trajet ou part d’un de ses carrefours (réseau piéton, pas à vol d’oiseau). Avec l’option cochée, la rue où se trouve une toilette utilisable (accessible si fauteuil ; pas fermée à l’heure prévue) ou une fontaine attire le trajet, dans la limite du détour. La fiche détaille accessibles, ouvertes, horaires inconnus, fermées ; fontaines « eau potable selon Eau du Grand Lyon, mise en service inconnue ».",
+      "tests": [
+        "tests/router.test.ts › RTE-001 (7 cas : sans option, avec option, fontaine, fermée à l’heure, fauteuil, horaires après minuit, réseau et non vol d’oiseau)",
+        "tests/trip.test.ts › discovery mode keeps more heritage (non-régression)"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Le pipeline écrit désormais pois.toiletInfo ; le fichier réseau actuel a été complété à partir des mêmes données brutes (304/304 positions identiques). Les horaires sont gardés seulement quand une plage couvre les 7 jours."
     },
     {
       "id": "RTE-002",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Confirmed",
+      "status": "Ready for retest",
       "component": "Routing: distinct alternatives",
       "feature_areas": [
         "routing",
@@ -44,7 +49,7 @@
         "PERSONA-FRESH-01"
       ],
       "problem": "La règle « moins de 70 % de chemin commun » entre trajets alternatifs n'est pas tenue dans 2 cas sur 71 (87 % et 73 %).",
-      "evidence": "Banc d'essai 17-12, 80 recherches sur 8 trajets.",
+      "evidence": "Banc d'essai 17-12, 80 recherches sur 8 trajets. | iteration-003 : 68 recherches (8 trajets × 9 modes, 11 h) : 0 paire au-dessus de 70 %, 12 recherches à trajet unique, chacune avec son explication.",
       "acceptance_criterion": "Étant donné une recherche qui propose plusieurs trajets, alors deux trajets proposés partagent au plus 70 % de leur longueur.",
       "found_by": "banc d'essai critères d'acceptation (autre fil, 17-12)",
       "first_detected": "iteration-000",
@@ -52,11 +57,14 @@
       "related_user_stories": [
         "US-041"
       ],
-      "proposed_solution": null,
-      "tests": [],
-      "last_tested": "iteration-000",
+      "proposed_solution": "Cause : le trajet le plus rapide était ajouté dès qu’il faisait gagner plus d’une minute, même s’il partageait plus de 70 % du chemin. Il n’est plus proposé à part dans ce cas ; le chevauchement est mesuré dans les deux sens ; quand un seul trajet reste, la page dit pourquoi (variante presque identique et minutes gagnées, ou aucun chemin assez différent dans la limite de détour).",
+      "tests": [
+        "tests/router.test.ts › RTE-002 (2 cas)"
+      ],
+      "last_tested": "iteration-003",
       "last_verification": null,
-      "regression_history": []
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "id": "RTE-003",

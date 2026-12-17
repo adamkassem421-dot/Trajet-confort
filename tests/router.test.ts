@@ -5,6 +5,7 @@ import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass, type NetworkFile } fro
 import { presetById, NO_CONTEXT, type Profile } from '../src/core/profiles';
 import { findRoutes, overlap } from '../src/core/router';
 import { compareRoutes, dataMix, summarize } from '../src/core/summary';
+import { openAt } from '../src/core/amenities';
 
 /**
  * A small test town. Nodes on a grid of 100 m (≈ 0.0009° lat, 0.0013° lon at Lyon).
@@ -349,5 +350,99 @@ describe('RTE-005: data reliability behind the score', () => {
     expect(effort(s).coverage).toBeCloseTo(0.25);
     // score and figures agree: the global score is only there above the threshold
     expect(s.globalScore === null).toBe(s.globalCoverage < 0.7);
+  });
+});
+
+describe('RTE-001: toilets and drinking water act on the route', () => {
+  // direct A→B→C 300 m; detour A→D→E→F→C 320 m, a toilet and a fountain at E
+  const µ = (v: number) => Math.round(v * 1e6);
+  const at = (k: string) => [µ(POS[k]![0]), µ(POS[k]![1])];
+  const net = (info?: number[], where = 'E') => {
+    const n = town([
+      { a: 'A', b: 'B', len: 150 },
+      { a: 'B', b: 'C', len: 150 },
+      { a: 'A', b: 'D', len: 80 },
+      { a: 'D', b: 'E', len: 80 },
+      { a: 'E', b: 'F', len: 80 },
+      { a: 'F', b: 'C', len: 80 },
+    ]);
+    n.pois.toilets = at(where);
+    if (info) n.pois.toiletInfo = info;
+    return n;
+  };
+  const withExtras = (base: Profile, extras: Partial<Profile['extras']>): Profile => ({ ...base, extras: { ...base.extras, ...extras } });
+  const best = (n: NetworkFile, p: Profile, when = '2026-12-15T10:00:00Z') => {
+    const g = new Graph(n);
+    const base = inputs(p);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, { ...base, conditions: { ...base.conditions, when: new Date(when) } });
+    if (!out.ok) throw new Error(out.message);
+    return { g, route: out.routes[0]!, base };
+  };
+
+  it('without the preference, the direct way wins', () => {
+    const { g, route } = best(net([1, -1, -1]), presetById('quotidien'));
+    expect(nodesOf(g, route.edges)).toBe('ABC');
+  });
+
+  it('with the preference, a short detour passes by the toilet', () => {
+    const { g, route } = best(net([1, -1, -1]), withExtras(presetById('quotidien'), { toilets: true }));
+    expect(nodesOf(g, route.edges)).toBe('ADEFC');
+  });
+
+  it('with the water preference, a short detour passes by a drinking-water point', () => {
+    const n = net();
+    n.pois.toilets = [];
+    n.pois.fountains = at('E');
+    const { g, route } = best(n, withExtras(presetById('quotidien'), { fountains: true }));
+    expect(nodesOf(g, route.edges)).toBe('ADEFC');
+  });
+
+  it('a toilet closed at the time of walking does not attract', () => {
+    // 10:00 UTC is 11:00 in Paris; open 18:00–22:00
+    const { g, route } = best(net([1, 18 * 60, 22 * 60]), withExtras(presetById('quotidien'), { toilets: true }));
+    expect(nodesOf(g, route.edges)).toBe('ABC');
+  });
+
+  it('for a wheelchair user, only a toilet documented as accessible attracts', () => {
+    const p = withExtras(presetById('fauteuil'), { toilets: true });
+    const unknown = best(net([-1, -1, -1]), p);
+    const yes = best(net([1, -1, -1]), p);
+    expect(nodesOf(yes.g, yes.route.edges)).toBe('ADEFC');
+    expect(nodesOf(unknown.g, unknown.route.edges)).not.toBe('ADEFC');
+  });
+
+  it('opening hours that run past midnight are read correctly', () => {
+    const info = { accessible: true, opens: 6 * 60, closes: 2 * 60 };
+    expect(openAt(info, new Date('2026-12-15T00:30:00Z'))).toBe(true); // 01:30 Paris
+    expect(openAt(info, new Date('2026-12-15T03:00:00Z'))).toBe(false); // 04:00 Paris
+    expect(openAt({ accessible: null, opens: null, closes: null }, new Date())).toBeNull();
+  });
+
+  it('counts what is reachable on the network, not what is close as the crow flies', () => {
+    const { g, route, base } = best(net([1, 6 * 60, 22 * 60]), withExtras(presetById('quotidien'), { toilets: true }));
+    const s = summarize(g, route, base, 0);
+    expect(s.amenities.toilets).toBe(1);
+    expect(s.amenities.toiletsOpen).toBe(1);
+    // a toilet 70 m from every path (halfway between the two rows, off the grid) is not reachable
+    const off = net([1, -1, -1]);
+    off.pois.toilets = [µ(4.82935), µ(45.75955)];
+    const r2 = best(off, presetById('quotidien'));
+    expect(summarize(r2.g, r2.route, r2.base, 0).amenities.toilets).toBe(0);
+  });
+});
+
+describe('RTE-002: distinct alternatives, or a reason why there is only one', () => {
+  it('a single route says why no other is proposed', () => {
+    const { out } = route(town([{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }]), presetById('quotidien'));
+    if (!out.ok) throw new Error(out.message);
+    expect(out.routes).toHaveLength(1);
+    expect(out.single).toMatch(/^Un seul trajet proposé : /);
+  });
+
+  it('proposed routes never share 70 % or more of their length, in either direction', () => {
+    const { g, out } = route(town([{ a: 'A', b: 'B' }, { a: 'B', b: 'C' }, ...DETOUR]), presetById('quotidien'));
+    if (!out.ok) throw new Error(out.message);
+    for (const r of out.routes) for (const q of out.routes) if (r !== q) expect(overlap(g, r.edges, q.edges)).toBeLessThan(0.7);
+    if (out.routes.length > 1) expect(out.single).toBeUndefined();
   });
 });

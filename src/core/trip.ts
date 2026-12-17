@@ -56,7 +56,7 @@ export interface TransitView {
 }
 
 export type WalkAnswer =
-  | { ok: true; routes: RouteSummary[]; reasons: string[][]; referenceTime: number; snapFrom: number; snapTo: number }
+  | { ok: true; routes: RouteSummary[]; reasons: string[][]; referenceTime: number; snapFrom: number; snapTo: number; single?: string }
   | { ok: false; reason: string; message: string };
 
 export interface TripAnswer {
@@ -156,7 +156,7 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   }
 
   return {
-    walk: { ok: true, routes, reasons, referenceTime: found.referenceTime, snapFrom: found.snapFrom, snapTo: found.snapTo },
+    walk: { ok: true, routes, reasons, referenceTime: found.referenceTime, snapFrom: found.snapFrom, snapTo: found.snapTo, ...(found.single ? { single: found.single } : {}) },
     transit,
     transitReason: transit ? 'faster' : null,
     start: start.toISOString(),

@@ -54,6 +54,7 @@ export function Results() {
       <Conditions outcome={outcome} />
       {answer.ok ? (
         <>
+          {answer.single && <p className="status">{answer.single}</p>}
           {answer.snapFrom > 60 && <p className="status status--warn">Le trajet commence à {Math.round(answer.snapFrom)} m du point demandé, sur le passage praticable le plus proche.</p>}
           {answer.snapTo > 60 && <p className="status status--warn">Le trajet s’arrête à {Math.round(answer.snapTo)} m du point demandé, sur le passage praticable le plus proche.</p>}
           {outcome.transit && outcome.transitReason === 'faster' && (
@@ -329,8 +330,9 @@ function RouteDetails({
 
       {near && (
         <p className="nearby">
-          <span className="nearby__title">À moins de {NEARBY_METRES} m du chemin :</span> {plural(near.benches, 'banc')}, {plural(near.toilets, 'toilettes publiques', 'toilettes publiques')},{' '}
-          {plural(near.fountains, 'point d’eau potable', 'points d’eau potable')}. <span className="hint">Fonctionnement et horaires non garantis.</span>
+          <span className="nearby__title">Depuis le chemin, à une rue au plus :</span> {amenitiesText(route.amenities, outcome.profile.mobility === 'wheelchair')}, {plural(near.benches, 'banc')} à moins de {NEARBY_METRES} m.{' '}
+          {outcome.profile.extras.toilets && route.amenities.toiletsOpen + route.amenities.toiletsHoursUnknown === 0 && <strong>Aucunes toilettes ouvertes à l’heure prévue sur ce chemin. </strong>}
+          <span className="hint">Fonctionnement non garanti : les fontaines sont déclarées d’eau potable par Eau du Grand Lyon, sans information sur leur mise en service.</span>
         </p>
       )}
       {route.heritage.length > 0 && (
@@ -387,4 +389,22 @@ export function stairsText(r: Pick<RouteSummary, 'stairsVerified' | 'stairsSuspe
   const known = r.stairsVerified === 0 ? 'Aucun escalier connu' : plural(r.stairsVerified, 'escalier');
   if (!r.stairsSuspected) return r.stairsVerified === 0 ? 'Aucune connue' : known;
   return `${known}, ${plural(r.stairsSuspected, 'passage avec marches possible', 'passages avec marches possibles')}`;
+}
+
+/** "2 toilettes publiques (1 accessible en fauteuil ; ouvertes à l’heure prévue : 1, horaires inconnus : 1), 1 point d’eau potable" */
+function amenitiesText(a: RouteSummary['amenities'], wheelchair: boolean): string {
+  const parts: string[] = [];
+  if (a.toilets > 0) {
+    const detail: string[] = [];
+    if (a.toiletsAccessible > 0 || wheelchair) detail.push(`${a.toiletsAccessible} ${a.toiletsAccessible >= 2 ? 'accessibles' : 'accessible'} en fauteuil`);
+    const hours: string[] = [];
+    if (a.toiletsOpen > 0) hours.push(`ouvertes à l’heure prévue : ${a.toiletsOpen}`);
+    if (a.toiletsHoursUnknown > 0) hours.push(`horaires inconnus : ${a.toiletsHoursUnknown}`);
+    const closed = a.toilets - a.toiletsOpen - a.toiletsHoursUnknown;
+    if (closed > 0) hours.push(`fermées à l’heure prévue : ${closed}`);
+    if (hours.length) detail.push(hours.join(', '));
+    parts.push(`${plural(a.toilets, 'toilettes publiques', 'toilettes publiques')} (${detail.join(' ; ')})`);
+  } else parts.push('aucunes toilettes publiques');
+  parts.push(a.fountains > 0 ? plural(a.fountains, 'point d’eau potable', 'points d’eau potable') : 'aucun point d’eau potable');
+  return parts.join(', ');
 }

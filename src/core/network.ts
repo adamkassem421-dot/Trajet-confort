@@ -110,6 +110,10 @@ export interface NetworkFile {
   pois: {
     benches: number[];
     toilets: number[];
+    /** per toilet, three numbers: wheelchair access (1 yes, 0 no, -1 unknown), opening and closing
+     * time in minutes after midnight, Europe/Paris (-1 unknown). Absent in older files. */
+    toiletInfo?: number[];
+    /** drinking-water points (Eau du Grand Lyon): potable by their operator, working state unknown */
     fountains: number[];
     metro: { name: string; lon: number; lat: number }[];
     stops: { name: string; lon: number; lat: number; pmr: boolean; lift: boolean; escalator: boolean; lines: string[] }[];
