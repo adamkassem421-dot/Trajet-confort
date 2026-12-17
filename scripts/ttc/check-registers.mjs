@@ -10,7 +10,6 @@
  *  - iterations reference known issues; token figures are measured or explicitly null.
  */
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '');
@@ -40,7 +39,7 @@ for (const i of issues) {
   for (const p of i.affected_personas ?? []) if (!personas.has(p)) fail(`${at}: unknown persona ${p}`);
   if (i.status === 'Verified resolved') {
     const v = i.last_verification;
-    if (!v || !v.iteration || !v.by || !v.evidence) fail(`${at}: "Verified resolved" needs last_verification {iteration, by, evidence}`);
+    if (!v || !v.iteration || !v.by || !String(v.evidence).trim()) fail(`${at}: "Verified resolved" needs last_verification {iteration, by, evidence}`);
     if (v && v.by === i.fixed_by) fail(`${at}: verified by the same agent that fixed it`);
   }
   if (i.status === 'Rejected with justification' && !i.justification) fail(`${at}: rejection needs a justification`);

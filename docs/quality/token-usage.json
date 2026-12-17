@@ -30,6 +30,16 @@
    "tool_uses": 11,
    "duration_ms": 194712,
    "findings": "4 retests (2 verified, 1 residual, 1 partial), 2 new, 0 regressions"
+  },
+  {
+   "iteration": "iteration-002",
+   "agent": "code reviewer (general-purpose, sonnet, requesting-code-review)",
+   "persona": null,
+   "mode": "review of 13080d6..6e4d808",
+   "total_tokens": 81436,
+   "tool_uses": 5,
+   "duration_ms": 55771,
+   "findings": "0 critical, 5 important (all on the release guard), 7 minor"
   }
  ]
 }

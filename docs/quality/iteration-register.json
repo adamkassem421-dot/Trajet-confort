@@ -107,9 +107,10 @@
     "e2e ACC-001 résidu panneau de détails"
    ],
    "regressions": [],
-   "checks": "tsc OK, playwright ciblé 19 passés 1 ignoré",
+   "checks": "tsc OK, vitest 89 + 22, playwright complet 77 passés 3 ignorés",
    "stop_reason": "budget d'agents atteint (1/1) ; persona : stop oui",
-   "next_action": "iteration-003 : revérifier ACC-001, GUIDE-001, GUIDE-002 par PERSONA-BLIND-01 ; corriger RTE-005 (couverture) qui débloque TRUST-002 ; RTE-004 à instruire"
+   "next_action": "iteration-003 : revérifier ACC-001, GUIDE-001, GUIDE-002 par PERSONA-BLIND-01 ; corriger RTE-005 (couverture) qui débloque TRUST-002 ; RTE-004 à instruire",
+   "code_review": "Relecture indépendante : 0 critique ; 5 importantes sur le garde de publication (contournement par git -C / gh -R, faux positif sur les branches contenant « main », texte entre guillemets, push nu sur main, déclenchements de workflow). Toutes corrigées : analyse par segments et jetons, 22 tests unitaires (tests/guard.test.ts)."
   }
  ]
 }
