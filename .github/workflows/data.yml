@@ -37,7 +37,7 @@ jobs:
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - name: Données brutes de la semaine
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: data-raw
           key: data-raw-${{ steps.week.outputs.week }}
