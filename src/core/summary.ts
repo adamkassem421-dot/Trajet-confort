@@ -143,6 +143,9 @@ export interface ReliefPoint {
   verify: boolean;
 }
 
+/** Title of the best route when nothing was personalised (UX-006). */
+export const UNTOUCHED_BEST_TITLE = 'Le plus équilibré';
+
 const ROLE_TITLES: Record<RouteRole, string> = {
   best: 'Le plus adapté à vous',
   fastest: 'Le plus rapide',

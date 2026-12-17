@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Flag, workAccess } from '../src/core/cost';
 import { Graph, edgeId } from '../src/core/graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass, type NetworkFile } from '../src/core/network';
-import { presetById, NO_CONTEXT, type Profile } from '../src/core/profiles';
+import { isUntouchedDefault, presetById, NO_CONTEXT, PRESETS, type Profile } from '../src/core/profiles';
 import { findRoutes, overlap } from '../src/core/router';
 import { compareRoutes, dataMix, summarize } from '../src/core/summary';
 import { openAt } from '../src/core/amenities';
@@ -570,5 +570,21 @@ describe('pauses: the longest stretch without a bench is known (END, iteration-0
     const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(presetById('quotidien')));
     if (!out.ok) throw new Error(out.message);
     expect(summarize(g, out.routes[0]!, inputs(presetById('quotidien')), 0).longestWithoutBench).toBeCloseTo(150);
+  });
+});
+
+describe('UX-006: « adapté à vous » only when something was personalised', () => {
+  it('the shipped « Mon quotidien » with nothing for today is untouched', () => {
+    expect(isUntouchedDefault(PRESETS[0]!, NO_CONTEXT)).toBe(true);
+    // a saved copy with an explicit empty descent limit is still untouched
+    const saved = { ...PRESETS[0]!, constraints: { maxDown: null, ...PRESETS[0]!.constraints }, updatedAt: '2026-12-17' };
+    expect(isUntouchedDefault(saved, NO_CONTEXT)).toBe(true);
+  });
+  it('a changed criterion, another mode, or a need for today is personalisation', () => {
+    const p = PRESETS[0]!;
+    expect(isUntouchedDefault({ ...p, criteria: { ...p.criteria, green: 2 } }, NO_CONTEXT)).toBe(false);
+    expect(isUntouchedDefault(PRESETS[1]!, NO_CONTEXT)).toBe(false);
+    expect(isUntouchedDefault(p, { ...NO_CONTEXT, tired: true })).toBe(false);
+    expect(isUntouchedDefault(p, { ...NO_CONTEXT, avoidSteps: true })).toBe(false);
   });
 });

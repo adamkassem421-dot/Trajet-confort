@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import { frenchCredits } from '../mapCredits';
 import type { GeoJSONSource, Map as MlMap, StyleSpecification } from 'maplibre-gl';
 import type { LonLat } from '../../core/geo';
 import type { NetworkFile } from '../../core/network';
@@ -219,25 +220,39 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     try {
       m = new maplibregl.Map({
         container: box.current,
-        style: styleFor(styleId),
+        // the style is set just after, through frenchCredits
         center: centre ?? LYON,
         zoom: 13,
-        attributionControl: { compact: true, customAttribution: 'Réseau piéton : IGN BD TOPO, Métropole de Lyon' },
-        locale: { 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'NavigationControl.ResetBearing': 'Remettre le nord en haut' },
+        // the credits sit under the zoom buttons: at the bottom, the phone map sheet covers them
+        attributionControl: false,
+        locale: { 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'NavigationControl.ResetBearing': 'Remettre le nord en haut', 'AttributionControl.ToggleAttribution': 'Afficher ou masquer les sources de la carte', 'AttributionControl.MapFeedback': 'Signaler une erreur de carte' },
       });
     } catch {
       setFailed(true);
       return;
     }
     map.current = m;
+    m.setStyle(styleFor(styleId), { diff: false, transformStyle: frenchCredits });
+    // on a phone the credits start folded: MapLibre unfolds them once the sources say who they are
+    // (folded once only: a person who opens them keeps them open)
+    let folded = false;
+    const collapseCredits = () => {
+      const credits = box.current?.querySelector('.maplibregl-ctrl-attrib');
+      if (folded || !credits?.classList.contains('maplibregl-compact-show')) return;
+      if (box.current!.clientWidth < 600) credits.classList.remove('maplibregl-compact-show');
+      folded = true;
+    };
+    m.on('styledata', collapseCredits);
+    m.on('sourcedata', collapseCredits);
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Réseau piéton : IGN BD TOPO, Métropole de Lyon' }), 'top-right');
+    collapseCredits();
     m.on('error', (e) => {
       if (String(e.error?.message ?? '').includes('WebGL')) setFailed(true);
     });
     // every base map change replaces the style: our layers are put back each time
     m.on('style.load', () => {
       installLayers(m, styleRef.current);
-      if (box.current && box.current.clientWidth < 600) box.current.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       setReady((r) => r + 1);
     });
     m.on('click', (e) => {
@@ -281,7 +296,7 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     const m = map.current;
     if (!m || styleRef.current === styleId) return;
     styleRef.current = styleId;
-    m.setStyle(styleFor(styleId), { diff: false });
+    m.setStyle(styleFor(styleId), { diff: false, transformStyle: frenchCredits });
   }, [styleId]);
 
   useEffect(() => {

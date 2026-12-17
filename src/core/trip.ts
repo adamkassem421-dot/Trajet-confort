@@ -13,9 +13,9 @@ import type { ActiveReport, ActiveWork, CostInputs } from './cost';
 import type { LonLat } from './geo';
 import type { Graph } from './graph';
 import type { WorksFile } from './network';
-import { withToday, type LightPhase, type Profile, type TripContext, type WeatherAtTime } from './profiles';
+import { isUntouchedDefault, withToday, type LightPhase, type Profile, type TripContext, type WeatherAtTime } from './profiles';
 import { findRoutes } from './router';
-import { compareRoutes, explainDifference, nameAlternatives, summarize, type RouteSummary } from './summary';
+import { compareRoutes, explainDifference, nameAlternatives, summarize, UNTOUCHED_BEST_TITLE, type RouteSummary } from './summary';
 import { parisParts, schedule, type TimeMode } from './time';
 import { findTransit, type TransitOption } from './transit';
 
@@ -149,6 +149,8 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   }
 
   const routes = compareRoutes(nameAlternatives(found.routes.map((r, i) => summarize(graph, r, inputs, i)), light !== 'day'));
+  // nothing personalised: « adapté à vous » would claim a fit nobody asked for (UX-006)
+  if (isUntouchedDefault(req.profile, req.context)) for (const r of routes) if (r.role === 'best') r.title = UNTOUCHED_BEST_TITLE;
   const best = routes[0]!;
   const fastest = routes.find((r) => r.role === 'fastest');
   const reasons = routes.map((r) => (r === best ? (fastest ? explainDifference(best, fastest) : []) : explainDifference(r, best)));

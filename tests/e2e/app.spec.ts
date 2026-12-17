@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
 test('an everyday walk gives compact, explained routes', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
-  await expect(page.getByRole('button', { name: 'Le plus adapté à vous', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Le plus équilibré', exact: true })).toBeVisible();
   const card = page.locator('.route').first();
   await expect(card.getByRole('link', { name: 'Démarrer' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Voir les détails' })).toBeVisible();
@@ -68,6 +68,32 @@ test('an everyday walk gives compact, explained routes', async ({ page }) => {
   await expect(page.locator('#details-title')).toBeFocused();
   await page.getByRole('link', { name: 'Pourquoi ce trajet ?' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pourquoi');
+  await axe(page);
+});
+
+test('UX-003: details open inside their card and closing gives the focus back', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  const card = page.locator('.route').last();
+  const open = card.getByRole('button', { name: /^Voir les détails/ });
+  await open.click();
+  await expect(card.locator('#details-title')).toBeFocused();
+  await expect(card.getByRole('button', { name: /^Masquer les détails/ })).toHaveAttribute('aria-expanded', 'true');
+  await card.getByRole('button', { name: /^Fermer les détails/ }).click();
+  await expect(card.getByRole('button', { name: /^Voir les détails/ })).toBeFocused();
+  await axe(page);
+});
+
+test('UX-001: on a 320 px phone the comparison keeps whole words and each criterion readable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await plan(page, 'Bellecour', 'Croix-Rousse');
+  await page.getByRole('button', { name: 'Comparer les trajets' }).click();
+  const table = page.locator('.compare__table');
+  await expect(table.locator('.compare__label').first()).toBeVisible();
+  // no cell is narrower than its longest word
+  const cut = await table.locator('td').evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth + 1).length);
+  expect(cut).toBe(0);
+  // screen readers still get one header per row
+  await expect(table.getByRole('rowheader').first()).toHaveText('Durée');
   await axe(page);
 });
 
@@ -127,9 +153,10 @@ test('text at 200 % keeps every page usable without horizontal scrolling', async
   await page.getByRole('radio', { name: 'Double' }).check();
   for (const path of ['', 'espace', 'sources', 'bienvenue']) {
     await page.goto(`/#/${path}`);
-    await page.waitForTimeout(300);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, `page ${path || 'accueil'}`).toBeLessThanOrEqual(1);
+    // measured once the page has settled (a fixed 300 ms wait was flaky under load); a real overflow stays
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `page ${path || 'accueil'}`, timeout: 5_000 })
+      .toBeLessThanOrEqual(1);
   }
 });
 
@@ -258,7 +285,7 @@ test('the relief of the chosen route can be explored with the keyboard', async (
 test('the comfort mark says what it rests on', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   const first = page.locator('.route').first();
-  await expect(first.locator('.mark').first()).toHaveText(/(\d+\/100 confort, données \d+ % mesuré ou documenté|Non noté : données trop incertaines, \d+ %)/);
+  await expect(first.locator('.mark').first()).toHaveText(/(Confort selon vos réglages : \d+\/100, données \d+ % mesuré ou documenté|Non noté : données trop incertaines, \d+ %)/);
   // RTE-005 / TRUST-002: the plate never claims more than it knows
   await first.getByRole('button', { name: /^Voir les détails/ }).click();
   await expect(page.locator('.comfort__note').first()).toHaveText(/^Données( trop incertaines)? : \d{1,3} % mesuré ou documenté/);

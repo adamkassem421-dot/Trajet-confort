@@ -340,3 +340,21 @@ export const CRITERIA_LABELS: Record<keyof Criteria, string> = {
   discovery: 'Découverte (patrimoine)',
   calm: 'Rues moins passantes',
 };
+
+/**
+ * True when nothing was personalised: the default « Mon quotidien » as shipped, no need and
+ * nothing for today. The best route is then « Le plus équilibré », not « adapté à vous » (UX-006).
+ */
+export function isUntouchedDefault(profile: Profile, context: TripContext): boolean {
+  if (context.tired || context.needBreaks || context.livelyStreets || context.avoidSteps) return false;
+  const base = PRESETS[0]!;
+  // key order and absent vs null do not count (a saved profile may carry maxDown: null)
+  const flat = (o: object) =>
+    Object.entries(o)
+      .filter(([, v]) => v !== null && v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join(',');
+  const keep = (p: Profile) => [p.id, p.mobility, p.pace, flat(p.constraints), flat(p.criteria), flat(p.detour), flat(p.extras)].join('|');
+  return keep(profile) === keep(base);
+}
