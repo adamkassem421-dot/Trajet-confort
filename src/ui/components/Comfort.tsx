@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SCORE_COVERAGE_THRESHOLD, type RouteSummary } from '../../core/summary';
 
-const pct = (x: number) => Math.round(x * 100);
+const pct = (x: number) => Math.floor(x * 100); // never round up to "100 % documented"
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

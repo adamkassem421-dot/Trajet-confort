@@ -1,0 +1,116 @@
+{
+ "_note": "One entry per improvement cycle. Budget and stop conditions are set before the cycle starts.",
+ "iterations": [
+  {
+   "id": "iteration-000",
+   "date": "2026-12-17",
+   "status": "done",
+   "objective": "Mettre en place le système (skills, agents, registres, harnais navigateur, hooks).",
+   "level": 0,
+   "budget": {
+    "max_cycles": 1,
+    "agent_runs_max": 0
+   },
+   "personas": [],
+   "issues_retested": [],
+   "issues_new": [
+    "RTE-001",
+    "RTE-002",
+    "RTE-003",
+    "UX-001",
+    "UX-002"
+   ],
+   "stop_reason": "infrastructure en place",
+   "next_action": "iteration-001 : démonstration réelle (persona aveugle + regard neuf)"
+  },
+  {
+   "id": "iteration-001",
+   "date": "2026-12-17",
+   "status": "done",
+   "objective": "Démontrer le cycle : un persona qui reviendra (aveugle) et un relecteur neuf sur accueil, résultats, comparaison, détails.",
+   "level": 2,
+   "level_computed": 3,
+   "level_note": "impact.mjs donne 3 (4 règles touchées : summary, Results, Planner, styles). Choix 2 par l'orchestrateur : libellés et texte seulement, aucune logique de calcul d'itinéraire touchée. Dérogation tracée ici.",
+   "budget": {
+    "max_cycles": 1,
+    "agent_runs_max": 2
+   },
+   "personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-FRESH-01"
+   ],
+   "issues_retested": [],
+   "issues_new": [
+    "ACC-001",
+    "ACC-002",
+    "ACC-003",
+    "TRUST-001",
+    "TRUST-002",
+    "RTE-004",
+    "RTE-005",
+    "UX-003",
+    "UX-004",
+    "UX-005",
+    "UX-006",
+    "UX-007"
+   ],
+   "fixed": [
+    "ACC-001",
+    "ACC-002",
+    "TRUST-001",
+    "TRUST-002"
+   ],
+   "tests_added": [
+    "e2e ACC-001",
+    "e2e ACC-002 / TRUST-001",
+    "vitest warningKinds"
+   ],
+   "checks": "tsc OK, vitest 89/89, playwright 77 passés 3 ignorés",
+   "stop_reason": "budget d'agents atteint (2/2)",
+   "next_action": "iteration-002 : retour du même persona pour re-test A, régression B, exploration C du guidage"
+  },
+  {
+   "id": "iteration-002",
+   "date": "2026-12-17",
+   "status": "done",
+   "objective": "Re-test des 4 corrections par le persona qui revient, régression, exploration du guidage.",
+   "level": 1,
+   "level_note": "re-test ciblé + exploration d'une zone non couverte",
+   "budget": {
+    "max_cycles": 1,
+    "agent_runs_max": 1
+   },
+   "personas": [
+    "PERSONA-BLIND-01"
+   ],
+   "issues_retested": [
+    "ACC-001",
+    "ACC-002",
+    "TRUST-001",
+    "TRUST-002"
+   ],
+   "issues_new": [
+    "GUIDE-001",
+    "GUIDE-002"
+   ],
+   "verified_resolved": [
+    "ACC-002",
+    "TRUST-001"
+   ],
+   "fixed": [
+    "ACC-001 (résidu)",
+    "GUIDE-001",
+    "GUIDE-002"
+   ],
+   "tests_added": [
+    "e2e GUIDE-001/002 dans « guidance far from the start »",
+    "e2e ACC-001 résidu panneau de détails"
+   ],
+   "regressions": [],
+   "checks": "tsc OK, vitest 89 + 22, playwright complet 77 passés 3 ignorés",
+   "stop_reason": "budget d'agents atteint (1/1) ; persona : stop oui",
+   "next_action": "iteration-003 : revérifier ACC-001, GUIDE-001, GUIDE-002 par PERSONA-BLIND-01 ; corriger RTE-005 (couverture) qui débloque TRUST-002 ; RTE-004 à instruire",
+   "code_review": "Relecture indépendante : 0 critique ; 5 importantes sur le garde de publication (contournement par git -C / gh -R, faux positif sur les branches contenant « main », texte entre guillemets, push nu sur main, déclenchements de workflow). Toutes corrigées : analyse par segments et jetons, 22 tests unitaires (tests/guard.test.ts)."
+  }
+ ]
+}

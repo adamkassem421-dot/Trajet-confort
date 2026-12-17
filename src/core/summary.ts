@@ -31,6 +31,24 @@ export interface Warning {
   at?: LonLat;
 }
 
+/** Short words for each kind of point to check, so a card can say what the points are. */
+export const WARNING_SHORT: Record<Warning['kind'], string> = {
+  stairs: 'marches',
+  slope: 'pente',
+  width: 'largeur',
+  works: 'chantier',
+  report: 'signalement',
+  surface: 'revêtement',
+  night: 'éclairage',
+  detour: 'détour',
+  park: 'horaires du parc',
+};
+
+/** "chantier, pente": the distinct kinds of points to check, in order of appearance. */
+export function warningKinds(warnings: Warning[]): string {
+  return [...new Set(warnings.map((w) => WARNING_SHORT[w.kind]))].join(', ');
+}
+
 export interface Step {
   instruction: string;
   street: string;

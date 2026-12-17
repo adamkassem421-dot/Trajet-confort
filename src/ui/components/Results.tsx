@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
-import { fmtDist, fmtDuration, fmtPct, plural, SCORE_COVERAGE_THRESHOLD } from '../../core/summary';
+import { fmtDist, fmtDuration, fmtPct, plural, SCORE_COVERAGE_THRESHOLD, warningKinds } from '../../core/summary';
 import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
@@ -126,7 +126,8 @@ function Conditions({ outcome }: { outcome: Outcome }) {
 
 /** Small comfort mark for the cards: the score only when the data supports it. */
 function ComfortMark({ route }: { route: RouteSummary }) {
-  const known = Math.round(route.globalCoverage * 100);
+  // floor, not round: a route with any undocumented stretch never reads "100 % documenté"
+  const known = Math.floor(route.globalCoverage * 100);
   if (route.globalScore === null)
     return (
       <span className="mark mark--none" title={`${known} % du trajet documenté, ${Math.round(SCORE_COVERAGE_THRESHOLD * 100)} % requis pour une note`}>
@@ -179,16 +180,20 @@ function RouteCard({
       </p>
       <div className="route__marks">
         <ComfortMark route={route} />
-        {route.warnings.length > 0 && <span className="mark mark--warn">{plural(route.warnings.length, 'point')} à vérifier</span>}
+        {route.warnings.length > 0 && (
+          <span className="mark mark--warn">
+            {plural(route.warnings.length, 'point')} à vérifier : {warningKinds(route.warnings)}
+          </span>
+        )}
       </div>
       {line && <p className="route__line">{line}</p>}
       {note && <p className="route__note">{note}</p>}
       <div className="route__actions">
         <a className={selected ? 'btn' : 'btn btn--quiet'} href={`#/guidage/${index}`} aria-describedby={titleId}>
-          Démarrer
+          Démarrer<span className="visually-hidden"> : {route.title}</span>
         </a>
-        <button type="button" className="btn btn--quiet" onClick={onDetails} aria-describedby={titleId}>
-          Voir les détails
+        <button type="button" className="btn btn--quiet" onClick={onDetails}>
+          Voir les détails<span className="visually-hidden"> : {route.title}</span>
         </button>
       </div>
     </li>
@@ -295,6 +300,9 @@ function RouteDetails({
           <dd>
             {route.steepestUp ? fmtPct(route.steepestUp.grade) : 'inconnue'}
             {route.steepestUp && <span className="hint"> {route.steepestUp.source === 'measured' ? 'mesurée' : 'estimée'}</span>}
+            {route.steepestUp?.source === 'measured' && route.warnings.some((w) => w.kind === 'slope') && (
+              <span className="hint"> ; un passage plus raide est seulement estimé, voir les points à vérifier</span>
+            )}
           </dd>
         </div>
         <div>
@@ -351,10 +359,10 @@ function RouteDetails({
 
       <div className="route__actions">
         <a className="btn" href={`#/guidage/${index}`}>
-          Démarrer
+          Démarrer<span className="visually-hidden"> : {route.title}</span>
         </a>
         <a className="btn btn--quiet" href={`#/pourquoi/${index}`}>
-          Pourquoi ce trajet ?
+          Pourquoi ce trajet ?<span className="visually-hidden"> ({route.title})</span>
         </a>
       </div>
     </section>

@@ -1,0 +1,83 @@
+# Ton Trajet Confort — notes for Claude
+
+French pedestrian route planner for Lyon + Villeurbanne. Ranks walking routes by
+each person's comfort and accessibility needs, explains why, and says « à vérifier »
+instead of inventing missing data. Owner: Adam (school project treated as a real
+public product). Live: GitHub Pages from `main`.
+
+## Hard rules
+- Never merge, push to `main` or trigger a deploy without Adam choosing it on a
+  decision card. The PreToolUse hook (`scripts/ttc/guard.mjs`) blocks it unless the
+  command starts with `TTC_RELEASE_APPROVED=1`; set that only after his choice.
+- Zero budget: free tiers only, no paid service or subscription.
+- Never commit secrets, `.env`, private interview material, real identities or
+  location histories. Supabase anon key only in repository variables.
+- Synthetic personas are AI-assisted evaluation, never user research. Never invent
+  quotations, transcripts, figures, token counts or improvement percentages.
+- Never mark an issue "Verified resolved" because code changed; never reclassify a
+  user story as done or change a MoSCoW priority silently.
+- Never claim WCAG/RGAA or GDPR compliance; say what was tested.
+- Security tests: local builds and synthetic data only; never print a secret.
+- The whole interface stays in professional, plain French. Methods and formulas
+  are kept off the site (Adam's choice): they live in the Excel « Paramètres et méthodes ».
+
+## Stack and commands
+React 19 + Vite + TypeScript, MapLibre (OpenFreeMap tiles), routing in a Web
+Worker (`src/core`), UI in `src/ui`. Data built by `npm run data:build` into
+`public/data/<zone>/network.json`.
+```sh
+npx tsc --noEmit
+npx vitest run
+npx vite build && npx vite preview --port 4173 --strictPort
+CHROME_PATH=/usr/bin/google-chrome npx playwright test --trace off   # e2e + axe, desktop and 320 px
+npx tsx scripts/trial.ts        # routing bench (fixed Lyon trips × profiles)
+```
+In the cloud container Playwright's own browser download is blocked: use
+`CHROME_PATH`. `api.open-meteo.com` may time out from Node; tests mock it.
+
+## Continuous improvement system (Part XX)
+State: `node scripts/ttc/status.mjs` (printed at session start by a hook).
+Everything is in `docs/quality/` and `docs/research/personas/`; how it works is in
+`docs/quality/README.md`. Entry points (also slash commands):
+
+| Command / skill | Use |
+|---|---|
+| /ttc-improve-cycle | one bounded cycle: impact → personas → fix → retest → record |
+| /ttc-impact-review | what a diff touches, who must test it, coverage |
+| /ttc-persona-test | synthetic persona sessions with memory (A retest, B regression, C explore) |
+| /ttc-retest | retest "Ready for retest" issues, regression guard |
+| /ttc-audit | wide sweep at sprint start/end |
+| /ttc-design-review | identity, polish, craft, motion, map rules |
+| /ttc-security-review | 14 scenarios, privacy, community integrity |
+| /ttc-release-check | quality gate before asking Adam to publish |
+| /ttc-sprint-review | Excel user stories, backlog, demo script |
+| /ttc-token-review | measured agent cost, cheaper settings |
+| ttc-design-thinking | course methods: evidence levels, hypotheses, test cards |
+| ttc-group-interview | French question rounds for the group |
+| ttc-routing-integrity | routing invariants and bench |
+
+Agents (`.claude/agents/`): ttc-persona-tester (memory: project), ttc-fresh-reviewer,
+ttc-routing-auditor, ttc-security-auditor, ttc-design-critic, ttc-verifier. The
+main session implements fixes; an agent never verifies its own work. If a new
+agent type is not registered yet in this session, dispatch `general-purpose` with
+`model: sonnet` and tell it to read the agent file.
+
+Registers (validate with `node scripts/ttc/check-registers.mjs`; the push hook runs it):
+`issue-register.json` (stable ids `ACC-001`, `RTE-004`…), `iteration-register.json`,
+`token-usage.json` (measured only), `coverage-matrix.json`, `impact-map.json`.
+
+## Caveman (internal only)
+The vendored `caveman` skill (`.claude/skills/caveman/`, pinned, Apache-2.0) may be
+used for agent-to-agent prompts, persona findings blocks, journals and register
+evidence lines. Never for: UI text, Claude Docs or messages for Adam and the group,
+commit messages, PR descriptions, `docs/*.md`.
+
+## Conventions
+- Commits in French or English, imperative, with the session trailers.
+- New UI copy: sentence case, verbs on buttons, « » quotes, no jargon.
+- Design tokens and identity: `docs/DESIGN.md` (Urban Explorer: green #176443,
+  lime #c5f36d never as text on cream, cream #fff9ef, terracotta #b84332).
+- Accessibility defaults follow the arrêté du 15/01/2007 (slope 5 %, 8 % ≤ 2 m,
+  12 % ≤ 0,50 m; 1,40 m clear width; 2 cm step), user-adjustable.
+- Third-party design skills in `.claude/skills/` other than `ttc-*` and `caveman`
+  are installed per session and are not committed (`.git/info/exclude`).

@@ -1,0 +1,86 @@
+{
+ "_note": "Risk-based coverage, not every combination. A cell lists the last iteration that exercised it and how (auto = Playwright/Vitest, persona = AI persona run, human = real person). 'none' marks a gap.",
+ "journeys": {
+  "comprendre le but (accueil)": {
+   "auto": "e2e home screen",
+   "persona": "iteration-001 BLIND-01 + FRESH-01",
+   "human": "none"
+  },
+  "planifier au clavier": {
+   "auto": "e2e empty search / arrow keys",
+   "persona": "iteration-001/002 BLIND-01",
+   "human": "none"
+  },
+  "résultats et comparaison": {
+   "auto": "e2e compact routes / compare + noms des actions ACC-001, points à vérifier TRUST-001",
+   "persona": "iteration-001/002 BLIND-01 ; iteration-001 FRESH-01",
+   "human": "none"
+  },
+  "contraintes strictes (fauteuil)": {
+   "auto": "e2e wheelchair + vitest rolling",
+   "persona": "none",
+   "human": "none"
+  },
+  "guidage et fin": {
+   "auto": "e2e guidance (position simulée) + focus/annonce GUIDE-001/002",
+   "persona": "iteration-002 BLIND-01 (étapes sans GPS, fin confirmée ; GPS réel non)",
+   "human": "none"
+  },
+  "avis après trajet": {
+   "auto": "e2e review",
+   "persona": "none",
+   "human": "none"
+  },
+  "Mon espace, export, effacement": {
+   "auto": "e2e mode settings (partiel)",
+   "persona": "none",
+   "human": "none"
+  },
+  "hors ligne / réseau coupé": {
+   "auto": "e2e geocoder unreachable (partiel)",
+   "persona": "none",
+   "human": "none"
+  },
+  "nuit": {
+   "auto": "vitest daylight",
+   "persona": "none",
+   "human": "none"
+  },
+  "lecteur d'écran réel": {
+   "auto": "none",
+   "persona": "none",
+   "human": "none"
+  },
+  "appareil mobile réel": {
+   "auto": "none (émulation seulement)",
+   "persona": "none",
+   "human": "none"
+  }
+ },
+ "conditions": {
+  "viewports": [
+   "1280×800 (e2e)",
+   "320×640 (e2e)",
+   "1440/1024/768/390/360 (balayage Sprint 4)"
+  ],
+  "browsers": [
+   "Chromium seulement (Firefox/WebKit non installés dans le conteneur)"
+  ],
+  "themes": [
+   "clair",
+   "sombre"
+  ],
+  "text_200": "e2e",
+  "reduced_motion": "non testé automatiquement",
+  "offline": "partiel",
+  "account_states": [
+   "invité seulement (Supabase non configuré)"
+  ]
+ },
+ "gaps_next": [
+  "contraintes strictes : aucun persona fauteuil encore (WHEELCHAIR-MANUAL-01 prévu dès qu'un correctif touche le calcul)",
+  "téléphone 320 px : aucun persona mobile (UX-001, UX-003)",
+  "thème sombre et zoom 200 % : non vus par un persona",
+  "vrai lecteur d'écran et vrai téléphone : seulement par des humains"
+ ]
+}

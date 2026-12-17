@@ -1,0 +1,570 @@
+{
+ "_note": "One register for issues, hypotheses and proposals. Regression history lives in each entry (regression_history); rejected proposals stay here with status 'Rejected with justification'. Statuses and rules: docs/quality/README.md; checked by scripts/ttc/check-registers.mjs.",
+ "issues": [
+  {
+   "id": "RTE-001",
+   "kind": "issue",
+   "severity": "High",
+   "status": "Confirmed",
+   "component": "Routing: extras toilets/fountains",
+   "feature_areas": [
+    "routing",
+    "profile"
+   ],
+   "affected_personas": [
+    "PERSONA-ELDERLY-01",
+    "PERSONA-ENDURANCE-01"
+   ],
+   "problem": "Cases « passer près de toilettes / fontaines » sans effet sur le calcul : interrupteur non fonctionnel.",
+   "evidence": "Banc d'essai 17-12 (onglet Excel « Critères d'acceptation »), lecture de src/core/cost.ts : extras.toilets/fountains jamais lus.",
+   "acceptance_criterion": "Étant donné l'option toilettes cochée, quand deux trajets diffèrent par le nombre de toilettes à < 40 m, alors celui qui en a le plus est favorisé dans la limite du détour ; sinon l'option n'est pas proposée.",
+   "found_by": "banc d'essai critères d'acceptation (autre fil, 17-12)",
+   "first_detected": "iteration-000",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-015"
+   ],
+   "proposed_solution": "Brancher dans cost.ts (comme les bancs) ou retirer l'option et le dire.",
+   "tests": [],
+   "last_tested": "iteration-000",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "RTE-002",
+   "kind": "issue",
+   "severity": "Medium",
+   "status": "Confirmed",
+   "component": "Routing: distinct alternatives",
+   "feature_areas": [
+    "routing",
+    "compare"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01"
+   ],
+   "problem": "La règle « moins de 70 % de chemin commun » entre trajets alternatifs n'est pas tenue dans 2 cas sur 71 (87 % et 73 %).",
+   "evidence": "Banc d'essai 17-12, 80 recherches sur 8 trajets.",
+   "acceptance_criterion": "Étant donné une recherche qui propose plusieurs trajets, alors deux trajets proposés partagent au plus 70 % de leur longueur.",
+   "found_by": "banc d'essai critères d'acceptation (autre fil, 17-12)",
+   "first_detected": "iteration-000",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-041"
+   ],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-000",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "RTE-003",
+   "kind": "issue",
+   "severity": "High",
+   "status": "Confirmed",
+   "component": "Routing: Fourvière esplanade",
+   "feature_areas": [
+    "routing",
+    "transit",
+    "data"
+   ],
+   "affected_personas": [
+    "PERSONA-WHEELCHAIR-MANUAL-01",
+    "PERSONA-WHEELCHAIR-POWERED-01"
+   ],
+   "problem": "En fauteuil, Saint-Jean → Fourvière : aucun trajet. Le funiculaire F2 est trouvé mais les ~100 m jusqu'à l'esplanade sont refusés (pentes estimées > 7 %).",
+   "evidence": "Banc d'essai 17-12 ; limite connue depuis v1 (mémoire projet).",
+   "acceptance_criterion": "Étant donné le besoin fauteuil, quand je demande Saint-Jean → basilique de Fourvière, alors l'appli propose F2 + un cheminement documenté, ou explique précisément le tronçon inconnu sans l'assouplir en silence.",
+   "found_by": "banc d'essai critères d'acceptation (autre fil, 17-12)",
+   "first_detected": "iteration-000",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-007",
+    "US-034"
+   ],
+   "proposed_solution": "Données de pente mesurées (LiDAR Grand Lyon) sur l'esplanade ; jamais d'assouplissement silencieux.",
+   "tests": [],
+   "last_tested": "iteration-000",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-001",
+   "kind": "issue",
+   "severity": "Medium",
+   "status": "Confirmed",
+   "component": "Results: comparator on phone",
+   "feature_areas": [
+    "compare",
+    "results"
+   ],
+   "affected_personas": [
+    "PERSONA-STUDENT-01",
+    "PERSONA-LOW-VISION-01"
+   ],
+   "problem": "Le tableau du comparateur est serré sur 320 px.",
+   "evidence": "Critique Impeccable Sprint 4 (rapport du Sprint 4).",
+   "acceptance_criterion": "Étant donné un écran de 320 px et texte à 100 %, alors chaque cellule du comparateur se lit sans troncature ni défilement horizontal.",
+   "found_by": "critique Impeccable Sprint 4",
+   "first_detected": "iteration-000",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-041"
+   ],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-000",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-002",
+   "kind": "proposal",
+   "severity": "Low",
+   "status": "New",
+   "component": "Map: credits language",
+   "feature_areas": [
+    "map",
+    "copy"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01"
+   ],
+   "problem": "Crédits de la carte en anglais (OpenFreeMap / OSM).",
+   "evidence": "Critique Impeccable Sprint 4.",
+   "acceptance_criterion": "Étant donné l'interface en français, alors les crédits de carte sont en français, licences conservées.",
+   "found_by": "critique Impeccable Sprint 4",
+   "first_detected": "iteration-000",
+   "app_version": "main 13080d6",
+   "related_user_stories": [],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-000",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "ACC-001",
+   "kind": "issue",
+   "severity": "Medium",
+   "status": "Ready for retest",
+   "component": "Results cards + planner settings",
+   "feature_areas": [
+    "results",
+    "planner",
+    "accessibility"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-FRESH-01"
+   ],
+   "problem": "Noms identiques dans la liste des contrôles : 2× « Démarrer », 2× « Voir les détails », 2× « Modifier » (heure et mode). Le contexte n'existe que par aria-describedby, absent des listes de liens du lecteur d'écran.",
+   "evidence": "Persona run iteration-001 : snap(main) listitem « Le moins pentu » → link « Démarrer », button « Voir les détails » ; accueil : button « Modifier » ×2 (aussi vu par PERSONA-FRESH-01).",
+   "acceptance_criterion": "Étant donné la liste des trajets, quand un lecteur d'écran liste liens et boutons, alors chaque « Démarrer » et « Voir les détails » porte le nom de son trajet, et les deux « Modifier » disent ce qu'ils modifient.",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-003",
+    "US-047"
+   ],
+   "proposed_solution": "Nom accessible complété par un texte masqué visuellement (le libellé visible reste en tête : WCAG 2.5.3).",
+   "tests": [
+    "tests/e2e/app.spec.ts › ACC-001 (cartes + panneau de détails)"
+   ],
+   "last_tested": "iteration-002",
+   "last_verification": null,
+   "regression_history": [],
+   "fixed_by": "main session (orchestrator)",
+   "notes": "iteration-002 : corrigé sur les cartes et les boutons Modifier (vérifié par le persona) ; résidu trouvé : « Démarrer » nu dans le panneau de détails, corrigé ensuite (texte masqué « : <trajet> », aussi sur « Pourquoi ce trajet ? »). Reste à revérifier par le persona."
+  },
+  {
+   "id": "ACC-002",
+   "kind": "issue",
+   "severity": "Low",
+   "status": "Verified resolved",
+   "component": "Warning marks (CSS ::before)",
+   "feature_areas": [
+    "results",
+    "accessibility"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01"
+   ],
+   "problem": "Le pictogramme « ! » en contenu CSS est lu par le lecteur d'écran (« point d'exclamation 1 point à vérifier »).",
+   "evidence": "Persona run iteration-001 : text « 73 /100 confort … ! 1 point à vérifier ».",
+   "acceptance_criterion": "Étant donné une carte avec point à vérifier, quand le lecteur d'écran la lit, alors il n'annonce pas le « ! » décoratif.",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [],
+   "proposed_solution": "content: '!' / '' (texte alternatif vide, déclaration de repli conservée).",
+   "tests": [
+    "tests/e2e/app.spec.ts › ACC-002 / TRUST-001"
+   ],
+   "last_tested": "iteration-002",
+   "last_verification": {
+    "iteration": "iteration-002",
+    "by": "PERSONA-BLIND-01",
+    "evidence": "Persona run iteration-002 (retour, clavier + arbre d'accessibilité, 1280x800), journal PERSONA-BLIND-01 §iteration-002 : aucun « ! » dans le texte lu des cartes ni des détails"
+   },
+   "regression_history": [],
+   "fixed_by": "main session (orchestrator)"
+  },
+  {
+   "id": "TRUST-001",
+   "kind": "issue",
+   "severity": "High",
+   "status": "Verified resolved",
+   "component": "Results card warning mark",
+   "feature_areas": [
+    "results",
+    "accessibility"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-WHEELCHAIR-MANUAL-01",
+    "PERSONA-NIGHT-01"
+   ],
+   "problem": "La carte du trajet recommandé dit seulement « 1 point à vérifier » ; la nature du point (ici un chantier) n'apparaît qu'après « Voir les détails ». Une personne qui ne voit pas la carte peut choisir un trajet barré sans le savoir.",
+   "evidence": "Persona run iteration-001, Bellecour → Croix-Rousse : carte « Le plus adapté à vous » 73/100, détails « Chantier : Montée de la Grande Côte (circulation interdite) ».",
+   "acceptance_criterion": "Étant donné un trajet avec des points à vérifier, quand la carte est lue, alors elle dit la nature de chaque point (ex. « 1 point à vérifier : chantier ») sans ouvrir les détails.",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-022",
+    "US-047"
+   ],
+   "proposed_solution": "warningKinds() dans core/summary.ts, affiché sur la carte.",
+   "tests": [
+    "tests/compare.test.ts › warningKinds",
+    "tests/e2e/app.spec.ts › ACC-002 / TRUST-001"
+   ],
+   "last_tested": "iteration-002",
+   "last_verification": {
+    "iteration": "iteration-002",
+    "by": "PERSONA-BLIND-01",
+    "evidence": "Persona run iteration-002 (retour, clavier + arbre d'accessibilité, 1280x800), journal PERSONA-BLIND-01 §iteration-002 : carte lue « 1 point à vérifier : chantier » / « pente »"
+   },
+   "regression_history": [],
+   "fixed_by": "main session (orchestrator)"
+  },
+  {
+   "id": "TRUST-002",
+   "kind": "issue",
+   "severity": "Medium",
+   "status": "Planned",
+   "component": "Comfort mark + details slope line",
+   "feature_areas": [
+    "results",
+    "compare"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-LOW-VISION-01"
+   ],
+   "problem": "« calculé sur 100 % de données documentées » et « Pente la plus raide : 5 % mesurée » côtoient « Pente estimée à 9 % sur un court passage (10 m), donnée peu fiable » : deux chiffres sans lien, un 100 % arrondi.",
+   "evidence": "Persona run iteration-001, Bellecour → Terreaux, trajet « Le moins pentu ».",
+   "acceptance_criterion": "Étant donné un trajet dont un passage n'est qu'estimé, quand les détails sont lus, alors la pente la plus raide dit qu'un passage plus raide est seulement estimé, et la part documentée n'est jamais arrondie à 100 %.",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-002",
+    "US-046"
+   ],
+   "proposed_solution": "Arrondi à l'inférieur de la couverture ; phrase de lien dans « Pente la plus raide ».",
+   "tests": [
+    "tests/compare.test.ts (arrondi inférieur)"
+   ],
+   "last_tested": "iteration-002",
+   "last_verification": null,
+   "regression_history": [],
+   "fixed_by": "main session (orchestrator)",
+   "notes": "iteration-002 : la phrase « Pente la plus raide » est corrigée (vérifiée). Reste la carte « calculé sur 100 % de données documentées » à côté d'une pente estimée : globalCoverage vaut exactement 1, donc la cause est RTE-005 (calcul de couverture), pas l'arrondi. Bloqué par RTE-005."
+  },
+  {
+   "id": "RTE-004",
+   "kind": "hypothesis",
+   "severity": "High",
+   "status": "Under investigation",
+   "component": "Routing: works (chantiers) penalty",
+   "feature_areas": [
+    "routing",
+    "data"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-WHEELCHAIR-MANUAL-01"
+   ],
+   "problem": "Le trajet recommandé Bellecour → Croix-Rousse passe par un chantier « circulation interdite ». Le jeu de données ne dit pas si l'interdiction vise les piétons ; le calcul le pénalise sans l'exclure.",
+   "evidence": "Persona run iteration-001 (détails) ; à vérifier dans pipeline et champs du jeu pvochantierperturbant.",
+   "acceptance_criterion": "Étant donné un chantier dont la fermeture aux piétons est documentée, quand un trajet le traverse, alors ce trajet n'est pas recommandé ; si l'information piétons est inconnue, la carte le dit.",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-022"
+   ],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "RTE-005",
+   "kind": "hypothesis",
+   "severity": "Medium",
+   "status": "Confirmed",
+   "component": "Comfort coverage computation",
+   "feature_areas": [
+    "routing",
+    "results"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01"
+   ],
+   "problem": "La couverture globale semble compter une pente estimée comme documentée (100 % affiché avec une pente « peu fiable »).",
+   "evidence": "Déduit de TRUST-002 ; non vérifié dans core/summary.ts (globalCoverage pondère les critères). | iteration-002 : confirmé, la carte affiche 100 % documenté alors qu'un passage de pente n'est qu'estimé (globalCoverage = 1).",
+   "acceptance_criterion": "Étant donné un tronçon dont la pente est seulement estimée, alors il ne compte pas comme documenté pour le critère effort.",
+   "found_by": "main session (orchestrator) from PERSONA-BLIND-01 finding",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-046"
+   ],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-002",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-003",
+   "kind": "hypothesis",
+   "severity": "Medium",
+   "status": "Under investigation",
+   "component": "Results details placement (phone)",
+   "feature_areas": [
+    "results"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01",
+    "PERSONA-COGNITIVE-01"
+   ],
+   "problem": "Les détails s'ouvrent après le bouton « Comparer », loin de la carte cliquée ; sur téléphone ils sont hors écran. Le focus va bien au titre des détails (test e2e), mais le lien visuel avec la carte est perdu.",
+   "evidence": "Fresh run iteration-001 (arbre d'accessibilité) ; déjà relevé par la critique Sprint 4.",
+   "acceptance_criterion": "Étant donné un téléphone 390×844, quand j'ouvre les détails d'un trajet, alors ils apparaissent sous cette carte ou l'écran y défile avec le focus.",
+   "found_by": "PERSONA-FRESH-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-041"
+   ],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-004",
+   "kind": "proposal",
+   "severity": "Low",
+   "status": "New",
+   "component": "Home: mode setting",
+   "feature_areas": [
+    "home",
+    "planner"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01",
+    "PERSONA-FIRST-SMARTPHONE-01"
+   ],
+   "problem": "Un premier visiteur ne sait pas ce qu'est un « Mode » ni ce que « Modifier » change.",
+   "evidence": "Fresh run iteration-001, capture 1-home.png.",
+   "acceptance_criterion": "Étant donné un premier visiteur, quand il lit la ligne Mode, alors il comprend qu'il existe d'autres modes et ce qu'ils changent.",
+   "found_by": "PERSONA-FRESH-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-005",
+   "kind": "proposal",
+   "severity": "Low",
+   "status": "New",
+   "component": "Results: comfort mark meaning",
+   "feature_areas": [
+    "results"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01"
+   ],
+   "problem": "« 75 /100 confort » sans indication visible de ce qu'il mesure ni où voir le détail.",
+   "evidence": "Fresh run iteration-001, 3-results.png.",
+   "acceptance_criterion": "Étant donné la liste des résultats, quand je regarde la note, alors une aide courte dit ce qu'elle mesure et où voir le détail.",
+   "found_by": "PERSONA-FRESH-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [
+    "US-046"
+   ],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-006",
+   "kind": "proposal",
+   "severity": "Low",
+   "status": "New",
+   "component": "Results: best route title",
+   "feature_areas": [
+    "results",
+    "copy"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01"
+   ],
+   "problem": "« Le plus adapté à vous » s'affiche alors que rien n'a été personnalisé.",
+   "evidence": "Fresh run iteration-001.",
+   "acceptance_criterion": "Étant donné un profil par défaut, alors le titre du trajet recommandé ne prétend pas une personnalisation qui n'existe pas.",
+   "found_by": "PERSONA-FRESH-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "UX-007",
+   "kind": "proposal",
+   "severity": "Low",
+   "status": "New",
+   "component": "Results: snap distance banner",
+   "feature_areas": [
+    "results"
+   ],
+   "affected_personas": [
+    "PERSONA-FRESH-01"
+   ],
+   "problem": "Le bandeau « Le trajet commence à 76 m du point demandé… » arrive en premier, en jaune, et paraît alarmant pour une adresse ordinaire.",
+   "evidence": "Fresh run iteration-001, 3-results.png.",
+   "acceptance_criterion": "Étant donné un départ raccordé à moins de 100 m, alors l'information reste disponible sans passer avant les trajets ni prendre le ton d'une alerte.",
+   "found_by": "PERSONA-FRESH-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": []
+  },
+  {
+   "id": "ACC-003",
+   "kind": "hypothesis",
+   "severity": "Low",
+   "status": "Rejected with justification",
+   "component": "Comparator disclosure",
+   "feature_areas": [
+    "compare",
+    "accessibility"
+   ],
+   "affected_personas": [
+    "PERSONA-BLIND-01"
+   ],
+   "problem": "Échap ne referme pas la comparaison.",
+   "evidence": "Persona run iteration-001.",
+   "acceptance_criterion": "n/a",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-001",
+   "app_version": "main 13080d6",
+   "related_user_stories": [],
+   "proposed_solution": null,
+   "tests": [],
+   "last_tested": "iteration-001",
+   "last_verification": null,
+   "regression_history": [],
+   "justification": "Le comparateur est un bouton de divulgation (WAI-ARIA APG « Disclosure ») : Échap n'est pas attendu ; le persona l'a lui-même jugé acceptable. Ne pas reproposer sans élément nouveau."
+  },
+  {
+   "kind": "issue",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-002",
+   "app_version": "branche ttc-amelioration-continue",
+   "affected_personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-COGNITIVE-01"
+   ],
+   "feature_areas": [
+    "guidance",
+    "accessibility"
+   ],
+   "component": "GuidancePage (mode étapes sans GPS)",
+   "related_user_stories": [
+    "US-005"
+   ],
+   "last_tested": "iteration-002",
+   "last_verification": null,
+   "regression_history": [],
+   "fixed_by": "main session (orchestrator)",
+   "status": "Ready for retest",
+   "id": "GUIDE-001",
+   "severity": "Medium",
+   "problem": "Après « Suivre les étapes sans GPS », le focus tombe sur le corps de la page : l'utilisateur clavier ou lecteur d'écran ne sait plus où il est.",
+   "evidence": "Persona run iteration-002 (retour, clavier + arbre d'accessibilité, 1280x800), journal PERSONA-BLIND-01 §iteration-002 : document.activeElement = body après le clic.",
+   "acceptance_criterion": "Étant donné le choix « Suivre les étapes sans GPS », quand l'écran des étapes s'ouvre, alors le focus est sur l'étape en cours.",
+   "proposed_solution": "Focus programmatique sur le bloc .instruction (tabIndex -1) à l'entrée de la phase étapes.",
+   "tests": [
+    "tests/e2e/app.spec.ts › guidance far from the start (GUIDE-001)"
+   ]
+  },
+  {
+   "kind": "issue",
+   "found_by": "PERSONA-BLIND-01",
+   "first_detected": "iteration-002",
+   "app_version": "branche ttc-amelioration-continue",
+   "affected_personas": [
+    "PERSONA-BLIND-01",
+    "PERSONA-COGNITIVE-01"
+   ],
+   "feature_areas": [
+    "guidance",
+    "accessibility"
+   ],
+   "component": "GuidancePage (mode étapes sans GPS)",
+   "related_user_stories": [
+    "US-005"
+   ],
+   "last_tested": "iteration-002",
+   "last_verification": null,
+   "regression_history": [],
+   "fixed_by": "main session (orchestrator)",
+   "status": "Ready for retest",
+   "id": "GUIDE-002",
+   "severity": "Low",
+   "problem": "La région annoncée en mode étapes ne lit que la consigne, sans « Étape n sur N » ni la distance.",
+   "evidence": "Persona run iteration-002 (retour, clavier + arbre d'accessibilité, 1280x800), journal PERSONA-BLIND-01 §iteration-002 : aria-live sur le seul paragraphe de consigne.",
+   "acceptance_criterion": "Étant donné le mode étapes, quand l'étape change, alors l'annonce contient le numéro d'étape, la distance et la consigne.",
+   "proposed_solution": "aria-live polite + aria-atomic sur le bloc .instruction entier.",
+   "tests": [
+    "tests/e2e/app.spec.ts › guidance far from the start (GUIDE-002)"
+   ]
+  }
+ ]
+}

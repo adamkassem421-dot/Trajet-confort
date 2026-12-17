@@ -1,0 +1,25 @@
+import type { Page } from '@playwright/test';
+
+/** Address search, weather and map tiles are answered locally so the tests run offline. */
+export async function offline(page: Page) {
+  await page.route('https://data.geopf.fr/geocodage/**', (route) => {
+    const text = new URL(route.request().url()).searchParams.get('text') ?? '';
+    const places: Record<string, [number, number, string]> = {
+      bellecour: [4.832, 45.7578, 'Place Bellecour'],
+      terreaux: [4.8341, 45.7672, 'Place des Terreaux'],
+      'croix-rousse': [4.832491, 45.775546, 'Place de la Croix-Rousse'],
+    };
+    const hit = Object.entries(places).find(([k]) => text.toLowerCase().includes(k));
+    const results = hit ? [{ x: hit[1][0], y: hit[1][1], fulltext: `${hit[1][2]}, 69001 Lyon`, kind: 'street', city: 'Lyon', zipcode: '69001' }] : [];
+    return route.fulfill({ json: { results } });
+  });
+  await page.route('https://api.open-meteo.com/**', (route) => {
+    const now = Date.now();
+    const time = Array.from({ length: 48 }, (_, i) => new Date(now - 3600_000 + i * 3600_000).toISOString().slice(0, 13) + ':00');
+    const fill = (v: number) => time.map(() => v);
+    return route.fulfill({
+      json: { hourly: { time, temperature_2m: fill(14), apparent_temperature: fill(13), precipitation: fill(0), precipitation_probability: fill(5), wind_speed_10m: fill(8), weather_code: fill(1) } },
+    });
+  });
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+}
