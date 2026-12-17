@@ -1,0 +1,248 @@
+{
+ "_note": "Maps changed files to feature areas. scripts/ttc/impact.mjs reads it, then picks personas whose feature_areas overlap (docs/research/personas/panel.json) and the tests to run first. Edit when files move.",
+ "rules": [
+  {
+   "glob": "src/core/router.ts|src/core/graph.ts|src/core/cost.ts|src/core/effort.ts|src/core/network.ts|src/worker/**",
+   "areas": [
+    "routing"
+   ],
+   "tests": [
+    "tests/router.test.ts",
+    "tests/effort.test.ts",
+    "tests/snap.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/core/profiles.ts",
+   "areas": [
+    "profile",
+    "routing"
+   ],
+   "tests": [
+    "tests/compare.test.ts",
+    "tests/router.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/core/compare.ts|src/core/summary.ts",
+   "areas": [
+    "results",
+    "compare"
+   ],
+   "tests": [
+    "tests/compare.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/core/transit.ts",
+   "areas": [
+    "transit"
+   ],
+   "tests": [
+    "tests/trip.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/core/trip.ts|src/core/time.ts",
+   "areas": [
+    "planner",
+    "routing"
+   ],
+   "tests": [
+    "tests/trip.test.ts",
+    "tests/time.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/core/guidance.ts|src/core/tracking.ts|src/ui/pages/GuidancePage.tsx",
+   "areas": [
+    "guidance"
+   ],
+   "tests": [
+    "tests/guidance.test.ts",
+    "tests/tracking.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/services/daylight.ts|src/services/weather.ts",
+   "areas": [
+    "daylight",
+    "data"
+   ],
+   "tests": [
+    "tests/daylight.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/services/storage.ts|src/ui/store.tsx",
+   "areas": [
+    "space",
+    "privacy",
+    "profile"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/services/community.ts|src/ui/pages/ReportPage.tsx|src/ui/pages/ReviewPage.tsx|supabase/**",
+   "areas": [
+    "community",
+    "security",
+    "privacy"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/services/geocode.ts|src/ui/components/AddressField.tsx",
+   "areas": [
+    "planner",
+    "errors"
+   ],
+   "tests": [],
+   "level_hint": 1
+  },
+  {
+   "glob": "src/ui/pages/Planner.tsx|src/ui/plan.ts",
+   "areas": [
+    "planner",
+    "home"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/ui/components/Results.tsx|src/ui/components/Comfort.tsx|src/ui/components/NoRoute.tsx|src/ui/components/TransitPanel.tsx|src/ui/pages/WhyPage.tsx",
+   "areas": [
+    "results",
+    "compare"
+   ],
+   "tests": [
+    "tests/compare.test.ts"
+   ],
+   "level_hint": 1
+  },
+  {
+   "glob": "src/ui/components/MapView.tsx|src/ui/components/LazyMap.tsx|src/ui/components/basemaps.ts|src/ui/components/mapIcons.ts|src/ui/components/Relief.tsx",
+   "areas": [
+    "map"
+   ],
+   "tests": [],
+   "level_hint": 1
+  },
+  {
+   "glob": "src/ui/pages/SpacePage.tsx|src/ui/pages/AccountPage.tsx|src/ui/components/NeedsFields.tsx|src/ui/pages/ModePage.tsx",
+   "areas": [
+    "space",
+    "profile",
+    "privacy"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/ui/pages/WelcomePage.tsx",
+   "areas": [
+    "home",
+    "profile"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/ui/pages/SourcesPage.tsx|src/ui/pages/MethodContent.tsx",
+   "areas": [
+    "data",
+    "copy"
+   ],
+   "tests": [],
+   "level_hint": 1
+  },
+  {
+   "glob": "src/ui/styles.css|src/ui/theme.ts",
+   "areas": [
+    "display",
+    "theme",
+    "motion",
+    "accessibility"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "src/ui/App.tsx|index.html|src/main.tsx",
+   "areas": [
+    "navigation",
+    "home",
+    "accessibility"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "pipeline/**|public/data/**|.github/workflows/data.yml",
+   "areas": [
+    "data",
+    "routing"
+   ],
+   "tests": [
+    "tests/router.test.ts"
+   ],
+   "level_hint": 2
+  },
+  {
+   "glob": "package.json|package-lock.json|.github/workflows/**",
+   "areas": [
+    "security",
+    "performance"
+   ],
+   "tests": [],
+   "level_hint": 2
+  },
+  {
+   "glob": "tests/**",
+   "areas": [],
+   "tests": [],
+   "level_hint": 0
+  },
+  {
+   "glob": "docs/**|*.md|.claude/**|scripts/ttc/**",
+   "areas": [],
+   "tests": [],
+   "level_hint": 0
+  }
+ ],
+ "always": [
+  "npx tsc --noEmit",
+  "npx vitest run"
+ ],
+ "e2e_by_area": {
+  "planner": "plan|address|time|empty search|reload",
+  "results": "routes|compare|comfort",
+  "compare": "compare",
+  "guidance": "guidance",
+  "space": "mode settings|first name|welcome",
+  "profile": "wheelchair|mode|welcome",
+  "map": "base map|map",
+  "theme": "dark theme|theme",
+  "accessibility": "accessibility|200 %",
+  "home": "home screen|greets",
+  "daylight": "planned for later",
+  "data": "sources page",
+  "transit": "wheelchair trip",
+  "display": "200 %|dark theme",
+  "navigation": "menu|accessibility",
+  "copy": "sources page",
+  "privacy": "first name|mode settings",
+  "community": "review",
+  "errors": "address search|empty search",
+  "offline": "address search"
+ }
+}

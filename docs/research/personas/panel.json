@@ -1,0 +1,765 @@
+{
+ "_note": "Synthetic test identities, not real people. Requirements stay fixed across iterations unless a documented experiment changes them (see docs/quality/README.md).",
+ "personas": [
+  {
+   "id": "PERSONA-BLIND-01",
+   "scenario": "Personne aveugle utilisant un lecteur d'écran",
+   "goal": "Préparer seule un trajet à pied et comprendre les options sans voir l'écran",
+   "context": "Chez elle, la veille d'un rendez-vous, ordinateur avec lecteur d'écran, clavier seulement",
+   "needs": [
+    "aucune information transmise par la couleur seule",
+    "annonces des résultats et des erreurs",
+    "traversées documentées si les données existent"
+   ],
+   "device": "ordinateur 1280×800, clavier seul",
+   "limits": "pas de souris, ne voit pas la carte",
+   "tasks": [
+    "comprendre le but du site",
+    "saisir départ et arrivée au clavier",
+    "lancer la recherche et savoir qu'elle a abouti",
+    "comparer les trajets en texte",
+    "comprendre les avertissements « à vérifier »",
+    "lancer le guidage et entendre l'étape suivante"
+   ],
+   "problem_criteria": [
+    "contrôle sans nom ou au nom ambigu",
+    "résultat non annoncé",
+    "focus perdu",
+    "information visible seulement sur la carte"
+   ],
+   "user_stories": [
+    "US-003",
+    "US-047",
+    "US-041"
+   ],
+   "feature_areas": [
+    "planner",
+    "results",
+    "compare",
+    "guidance",
+    "accessibility"
+   ]
+  },
+  {
+   "id": "PERSONA-BLIND-CANE-01",
+   "scenario": "Piéton aveugle avec canne blanche, sur le terrain",
+   "goal": "Suivre un trajet avec des traversées repérables",
+   "context": "Dans la rue, téléphone en poche, écouteurs",
+   "needs": [
+    "bandes podotactiles et feux sonores documentés",
+    "consignes vocales brèves"
+   ],
+   "device": "téléphone 390×844, lecteur d'écran",
+   "limits": "ne lit pas l'écran en marchant",
+   "tasks": [
+    "choisir un trajet",
+    "démarrer le guidage",
+    "entendre les consignes"
+   ],
+   "problem_criteria": [
+    "consigne vocale en conflit avec le lecteur",
+    "traversée non documentée présentée comme sûre"
+   ],
+   "user_stories": [
+    "US-004",
+    "US-003"
+   ],
+   "feature_areas": [
+    "guidance",
+    "routing",
+    "data"
+   ]
+  },
+  {
+   "id": "PERSONA-LOW-VISION-01",
+   "scenario": "Personne malvoyante (agrandissement, contrastes)",
+   "goal": "Lire les résultats et la carte avec le texte agrandi",
+   "context": "Téléphone, texte à 200 %, thème sombre le soir",
+   "needs": [
+    "contraste élevé",
+    "texte agrandi sans perte",
+    "carte lisible ou alternative texte"
+   ],
+   "device": "téléphone 360×800, zoom texte 200 %",
+   "limits": "vision réduite, fatigue visuelle",
+   "tasks": [
+    "régler la taille du texte",
+    "planifier un trajet",
+    "lire les détails"
+   ],
+   "problem_criteria": [
+    "texte coupé ou débordant",
+    "contraste insuffisant",
+    "pictogrammes trop petits"
+   ],
+   "user_stories": [
+    "US-016",
+    "US-047"
+   ],
+   "feature_areas": [
+    "display",
+    "results",
+    "map",
+    "theme"
+   ]
+  },
+  {
+   "id": "PERSONA-WHEELCHAIR-MANUAL-01",
+   "scenario": "Personne en fauteuil roulant manuel",
+   "goal": "Trouver un trajet sans marche avec des pentes supportables",
+   "context": "Avant de partir, téléphone",
+   "needs": [
+    "aucune marche (contrainte stricte)",
+    "pente ≤ 5 % sauf tronçons courts",
+    "trottoir ≥ 1,40 m",
+    "effort limité"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "effort physique des pentes",
+   "tasks": [
+    "déclarer le besoin fauteuil",
+    "planifier Bellecour → Croix-Rousse",
+    "comprendre l'absence de trajet et l'alternative TCL"
+   ],
+   "problem_criteria": [
+    "trajet avec marches proposé",
+    "contrainte assouplie sans accord",
+    "alternative incompréhensible"
+   ],
+   "user_stories": [
+    "US-007",
+    "US-002",
+    "US-034"
+   ],
+   "feature_areas": [
+    "profile",
+    "routing",
+    "transit",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-WHEELCHAIR-POWERED-01",
+   "scenario": "Personne en fauteuil roulant électrique",
+   "goal": "Éviter obstacles et passages étroits",
+   "context": "Téléphone fixé au fauteuil",
+   "needs": [
+    "largeur utile",
+    "pas de marche",
+    "ascenseurs en service"
+   ],
+   "device": "téléphone 390×844, une main",
+   "limits": "gabarit du fauteuil",
+   "tasks": [
+    "planifier",
+    "vérifier les points à vérifier"
+   ],
+   "problem_criteria": [
+    "passage étroit non signalé",
+    "ascenseur supposé en service"
+   ],
+   "user_stories": [
+    "US-007",
+    "US-034"
+   ],
+   "feature_areas": [
+    "routing",
+    "data",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-ELDERLY-01",
+   "scenario": "Personne âgée",
+   "goal": "Un trajet simple avec des pauses",
+   "context": "Tablette à la maison, peu habituée aux applis",
+   "needs": [
+    "bancs",
+    "peu de décisions à prendre",
+    "texte lisible"
+   ],
+   "device": "tablette 768×1024",
+   "limits": "découvre l'interface",
+   "tasks": [
+    "comprendre la page d'accueil",
+    "planifier un trajet avec pauses",
+    "trouver de l'aide"
+   ],
+   "problem_criteria": [
+    "trop de choix",
+    "jargon",
+    "boutons trop petits"
+   ],
+   "user_stories": [
+    "US-009",
+    "US-021"
+   ],
+   "feature_areas": [
+    "home",
+    "planner",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-ENDURANCE-01",
+   "scenario": "Personne à endurance limitée",
+   "goal": "Ne pas dépasser une distance de marche continue",
+   "context": "Téléphone",
+   "needs": [
+    "pauses régulières",
+    "distance continue limitée"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "fatigue rapide",
+   "tasks": [
+    "régler l'effort",
+    "comparer la durée et l'effort"
+   ],
+   "problem_criteria": [
+    "effort non expliqué",
+    "pause non proposée"
+   ],
+   "user_stories": [
+    "US-002",
+    "US-009"
+   ],
+   "feature_areas": [
+    "profile",
+    "routing",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-INJURY-01",
+   "scenario": "Personne avec blessure temporaire (béquilles)",
+   "goal": "Adapter un trajet pour quelques semaines",
+   "context": "Téléphone",
+   "needs": [
+    "éviter pavés et marches",
+    "réglage temporaire puis retour à la normale"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "béquilles",
+   "tasks": [
+    "régler un besoin pour ce trajet seulement",
+    "revenir aux réglages habituels"
+   ],
+   "problem_criteria": [
+    "réglage temporaire qui devient permanent"
+   ],
+   "user_stories": [
+    "US-006",
+    "US-043"
+   ],
+   "feature_areas": [
+    "profile",
+    "planner"
+   ]
+  },
+  {
+   "id": "PERSONA-DEAF-01",
+   "scenario": "Personne sourde ou malentendante",
+   "goal": "Suivre le guidage sans le son",
+   "context": "Dans la rue, téléphone",
+   "needs": [
+    "consignes visuelles",
+    "aucune information seulement sonore"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "n'entend pas les annonces",
+   "tasks": [
+    "guidage complet en silencieux"
+   ],
+   "problem_criteria": [
+    "information seulement sonore"
+   ],
+   "user_stories": [
+    "US-005"
+   ],
+   "feature_areas": [
+    "guidance"
+   ]
+  },
+  {
+   "id": "PERSONA-DYSLEXIA-01",
+   "scenario": "Personne dyslexique",
+   "goal": "Comprendre les consignes et les résultats",
+   "context": "Ordinateur",
+   "needs": [
+    "phrases courtes",
+    "mots familiers",
+    "pas de pavés de texte"
+   ],
+   "device": "ordinateur 1280×800",
+   "limits": "lecture lente",
+   "tasks": [
+    "lire les résultats",
+    "comprendre un avertissement"
+   ],
+   "problem_criteria": [
+    "texte dense",
+    "consigne ambiguë"
+   ],
+   "user_stories": [
+    "US-047"
+   ],
+   "feature_areas": [
+    "copy",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-COGNITIVE-01",
+   "scenario": "Personne avec besoins d'accessibilité cognitive",
+   "goal": "Un parcours prévisible, peu d'informations à la fois",
+   "context": "Tablette",
+   "needs": [
+    "étapes claires",
+    "retour arrière facile",
+    "pas de surprise"
+   ],
+   "device": "tablette 768×1024",
+   "limits": "mémoire de travail limitée",
+   "tasks": [
+    "planifier",
+    "démarrer le guidage",
+    "revenir en arrière"
+   ],
+   "problem_criteria": [
+    "changement inattendu",
+    "trop d'options visibles"
+   ],
+   "user_stories": [
+    "US-047",
+    "US-043"
+   ],
+   "feature_areas": [
+    "planner",
+    "guidance",
+    "navigation"
+   ]
+  },
+  {
+   "id": "PERSONA-SENSORY-01",
+   "scenario": "Personne sensible au bruit, à la foule et au mouvement",
+   "goal": "Éviter les rues bruyantes et les animations",
+   "context": "Téléphone, mouvement réduit activé",
+   "needs": [
+    "rues calmes",
+    "mouvement réduit respecté"
+   ],
+   "device": "téléphone 390×844, prefers-reduced-motion",
+   "limits": "surcharge sensorielle",
+   "tasks": [
+    "choisir rues calmes",
+    "vérifier les animations"
+   ],
+   "problem_criteria": [
+    "animation malgré le réglage",
+    "critère bruit annoncé sans données"
+   ],
+   "user_stories": [
+    "US-027",
+    "US-036"
+   ],
+   "feature_areas": [
+    "motion",
+    "profile",
+    "data"
+   ]
+  },
+  {
+   "id": "PERSONA-STROLLER-01",
+   "scenario": "Parent avec poussette",
+   "goal": "Trottoirs larges, pas de marches",
+   "context": "Téléphone, une main",
+   "needs": [
+    "pas de marche",
+    "trottoir large"
+   ],
+   "device": "téléphone 390×844, une main",
+   "limits": "une seule main libre",
+   "tasks": [
+    "mode poussette",
+    "planifier"
+   ],
+   "problem_criteria": [
+    "escalier proposé",
+    "cible tactile trop petite"
+   ],
+   "user_stories": [
+    "US-011",
+    "US-012"
+   ],
+   "feature_areas": [
+    "profile",
+    "routing"
+   ]
+  },
+  {
+   "id": "PERSONA-LUGGAGE-01",
+   "scenario": "Voyageur avec valise",
+   "goal": "Rejoindre une gare avec bus si besoin",
+   "context": "Téléphone, ne connaît pas Lyon",
+   "needs": [
+    "sols lisses",
+    "transport accessible"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "valise lourde",
+   "tasks": [
+    "planifier vers Part-Dieu",
+    "comprendre la proposition TCL"
+   ],
+   "problem_criteria": [
+    "pavés non signalés",
+    "transport non expliqué"
+   ],
+   "user_stories": [
+    "US-012",
+    "US-038"
+   ],
+   "feature_areas": [
+    "routing",
+    "transit"
+   ]
+  },
+  {
+   "id": "PERSONA-COMMUTER-01",
+   "scenario": "Trajet quotidien",
+   "goal": "Refaire vite le même trajet",
+   "context": "Téléphone, pressé le matin",
+   "needs": [
+    "trajets récents",
+    "peu d'actions"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "temps limité",
+   "tasks": [
+    "retrouver un trajet récent",
+    "partir en 2 actions"
+   ],
+   "problem_criteria": [
+    "trop d'étapes"
+   ],
+   "user_stories": [
+    "US-042",
+    "US-043"
+   ],
+   "feature_areas": [
+    "home",
+    "planner"
+   ]
+  },
+  {
+   "id": "PERSONA-STUDENT-01",
+   "scenario": "Étudiant",
+   "goal": "Un trajet pratique sur téléphone",
+   "context": "Téléphone, connexion moyenne",
+   "needs": [
+    "rapidité",
+    "gratuité"
+   ],
+   "device": "téléphone 360×800",
+   "limits": "données mobiles limitées",
+   "tasks": [
+    "planifier",
+    "comparer"
+   ],
+   "problem_criteria": [
+    "chargement long",
+    "page lourde"
+   ],
+   "user_stories": [
+    "US-041"
+   ],
+   "feature_areas": [
+    "planner",
+    "performance"
+   ]
+  },
+  {
+   "id": "PERSONA-TOURIST-01",
+   "scenario": "Touriste",
+   "goal": "Découvrir Lyon à pied",
+   "context": "Téléphone, français non natif",
+   "needs": [
+    "lieux à voir",
+    "orientation"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "ne connaît pas les noms de lieux",
+   "tasks": [
+    "trouver un trajet découverte",
+    "explorer sans destination précise"
+   ],
+   "problem_criteria": [
+    "destination obligatoire",
+    "noms de lieux bruts"
+   ],
+   "user_stories": [
+    "US-044"
+   ],
+   "feature_areas": [
+    "planner",
+    "explore",
+    "map"
+   ]
+  },
+  {
+   "id": "PERSONA-OUTDOOR-01",
+   "scenario": "Amateur de nature",
+   "goal": "Passer par les parcs",
+   "context": "Téléphone, week-end",
+   "needs": [
+    "verdure",
+    "balade agréable"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "aucune",
+   "tasks": [
+    "mode prendre l'air",
+    "comparer la verdure"
+   ],
+   "problem_criteria": [
+    "critère verdure sans effet visible"
+   ],
+   "user_stories": [
+    "US-029"
+   ],
+   "feature_areas": [
+    "profile",
+    "routing"
+   ]
+  },
+  {
+   "id": "PERSONA-NIGHT-01",
+   "scenario": "Personne se déplaçant seule la nuit",
+   "goal": "Un trajet éclairé et rassurant",
+   "context": "Téléphone, 23 h",
+   "needs": [
+    "éclairage documenté",
+    "incertitude dite clairement"
+   ],
+   "device": "téléphone 390×844, thème sombre",
+   "limits": "nuit",
+   "tasks": [
+    "planifier à 23 h",
+    "comprendre l'éclairage estimé"
+   ],
+   "problem_criteria": [
+    "sécurité promise sans données",
+    "éclairage estimé présenté comme sûr"
+   ],
+   "user_stories": [
+    "US-017"
+   ],
+   "feature_areas": [
+    "daylight",
+    "routing",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-HURRY-01",
+   "scenario": "Personne pressée",
+   "goal": "Le plus rapide en un minimum d'actions",
+   "context": "Téléphone, en marchant",
+   "needs": [
+    "peu d'interactions"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "attention partagée",
+   "tasks": [
+    "trajet le plus rapide en moins de 5 actions"
+   ],
+   "problem_criteria": [
+    "étape obligatoire inutile"
+   ],
+   "user_stories": [
+    "US-041"
+   ],
+   "feature_areas": [
+    "planner",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-PRIVACY-01",
+   "scenario": "Visiteur soucieux de sa vie privée",
+   "goal": "Utiliser l'appli sans compte et contrôler ses données",
+   "context": "Ordinateur",
+   "needs": [
+    "usage anonyme",
+    "export et effacement",
+    "aucun envoi caché"
+   ],
+   "device": "ordinateur 1280×800",
+   "limits": "refuse la géolocalisation",
+   "tasks": [
+    "planifier sans compte ni position",
+    "vérifier ce qui est stocké",
+    "tout effacer"
+   ],
+   "problem_criteria": [
+    "donnée envoyée sans le dire",
+    "effacement incomplet"
+   ],
+   "user_stories": [
+    "US-042"
+   ],
+   "feature_areas": [
+    "space",
+    "privacy",
+    "security"
+   ]
+  },
+  {
+   "id": "PERSONA-FIRST-SMARTPHONE-01",
+   "scenario": "Premier smartphone",
+   "goal": "Comprendre les contrôles sans aide",
+   "context": "Téléphone",
+   "needs": [
+    "libellés explicites",
+    "pas de geste caché"
+   ],
+   "device": "téléphone 360×800",
+   "limits": "peu d'habitude du tactile",
+   "tasks": [
+    "planifier un premier trajet"
+   ],
+   "problem_criteria": [
+    "icône sans texte",
+    "geste obligatoire"
+   ],
+   "user_stories": [
+    "US-047"
+   ],
+   "feature_areas": [
+    "home",
+    "planner",
+    "navigation"
+   ]
+  },
+  {
+   "id": "PERSONA-LOW-CONNECTIVITY-01",
+   "scenario": "Connexion faible ou absente",
+   "goal": "Garder son trajet sans réseau",
+   "context": "Téléphone, métro / zone blanche",
+   "needs": [
+    "fonctionnement hors ligne",
+    "messages d'erreur clairs"
+   ],
+   "device": "téléphone 390×844, hors ligne après chargement",
+   "limits": "réseau coupé",
+   "tasks": [
+    "planifier puis perdre le réseau",
+    "relancer le guidage"
+   ],
+   "problem_criteria": [
+    "écran blanc",
+    "erreur sans solution"
+   ],
+   "user_stories": [
+    "US-048"
+   ],
+   "feature_areas": [
+    "offline",
+    "guidance",
+    "errors"
+   ]
+  },
+  {
+   "id": "PERSONA-COMBINED-01",
+   "scenario": "Besoins combinés : fauteuil + malvoyance + nuit + pauses",
+   "goal": "Un trajet qui respecte toutes les contraintes à la fois",
+   "context": "Téléphone, thème sombre, texte 200 %",
+   "needs": [
+    "aucune marche",
+    "texte agrandi",
+    "éclairage",
+    "pauses"
+   ],
+   "device": "téléphone 390×844, texte 200 %",
+   "limits": "plusieurs contraintes",
+   "tasks": [
+    "déclarer plusieurs besoins",
+    "planifier de nuit",
+    "comprendre les conflits"
+   ],
+   "problem_criteria": [
+    "une préférence qui écrase une contrainte",
+    "conflit non expliqué"
+   ],
+   "user_stories": [
+    "US-007",
+    "US-017",
+    "US-009"
+   ],
+   "feature_areas": [
+    "profile",
+    "routing",
+    "results",
+    "theme"
+   ]
+  },
+  {
+   "id": "PERSONA-COMBINED-02",
+   "scenario": "Besoins combinés : valise + touriste + bus + pressé",
+   "goal": "Rejoindre une gare sans marche avec un bus",
+   "context": "Téléphone",
+   "needs": [
+    "sans marche",
+    "rapide",
+    "TCL accessible"
+   ],
+   "device": "téléphone 390×844",
+   "limits": "ne connaît pas Lyon",
+   "tasks": [
+    "planifier vers une gare",
+    "comprendre la combinaison marche + bus"
+   ],
+   "problem_criteria": [
+    "contrainte stricte relâchée en silence"
+   ],
+   "user_stories": [
+    "US-012",
+    "US-038"
+   ],
+   "feature_areas": [
+    "routing",
+    "transit",
+    "results"
+   ]
+  },
+  {
+   "id": "PERSONA-FRESH-01",
+   "scenario": "Premier visiteur sans contexte (regard neuf)",
+   "goal": "Comprendre en moins d'une minute à quoi sert le site et faire un premier trajet",
+   "context": "Ordinateur ou téléphone, aucun réglage",
+   "needs": [
+    "clarté du but",
+    "premier succès rapide"
+   ],
+   "device": "au choix",
+   "limits": "ne connaît rien du projet",
+   "tasks": [
+    "dire ce que fait le site",
+    "faire un premier trajet",
+    "dire ce qui a surpris"
+   ],
+   "problem_criteria": [
+    "but incompris",
+    "blocage"
+   ],
+   "user_stories": [
+    "US-047"
+   ],
+   "feature_areas": [
+    "home",
+    "planner",
+    "results"
+   ]
+  }
+ ]
+}
