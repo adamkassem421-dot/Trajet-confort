@@ -13,8 +13,8 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 ## Revue en cours
 - Revue : R-001, récupération du prompt maître complet (pas un sprint produit)
 - Version : branche `ttc-recuperation-prompt-maitre` (PR de revue, non fusionnée)
-- État : prête pour la revue d'Adam
-- Question ouverte : aucune encore (posée avec le bilan de récupération)
+- État : en attente de retour
+- Question ouverte : quelle tâche produit lancer en premier : le parcours Saint-Jean → Fourvière de §105 (avec mesure de performance de référence), ou d'abord un rattrapage sécurité et performance ?
 - Prédictions (écrites le 2026-12-18 avant qu'Adam voie le bilan, non montrées au
   relecteur neuf) :
   1. Adam contestera que les parties I–XIX « étaient déjà reçues » le 17/12 et
