@@ -5,6 +5,11 @@ description: Interview Adam's project group in French, a few related questions a
 
 # ttc-group-interview
 
+For decisions the whole project group must take (thresholds, scope, research). The
+end-of-sprint review with Adam is a different interview: `ttc-sprint-review` step 7
+and `docs/quality/methode-revue-adam.md` part B. A question that needs the whole team
+during that review comes here and stays open.
+
 ## Material
 - Question bank: a Claude Doc shared with the group (link in project memory
   `ttc-system.md`). It is grouped by theme; each question has a status

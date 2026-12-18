@@ -16,6 +16,10 @@ automatique** → **re-test par quelqu'un d'autre que le correcteur** → **regi
 | `token-usage.json` | consommation **mesurée** de chaque agent (rapport de l'outil Agent) ; `null` quand l'environnement ne donne rien |
 | `coverage-matrix.json` | parcours × {tests auto, persona, humain} et conditions testées ; « none » = trou connu |
 | `impact-map.json` | fichiers → zones fonctionnelles → tests, niveau |
+| `brief-coverage.md` | index des 112 sections du prompt maître : où c'est, ce qui a été vérifié, statut, manque, suite |
+| `methode-revue-adam.md` | méthode de revue d'Adam (§97–105) et entretien de fin de sprint (§107–111) |
+| `product-review-notes.md` | revue en cours (état, question ouverte), prédictions, leçons tirées des retours d'Adam |
+| `essais-a-blanc/` | essais à blanc de la méthode (§105, §112), hors statistiques réelles |
 | `../research/personas/panel.json` | 26 personas synthétiques, identifiants `PERSONA-<BESOIN>-NN` |
 | `../research/personas/<ID>/journal.md` | mémoire de chaque persona, ≤ 25 lignes par itération |
 | `../../.claude/agent-memory/ttc-persona-tester/MEMORY.md` | leçons d'outillage de l'agent (pas de résultats) |
@@ -76,7 +80,13 @@ annonces capturées) ; téléphone émulé ; données hors ligne simulées ; per
 synthétiques (niveau de preuve 1 pour la désirabilité). Les vrais utilisateurs
 restent la source qui manque le plus.
 
+## Fin de sprint
+Un sprint se termine par un entretien en direct avec Adam, en français
+(`/ttc-sprint-review` ou « on fait le bilan du sprint ») : une version à regarder,
+une tâche courte, puis des questions courtes qui suivent ses réponses. Un rapport seul
+ne suffit pas. Détails : `methode-revue-adam.md`, partie B.
+
 ## Reprendre après une interruption
 `node scripts/ttc/status.mjs` donne le dernier cycle, les problèmes ouverts, ce
-qui attend un re-test et la prochaine action. Les journaux des personas disent
+qui attend un re-test, la prochaine action et la question ouverte de la revue d'Adam. Les journaux des personas disent
 ce que chacun a déjà vu.
