@@ -1,45 +1,28 @@
 import { TransitPanel } from './TransitPanel';
 import { useStore, type Outcome } from '../store';
-import { todayNote } from '../../core/profiles';
+import { relaxLabels, todayNote, withToday, type TripRelax } from '../../core/profiles';
 
-/** What the last « assouplir » press changed, kept for this tab so it can be said and undone. */
-const RELAXED_KEY = 'ttc:lastRelax';
-interface Relaxed {
-  said: string;
-  trip: string;
-  before: { profile: unknown; personal: unknown };
-}
-function readRelaxed(): Relaxed | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(RELAXED_KEY) ?? 'null') as Relaxed | null;
-  } catch {
-    return null;
-  }
+/** The trip a loosened limit was given for: it never carries over to another trip. */
+export function tripKey(plan: { from?: { label: string } | null; to?: { label: string } | null }): string {
+  return `${plan.from?.label ?? ''} → ${plan.to?.label ?? ''}`;
 }
 
-function tripKey(outcome: Outcome): string {
-  return `${outcome.plan.from?.label ?? ''} → ${outcome.plan.to?.label ?? ''}`;
-}
-
-/** After a relax press on this trip: say what changed for the next trips too, and offer to put it back. */
+/** After a limit was loosened for this trip: say it, say the profile did not change, offer to put it back. */
 export function RelaxedNote({ outcome }: { outcome: Outcome }) {
-  const { saveProfile, setPersonal, notify } = useStore();
-  const saved = readRelaxed();
-  if (!saved || saved.trip !== tripKey(outcome)) return null;
-  const relaxed = saved;
+  const { context, setContext, notify } = useStore();
+  const relax = outcome.context.relax;
+  if (!relax) return null;
+  const said = relaxLabels(relax).join(', ');
   function undo() {
-    const before = relaxed.before as { profile: Parameters<typeof saveProfile>[0]; personal: Parameters<typeof setPersonal>[0] };
-    sessionStorage.removeItem(RELAXED_KEY);
-    saveProfile(before.profile);
-    setPersonal(before.personal);
+    setContext({ ...context, relax: undefined });
     notify('Réglage remis comme avant. Nouveau calcul en cours.');
   }
   return (
     <div className="status status--note">
       <p>
         {outcome.answer.ok
-          ? `Trajets calculés en acceptant « ${relaxed.said} ». Ce réglage vaut aussi pour vos prochains trajets.`
-          : `Même après « ${relaxed.said} », aucun trajet à pied ne convient.`}
+          ? `Pour ce trajet seulement, vous acceptez ${said}. Votre profil n’a pas changé.`
+          : `Même en acceptant ${said} pour ce trajet, aucun trajet à pied ne convient.`}
       </p>
       <button type="button" className="btn btn--quiet btn--small" onClick={undo}>
         Remettre le réglage d’avant
@@ -50,37 +33,24 @@ export function RelaxedNote({ outcome }: { outcome: Outcome }) {
 
 /** No compatible walking route: say why, then offer accessible public transport or a looser setting. */
 export function NoRoute({ outcome }: { outcome: Outcome }) {
-  const { profiles, saveProfile, activeProfile, personal, setPersonal, notify } = useStore();
+  const { personal, context, setContext, notify } = useStore();
   const answer = outcome.answer;
   if (answer.ok) return null;
   const t = outcome.transit;
-  const c = outcome.profile.constraints;
-  const trip = tripKey(outcome);
-  const today = todayNote(outcome.context, undefined, null);
+  // the limits in force for this trip, loosened ones included, so a second press goes one step further
+  const c = withToday(outcome.profile, outcome.context).constraints;
+  const trip = tripKey(outcome.plan);
+  // a loosened limit is said by RelaxedNote; this line is for the other settings of the day
+  const today = todayNote({ ...outcome.context, relax: undefined }, undefined, null);
 
-  // the stricter of the mode and the person's permanent needs applies, so both are loosened to the
-  // proposed value: pressing the button is the person's consent for this one setting
-  function relax(kind: 'slope' | 'width' | 'stairs', said: string) {
-    const p = structuredClone(profiles.find((x) => x.id === activeProfile.id) ?? activeProfile);
-    const need = structuredClone(personal);
-    sessionStorage.setItem(RELAXED_KEY, JSON.stringify({ said, trip, before: { profile: structuredClone(p), personal: structuredClone(personal) } } satisfies Relaxed));
-    if (kind === 'slope') {
-      const v = Math.min(12, (c.maxSlope ?? 5) + 3);
-      if (p.constraints.maxSlope !== null) p.constraints.maxSlope = Math.max(p.constraints.maxSlope, v);
-      if (need.constraints.maxSlope !== null || need.rolling) need.constraints.maxSlope = v;
-    }
-    if (kind === 'width') {
-      const v = Math.max(0.9, (c.minSidewalk ?? 1.4) - 0.4);
-      if (p.constraints.minSidewalk !== null) p.constraints.minSidewalk = Math.min(p.constraints.minSidewalk, v);
-      if (need.constraints.minSidewalk !== null || need.rolling) need.constraints.minSidewalk = v;
-    }
-    if (kind === 'stairs') {
-      if (p.constraints.stairs === 'forbid') p.constraints.stairs = 'avoid';
-      if (need.constraints.stairs === 'forbid') need.constraints.stairs = 'avoid';
-    }
-    saveProfile(p);
-    if (JSON.stringify(need) !== JSON.stringify(personal)) setPersonal(need);
-    notify(`Réglage changé pour vos prochains trajets aussi : ${said}. Nouveau calcul en cours.`);
+  // for this trip only (Adam, review R-002): the profile and the permanent needs never change here
+  function relax(kind: 'slope' | 'width' | 'stairs') {
+    const r: TripRelax = { ...(context.relax && context.relax.trip === trip ? context.relax : {}), trip };
+    if (kind === 'slope') r.maxSlope = Math.min(12, (c.maxSlope ?? 5) + 3);
+    if (kind === 'width') r.minSidewalk = Math.max(0.9, (c.minSidewalk ?? 1.4) - 0.4);
+    if (kind === 'stairs') r.stairs = true;
+    setContext({ ...context, relax: r });
+    notify(`Pour ce trajet seulement : ${relaxLabels(r).join(', ')}. Votre profil n’a pas changé. Nouveau calcul en cours.`);
   }
 
   return (
@@ -97,20 +67,20 @@ export function NoRoute({ outcome }: { outcome: Outcome }) {
           )}
           <div className="panel">
             <h3>Ou assouplir un réglage</h3>
-            <p className="hint">Seulement si c’est possible pour vous. Le changement vaut aussi pour vos prochains trajets ; vous pourrez le remettre ici ou dans Mon espace.</p>
+            <p className="hint">Seulement si c’est possible pour vous. Le changement vaut pour ce trajet seulement : votre profil ne change pas.</p>
             <div className="route__actions">
               {c.maxSlope !== null && c.maxSlope < 12 && (
-                <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('slope', `pentes jusqu’à ${Math.min(12, (c.maxSlope ?? 5) + 3)} %`)}>
+                <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('slope')}>
                   Accepter des pentes jusqu’à {Math.min(12, c.maxSlope + 3)} %
                 </button>
               )}
               {c.minSidewalk !== null && c.minSidewalk > 0.9 && (
-                <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('width', `trottoirs de ${Math.max(0.9, (c.minSidewalk ?? 1.4) - 0.4).toLocaleString('fr-FR')} m`)}>
+                <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('width')}>
                   Accepter des trottoirs de {Math.max(0.9, c.minSidewalk - 0.4).toLocaleString('fr-FR')} m
                 </button>
               )}
               {c.stairs === 'forbid' && !personal.rolling && (
-                <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('stairs', 'quelques marches si inévitables')}>
+                <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('stairs')}>
                   Accepter quelques marches si inévitables
                 </button>
               )}

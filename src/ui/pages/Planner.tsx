@@ -7,6 +7,7 @@ import { lightPhase, sunTimes } from '../../services/daylight';
 import type { Place } from '../../services/geocode';
 import { AddressField, type AddressHandle } from '../components/AddressField';
 import { ProfileIcon } from '../components/ProfileIcon';
+import { tripKey } from '../components/NoRoute';
 import { LazyMap as MapView, type MapLine, type MapMarker } from '../components/LazyMap';
 import { InspectContext, Results, ROUTE_COLOURS } from '../components/Results';
 import { Score } from '../components/Comfort';
@@ -471,7 +472,13 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     setError(null);
     setBusy(true);
     try {
-      const res = await runPlan(effectivePlan(p, w), activeProfile, effective, context, reports);
+      // a limit loosened for one trip never carries over to another (review R-002)
+      let ctx = context;
+      if (ctx.relax && ctx.relax.trip !== tripKey(p)) {
+        ctx = { ...ctx, relax: undefined };
+        setContext(ctx);
+      }
+      const res = await runPlan(effectivePlan(p, w), activeProfile, effective, ctx, reports);
       if (id !== runId.current) return; // a newer search has started: its answer wins
       if (res.ok) {
         setOutcome({ ...res.outcome, when: w });

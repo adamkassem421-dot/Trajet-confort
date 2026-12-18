@@ -1204,7 +1204,7 @@
         "e2e « loosening a wheelchair setting says it lasts, and can be put back »"
       ],
       "fixed_by": "main session (orchestrator)",
-      "notes": "iteration-005 : le vérificateur n’a capté aucune annonce ; cause trouvée par la session principale : l’enregistreur de régions vivantes du harnais (scripts/ttc/browser.ts) ne démarrait jamais (helper __name de tsx absent de la page). Après correction, la bulle annonce « Réglage changé pour vos prochains trajets aussi : pentes jusqu’à 8 %. Nouveau calcul en cours. » (constat du correcteur, à revérifier par un autre). Décision produit ouverte pour Adam : réglage durable ou pour ce trajet seulement. Effet de bord mineur : l’annulation écrit un ttc:personal par défaut s’il n’existait pas."
+      "notes": "iteration-005 : le vérificateur n’a capté aucune annonce ; cause trouvée par la session principale : l’enregistreur de régions vivantes du harnais (scripts/ttc/browser.ts) ne démarrait jamais (helper __name de tsx absent de la page). Après correction, la bulle annonce « Réglage changé pour vos prochains trajets aussi : pentes jusqu’à 8 %. Nouveau calcul en cours. » (constat du correcteur, à revérifier par un autre). Décision produit ouverte pour Adam : réglage durable ou pour ce trajet seulement. Effet de bord mineur : l’annulation écrit un ttc:personal par défaut s’il n’existait pas. | 2026-12-18 : Adam a choisi « Pour ce trajet seulement » sur une carte. Le comportement durable vérifié ici est remplacé ; suite dans PERS-005."
     },
     {
       "kind": "issue",
@@ -1325,6 +1325,41 @@
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "Capture après : ttc/revue/R-002/2b-plus-fatigue-court.png (carte entière visible sous la ligne). Non vérifié par un autre que le correcteur."
+    },
+    {
+      "kind": "issue",
+      "id": "PERS-005",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Pas de trajet : « assouplir un réglage »",
+      "feature_areas": [
+        "personalisation",
+        "accessibility",
+        "routing"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-STROLLER-01"
+      ],
+      "found_by": "Adam (décision sur carte, revue R-002, 2026-12-18)",
+      "first_detected": "iteration-007",
+      "app_version": "ttc-lot-fourviere 3605d62",
+      "related_user_stories": [
+        "US-007"
+      ],
+      "problem": "Un réglage strict assoupli depuis l’écran « pas de trajet » modifiait le profil pour tous les trajets suivants ; Adam veut qu’il vaille pour ce trajet seulement.",
+      "evidence": "Choix d’Adam « Pour ce trajet seulement » sur la carte « Quand on assouplit un réglage, doit-il durer après ce trajet ? » (2026-12-18, 10 h 52, heure de Paris).",
+      "acceptance_criterion": "Étant donné n’importe quel trajet sans solution à pied, quand j’accepte une limite plus large (pente, largeur, marches), alors seul ce trajet est recalculé avec elle, le profil et les besoins enregistrés ne changent pas, l’écran le dit et propose « Remettre le réglage d’avant » ; pour un autre départ ou une autre arrivée, la limite d’origine s’applique de nouveau.",
+      "proposed_solution": "TripContext.relax {trip, maxSlope?, minSidewalk?, stairs?} appliqué par withToday() ; NoRoute ne touche plus ttc:profiles ni ttc:personal ; Planner.go retire relax quand le trajet change ; libellés dans todayLabels.",
+      "tests": [
+        "tests/fourviere-lot.test.ts (withToday relax, todayLabels)",
+        "e2e « …applies to this trip only, and can be put back » (stockage inchangé)",
+        "e2e « a limit loosened for one trip does not carry over to the next trip » (12/12 en répétition)"
+      ],
+      "last_tested": "iteration-007",
+      "last_verification": null,
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)"
     }
   ]
 }

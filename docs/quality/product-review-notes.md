@@ -13,9 +13,9 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 ## Revue en cours
 - Revue : R-002, lot « première visite → profil → Saint-Jean → Fourvière » (5 cycles au plus)
 - Version : branche `ttc-lot-fourviere` (PR 12, sur `ttc-recuperation-prompt-maitre`), non fusionnée ; pas d'aperçu en ligne, captures réelles 390 px dans le dossier du projet `ttc/revue/R-002/`
-- Cycles : 4 sur 5 (iteration-004 : relecteur neuf + persona fauteuil ; corrections ; iteration-005 : vérificateur indépendant, 5 corrections vérifiées ; iteration-006 : retour d'Adam appliqué, UX-014)
+- Cycles : 5 sur 5 (iteration-004 : relecteur neuf + persona fauteuil ; corrections ; iteration-005 : vérificateur indépendant, 5 corrections vérifiées ; iteration-006 : retour d'Adam appliqué, UX-014 ; iteration-007 : réglage assoupli pour ce trajet seulement, PERS-005)
 - État : en attente de retour
-- Question ouverte : réglage assoupli durable ou pour ce trajet seulement (PERS-004)
+- Question ouverte : aucune bloquante ; Excel à compléter en règles générales du site (demande d'Adam)
 - Prédictions (écrites le 2026-12-18 avant le premier cycle, non montrées aux relecteurs) :
   1. Sur téléphone, Adam ne saura pas situer sur la carte où commence la montée
      difficile, même si le résumé donne la pente.
@@ -30,6 +30,11 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 - Comparaison : prédiction 2 non confirmée telle quelle (il a trouvé le réglage et compris
   sa portée ; sa gêne porte sur la quantité de texte). Prédictions 1 et 3 sans réponse pour
   l'instant.
+
+- Décision d'Adam (carte, 2026-12-18) : un réglage assoupli vaut pour ce trajet seulement
+  (option recommandée) → PERS-005.
+- Consigne d'Adam (2026-12-18) : les lignes de l'Excel décrivent des règles valables pour
+  tout le site et tous les trajets ; Fourvière n'est qu'un exemple testé.
 
 ## Leçons
 Aucune pour l'instant. Une leçon naît seulement d'une comparaison prédiction / retour

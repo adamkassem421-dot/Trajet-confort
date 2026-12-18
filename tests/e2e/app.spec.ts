@@ -551,16 +551,35 @@ test('a one-off tiredness says what it changed, and the form stays open for a se
   await expect(page.getByText(/^Plus fatigué, besoin de pauses : /)).toBeVisible({ timeout: 30_000 });
 });
 
-test('loosening a wheelchair setting says it lasts, and can be put back', async ({ page }) => {
+test('loosening a wheelchair setting applies to this trip only, and can be put back', async ({ page }) => {
   await allModes(page);
   await plan(page, 'Saint-Jean', 'Fourvière', 'En fauteuil roulant');
   await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté');
-  await expect(page.getByText(/vaut aussi pour vos prochains trajets/)).toBeVisible();
+  await expect(page.getByText(/vaut pour ce trajet seulement/)).toBeVisible();
+  const before = await page.evaluate(() => [localStorage.getItem('ttc:profiles'), localStorage.getItem('ttc:personal')]);
   await page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' }).click();
   const undo = page.getByRole('button', { name: 'Remettre le réglage d’avant' });
   await expect(undo).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/pentes jusqu’à 8 %/).first()).toBeVisible();
+  // Adam's choice (review R-002): the saved profile and needs never change
+  expect(await page.evaluate(() => [localStorage.getItem('ttc:profiles'), localStorage.getItem('ttc:personal')])).toEqual(before);
   await axe(page);
   await undo.click();
   await expect(page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' })).toBeVisible({ timeout: 30_000 });
   await expect(undo).toBeHidden();
+});
+
+test('a limit loosened for one trip does not carry over to the next trip', async ({ page }) => {
+  await allModes(page);
+  await plan(page, 'Saint-Jean', 'Fourvière', 'En fauteuil roulant');
+  await page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' }).click();
+  await expect(page.getByRole('button', { name: 'Remettre le réglage d’avant' })).toBeVisible({ timeout: 30_000 });
+  await editTrip(page);
+  // the field already holds a place: wait for the new suggestion itself, not a stale list
+  await page.getByRole('combobox', { name: 'Arrivée' }).fill('Croix-Rousse');
+  await page.getByRole('option', { name: /Croix-Rousse/ }).first().click();
+  await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
+  await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté', { timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Remettre le réglage d’avant' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' })).toBeVisible();
 });

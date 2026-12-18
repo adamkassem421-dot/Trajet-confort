@@ -331,6 +331,37 @@
       "checks": "tsc OK, vitest fourviere-lot 10/10, e2e réglage du jour 2/2 (bureau, téléphone), axe 0 violation à 390 px.",
       "stop_reason": "Retour d’Adam appliqué ; reste à le lui montrer et à poser la décision PERS-004.",
       "next_action": "Revérification de UX-014 par un autre que le correcteur (cycle 5 ou prochain lot)."
+    },
+    {
+      "id": "iteration-007",
+      "date": "2026-12-18",
+      "status": "complete",
+      "objective": "Lot Fourvière, cycle 5 (dernier) : appliquer la décision d’Adam, réglage assoupli pour ce trajet seulement.",
+      "level": 3,
+      "level_note": "touche les contraintes strictes appliquées au calcul (withToday) et la portée des réglages",
+      "budget": {
+        "batch": "R-002",
+        "max_cycles": 1,
+        "agent_runs_max": 0
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "PERS-005"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "PERS-005"
+      ],
+      "tests_added": [
+        "withToday relax + todayLabels",
+        "e2e portée du trajet (stockage inchangé)",
+        "e2e pas de report au trajet suivant"
+      ],
+      "regressions": [],
+      "checks": "tsc OK, vitest 176/176, playwright 92 réussis + 1 échec sur le nouveau test (course dans le test : liste de suggestions périmée), corrigé puis 12/12 en répétition ; 5 ignorés par conception.",
+      "stop_reason": "Les 5 cycles du lot R-002 sont utilisés.",
+      "next_action": "Revérification indépendante de UX-014 et PERS-005, puis test sur le site réel une fois publié par Adam ; UX-012, UX-013."
     }
   ]
 }

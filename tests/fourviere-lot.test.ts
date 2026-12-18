@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Graph } from '../src/core/graph';
 import type { NetworkFile, WorksFile } from '../src/core/network';
-import { NO_CONTEXT, presetById, todayNote, todayShort } from '../src/core/profiles';
+import { hasToday, NO_CONTEXT, presetById, todayLabels, todayNote, todayShort, withToday } from '../src/core/profiles';
 import { planTrip, type Conditions, type TripRequest } from '../src/core/trip';
 import { reliefLine } from '../src/core/summary';
 
@@ -99,4 +99,20 @@ describe('todayShort (review R-002: the answer in one line)', () => {
     expect(todayShort(NO_CONTEXT, undefined, { duration: 600, climb: 0 })).toBeNull();
     expect(todayShort(tired, undefined, null)).toBeNull();
   });
+});
+
+describe('limits loosened for this trip only (review R-002)', () => {
+  const wheel = presetById('fauteuil')!;
+  it('withToday loosens only what was pressed, and never tightens', () => {
+    const p = withToday(wheel, { ...NO_CONTEXT, relax: { trip: 'a → b', maxSlope: 8 } });
+    expect(p.constraints.maxSlope).toBe(8);
+    expect(p.constraints.stairs).toBe(wheel.constraints.stairs);
+    expect(p.constraints.minSidewalk).toBe(wheel.constraints.minSidewalk);
+    expect(wheel.constraints.maxSlope).toBe(5); // the saved mode itself is untouched
+  });
+  it('says the loosened limit among the settings for this trip', () => {
+    expect(todayLabels({ ...NO_CONTEXT, relax: { trip: 'a → b', maxSlope: 8 } })).toEqual(['pentes jusqu’à 8 %']);
+    expect(hasToday({ ...NO_CONTEXT, relax: { trip: 'a → b', stairs: true } })).toBe(true);
+  });
+
 });
