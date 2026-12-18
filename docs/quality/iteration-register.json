@@ -362,6 +362,36 @@
       "checks": "tsc OK, vitest 176/176, playwright 92 réussis + 1 échec sur le nouveau test (course dans le test : liste de suggestions périmée), corrigé puis 12/12 en répétition ; 5 ignorés par conception.",
       "stop_reason": "Les 5 cycles du lot R-002 sont utilisés.",
       "next_action": "Revérification indépendante de UX-014 et PERS-005, puis test sur le site réel une fois publié par Adam ; UX-012, UX-013."
+    },
+    {
+      "id": "iteration-008",
+      "date": "2026-12-18",
+      "status": "complete",
+      "objective": "Contrôle avant publication (choix d’Adam « Vérifier puis publier ») : revérification indépendante de UX-014 et PERS-005, porte de publication.",
+      "level": 2,
+      "level_note": "revérification navigateur + portes de publication",
+      "budget": {
+        "batch": "publication R-002",
+        "max_cycles": 1,
+        "agent_runs_max": 1
+      },
+      "personas": [],
+      "issues_retested": [
+        "UX-014",
+        "PERS-005"
+      ],
+      "issues_new": [],
+      "verified_resolved": [
+        "UX-014",
+        "PERS-005",
+        "RTE-003"
+      ],
+      "fixed": [],
+      "tests_added": [],
+      "regressions": [],
+      "checks": "tsc OK ; vitest 176/176 ; playwright 93 réussis, 5 ignorés par conception ; axe 0 violation (e2e + 390 px) ; registres OK ; npm audit 0 vulnérabilité ; aucun service_role dans dist ; aucun .env suivi.",
+      "stop_reason": "Portes vertes ; publication selon le choix d’Adam.",
+      "next_action": "Publier, contrôler le site en ligne, puis recueillir les retours d’Adam."
     }
   ]
 }

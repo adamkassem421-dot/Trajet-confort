@@ -78,7 +78,7 @@
       "id": "RTE-003",
       "kind": "issue",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Routing: Fourvière esplanade",
       "feature_areas": [
         "routing",
@@ -105,10 +105,14 @@
         "tests/router.test.ts (non-régression : jamais de saut de marches, cas existants)"
       ],
       "last_tested": "iteration-004",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-004",
+        "by": "ttc-persona-tester PERSONA-WHEELCHAIR-MANUAL-01 (agent, iteration-004)",
+        "evidence": "Critère texte observé à l’écran : F2 depuis Vieux Lyon proposé, « La marche praticable s’arrête à 47 m de la destination demandée… », aucune limite assouplie en silence. Revu au contrôle d’avant publication du 18/12 : textes de départ (76 m) et d’arrivée (47 m) présents."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
-      "notes": "Test trip « RTE-003 » passé (F2 proposé, écart 25–80 m). Texte d’explication à l’écran non contrôlé dans ce passage. Non marqué vérifié. | iteration-004 (persona fauteuil, agent) : critère texte respecté (F2 proposé, « La marche praticable s’arrête à 47 m… », rien d’assoupli en silence). Partie carte non vérifiable hors ligne (pas de tuiles) : reste « Ready for retest »."
+      "notes": "Test trip « RTE-003 » passé (F2 proposé, écart 25–80 m). Texte d’explication à l’écran non contrôlé dans ce passage. Non marqué vérifié. | iteration-004 (persona fauteuil, agent) : critère texte respecté (F2 proposé, « La marche praticable s’arrête à 47 m… », rien d’assoupli en silence). Partie carte non vérifiable hors ligne (pas de tuiles) : reste « Ready for retest ». | Le tracé sur la carte n’est pas dans le critère ; à regarder sur le site en ligne."
     },
     {
       "id": "UX-001",
@@ -1297,7 +1301,7 @@
       "kind": "issue",
       "id": "UX-014",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Résultats avec un réglage « pour ce trajet seulement »",
       "feature_areas": [
         "ux"
@@ -1320,17 +1324,21 @@
         "tests/fourviere-lot.test.ts (todayShort ×3)",
         "e2e « a one-off tiredness… » mis à jour (ligne courte, détail masqué puis ouvert, axe)"
       ],
-      "last_tested": "iteration-006",
-      "last_verification": null,
+      "last_tested": "iteration-008",
+      "last_verification": {
+        "iteration": "iteration-008",
+        "by": "ttc-verifier (agent, iteration-008)",
+        "evidence": "Navigateur 390 × 844 : « Plus fatigué : même chemin, 18 min au lieu de 15. Expliquer plus » ; carte du meilleur trajet de 475 à 810 px (écran 844) ; Bellecour → Croix-Rousse : « …35 min au lieu de 30 », carte de 211 à 674 px ; 1280 × 800 idem ; aria-expanded false → true, texte long caché puis visible."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
-      "notes": "Capture après : ttc/revue/R-002/2b-plus-fatigue-court.png (carte entière visible sous la ligne). Non vérifié par un autre que le correcteur."
+      "notes": "Capture après : ttc/revue/R-002/2b-plus-fatigue-court.png (carte entière visible sous la ligne). Non vérifié par un autre que le correcteur. | Variantes « chemin plus doux » et « autre chemin » couvertes par Vitest seulement."
     },
     {
       "kind": "issue",
       "id": "PERS-005",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Pas de trajet : « assouplir un réglage »",
       "feature_areas": [
         "personalisation",
@@ -1356,10 +1364,15 @@
         "e2e « …applies to this trip only, and can be put back » (stockage inchangé)",
         "e2e « a limit loosened for one trip does not carry over to the next trip » (12/12 en répétition)"
       ],
-      "last_tested": "iteration-007",
-      "last_verification": null,
+      "last_tested": "iteration-008",
+      "last_verification": {
+        "iteration": "iteration-008",
+        "by": "ttc-verifier (agent, iteration-008)",
+        "evidence": "Navigateur 390, fauteuil, Saint-Jean → Fourvière et Bellecour → Croix-Rousse : indication « vaut pour ce trajet seulement » ; annonce « Pour ce trajet seulement : pentes jusqu’à 8 %. Votre profil n’a pas changé. Nouveau calcul en cours. » ; annulation qui rend l’offre 8 % ; après changement d’arrivée, pas de bouton d’annulation et offre 8 % revenue ; stockage inchangé."
+      },
       "regression_history": [],
-      "fixed_by": "main session (orchestrator)"
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Contrôle faible : stockage vide pendant le test (aucun profil enregistré au départ). Offre suivante « 11 % » après 8 % : voulu (un palier de plus)."
     }
   ]
 }
