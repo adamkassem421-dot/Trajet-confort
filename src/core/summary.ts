@@ -95,7 +95,15 @@ export interface RouteSummary {
   climb: number;
   descent: number;
   /** steepest documented uphill in %, with where and from which source */
-  steepestUp: { grade: number; source: 'measured' | 'estimated'; at: LonLat } | null;
+  steepestUp: {
+    grade: number;
+    source: 'measured' | 'estimated';
+    at: LonLat;
+    /** metres from the start to the middle of that street section, its length and street name */
+    fromStart?: number;
+    length?: number;
+    street?: string;
+  } | null;
   steepestDown: { grade: number; source: 'measured' | 'estimated'; at: LonLat } | null;
   /** flat-equivalent metres for this profile's mobility */
   effort: number;
@@ -272,7 +280,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       const trustDown = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && fall >= ESTIMATE_MIN_RISE);
       if (kind !== EdgeKind.Stairs && !trustUp && up > (shortSteep?.grade ?? 0)) shortSteep = { grade: up, length: len, at: mid };
       if (kind !== EdgeKind.Stairs) {
-        if (trustUp && (!steepestUp || up > steepestUp.grade)) steepestUp = { grade: up, source, at: mid };
+        if (trustUp && (!steepestUp || up > steepestUp.grade))
+          steepestUp = { grade: up, source, at: mid, fromStart: length - len / 2, length: len, street: E.name[e] ? g.net.names[E.name[e]!] || undefined : undefined };
         if (trustDown && (!steepestDown || down > steepestDown.grade)) steepestDown = { grade: down, source, at: mid };
       }
     }
@@ -733,3 +742,30 @@ function dedupe(ws: Warning[]): Warning[] {
 }
 
 export { haversine };
+
+/** Climb worth knowing before choosing: below this, the card says nothing about relief. */
+export const RELIEF_LINE_MIN_CLIMB = 15;
+
+/**
+ * One line for the route card that says how much the route climbs, where its steepest
+ * stretch is and how many passages have steps (§100–101). The steepest stretch is located
+ * only from street-section data (it is null when no section is reliable enough), and an
+ * estimated slope says so. Returns null when there is nothing decisive to say.
+ */
+export function reliefLine(r: Pick<RouteSummary, 'climb' | 'steepestUp' | 'stairsVerified' | 'stairsSuspected'>): string | null {
+  const parts: string[] = [];
+  const s = r.steepestUp;
+  const steep = s && s.grade >= 5 ? s : null;
+  if (r.climb >= RELIEF_LINE_MIN_CLIMB || steep) {
+    let text = `Montée de ${Math.round(r.climb)} m`;
+    if (steep) {
+      const where =
+        steep.fromStart === undefined ? '' : steep.fromStart < 50 ? ', dès le départ' : `, à environ ${Math.round(steep.fromStart / 50) * 50} m du départ`;
+      text += ` ; passage le plus raide ${fmtPct(steep.grade)}${steep.source === 'estimated' ? ' (estimée)' : ''}${steep.street ? `, ${steep.street}` : ''}${where}`;
+    }
+    parts.push(text);
+  }
+  if (r.stairsVerified > 0) parts.push(r.stairsVerified === 1 ? '1 passage avec marches' : `${r.stairsVerified} passages avec marches`);
+  if (r.stairsSuspected > 0) parts.push(r.stairsSuspected === 1 ? '1 passage avec marches possibles' : `${r.stairsSuspected} passages avec marches possibles`);
+  return parts.length ? `${parts.join(' · ')}.` : null;
+}

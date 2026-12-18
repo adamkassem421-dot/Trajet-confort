@@ -475,7 +475,8 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
       if (id !== runId.current) return; // a newer search has started: its answer wins
       if (res.ok) {
         setOutcome({ ...res.outcome, when: w });
-        setEditing(false);
+        // a re-run after a setting change keeps the form open, so a second box can be ticked straight after
+        if (moveFocus) setEditing(false);
         if (p.from && p.to) addRecent({ at: new Date().toISOString(), from: p.from, to: p.to, modeId: activeProfile.id });
         try {
           sessionStorage.setItem(LAST_KEY, JSON.stringify({ plan: p, when: w } satisfies LastTrip));

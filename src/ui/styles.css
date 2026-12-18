@@ -2053,6 +2053,14 @@ th {
   margin: 0 0 var(--s-1);
   color: var(--ink);
 }
+/* §100–101: how much the route climbs and where, visible on the card */
+.route__relief {
+  margin: 0 0 var(--s-1);
+  padding-left: var(--s-2);
+  border-left: 3px solid var(--warn);
+  color: var(--ink);
+  font-size: var(--step--1);
+}
 .route__note {
   margin: 0 0 var(--s-1);
   color: var(--ink-2);
@@ -2948,6 +2956,10 @@ th {
     background: var(--brand-deep);
     border-color: var(--brand-deep);
     box-shadow: var(--shadow-2);
+  }
+  /* with no sheet (no walking route) the legend stays on the map, under the back and base-map buttons */
+  .map-pane.is-open > .map-legend {
+    top: calc(var(--s-3) + 2 * (44px + var(--s-2)) + env(safe-area-inset-top));
   }
   /* the sheet names the routes; the legend keeps only works and amenities */
   /* on a phone the sheet carries the legend */

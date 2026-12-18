@@ -104,11 +104,11 @@
         "tests/trip.test.ts › RTE-003 Fourvière in a wheelchair",
         "tests/router.test.ts (non-régression : jamais de saut de marches, cas existants)"
       ],
-      "last_tested": "iteration-003",
+      "last_tested": "iteration-004",
       "last_verification": null,
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
-      "notes": "Test trip « RTE-003 » passé (F2 proposé, écart 25–80 m). Texte d’explication à l’écran non contrôlé dans ce passage. Non marqué vérifié."
+      "notes": "Test trip « RTE-003 » passé (F2 proposé, écart 25–80 m). Texte d’explication à l’écran non contrôlé dans ce passage. Non marqué vérifié. | iteration-004 (persona fauteuil, agent) : critère texte respecté (F2 proposé, « La marche praticable s’arrête à 47 m… », rien d’assoupli en silence). Partie carte non vérifiable hors ligne (pas de tuiles) : reste « Ready for retest »."
     },
     {
       "id": "UX-001",
@@ -1066,6 +1066,208 @@
       "problem": "Page d’un mode sur téléphone : « Enregistrer le mode » et « Revenir aux réglages d’origine » de hauteurs différentes ; pastille « Fond : Standard » proche du repère d’arrivée.",
       "evidence": "Critique iteration-003 (CRIT-7, CRIT-8).",
       "acceptance_criterion": "Étant donné la page d’un mode sur 390 px, alors les deux boutons ont la même hauteur ; la pastille de fond ne recouvre aucun repère.",
+      "proposed_solution": null,
+      "tests": [],
+      "fixed_by": null
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "UX-009",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Carte de trajet (résultats)",
+      "feature_areas": [
+        "ux",
+        "routing"
+      ],
+      "affected_personas": [
+        "PERSONA-ENDURANCE-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "found_by": "ttc-fresh-reviewer (agent, iteration-004, téléphone 390 px)",
+      "problem": "Saint-Jean → Fourvière : la carte de trajet ne dit ni la montée (85 m, passage à 25 % estimé) ni les 2 passages avec marches, ni où ils se trouvent.",
+      "evidence": "Relecteur neuf iteration-004 : constat HIGH, capture téléphone 390 px.",
+      "acceptance_criterion": "Étant donné un trajet avec une montée d’au moins 15 m ou des marches, quand je lis sa carte, alors une ligne dit la montée, le passage le plus raide avec sa source (mesurée, estimée), la rue si connue, la distance depuis le départ et le nombre de passages avec marches.",
+      "proposed_solution": "reliefLine() dans core/summary.ts (seuil RELIEF_LINE_MIN_CLIMB = 15 m, pente affichée dès 5 %, distances arrondies à 50 m), rendue dans RouteCard.",
+      "tests": [
+        "tests/fourviere-lot.test.ts (réseau réel + contre-exemples)",
+        "e2e « the route card says where the climb and the steps are »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "UX-010",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Réglages « pour ce trajet seulement »",
+      "feature_areas": [
+        "ux",
+        "personalisation"
+      ],
+      "affected_personas": [
+        "PERSONA-ENDURANCE-01",
+        "PERSONA-INJURY-01"
+      ],
+      "found_by": "ttc-fresh-reviewer (agent, iteration-004, téléphone 390 px)",
+      "problem": "« Plus fatigué que d’habitude » donne le même chemin, plus lent, même note 77/100, sans explication ; la page Pourquoi n’en parle pas ; on ne sait pas si le choix vaut pour demain.",
+      "evidence": "Relecteur neuf iteration-004 : constat HIGH. Le moteur ne trouve pas de trajet plus doux dans la limite de détour.",
+      "acceptance_criterion": "Étant donné un réglage du jour coché, quand les trajets s’affichent, alors une phrase dit si le chemin a changé ou non et pourquoi, le temps compté avant/après, et que le profil n’a pas changé ; la page Pourquoi le rappelle.",
+      "proposed_solution": "TodayEffect dans core/trip.ts (calcul de référence sans réglage du jour), todayNote() dans core/profiles.ts, ligne dans WhyPage. Proposition non faite : comparer côte à côte habituel et fatigué.",
+      "tests": [
+        "tests/fourviere-lot.test.ts (todayNote)",
+        "e2e « a one-off tiredness says what it changed… »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "UX-011",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Formulaire de trajet",
+      "feature_areas": [
+        "ux"
+      ],
+      "affected_personas": [
+        "PERSONA-ENDURANCE-01"
+      ],
+      "found_by": "ttc-fresh-reviewer (agent, iteration-004, téléphone 390 px)",
+      "problem": "Cocher une case « pour ce trajet seulement » relance le calcul et replie le formulaire : impossible de cocher une deuxième case juste après.",
+      "evidence": "Relecteur neuf iteration-004 (MEDIUM) ; reproduit par le test e2e sur bureau (case démontée après le clic).",
+      "acceptance_criterion": "Étant donné le formulaire rouvert, quand je coche un réglage du jour, alors les trajets se recalculent et le formulaire reste ouvert pour cocher le suivant.",
+      "proposed_solution": "Planner.go : le formulaire ne se replie que sur une recherche lancée par la personne, pas sur un recalcul automatique.",
+      "tests": [
+        "e2e « …and the form stays open for a second box » (deux cases cochées de suite)"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "PERS-004",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Pas de trajet : « assouplir un réglage »",
+      "feature_areas": [
+        "personalisation",
+        "accessibility"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "found_by": "ttc-persona-tester PERSONA-WHEELCHAIR-MANUAL-01 (agent, iteration-004)",
+      "problem": "« Accepter des pentes jusqu’à 8 % » modifie le profil durable sans le dire, sans moyen d’annuler, sans message si aucun trajet n’apparaît ensuite, puis propose 11 %.",
+      "evidence": "Persona fauteuil iteration-004 : localStorage ttc:personal maxSlope 8 après un appui. Le code (NoRoute.relax) le faisait exprès : l’appui vaut consentement.",
+      "acceptance_criterion": "Étant donné un réglage assoupli, alors l’écran dit qu’il vaut aussi pour les prochains trajets, propose « Remettre le réglage d’avant » (avec ou sans trajet trouvé) et, s’il n’y a toujours pas de trajet, le dit.",
+      "proposed_solution": "Comportement durable gardé, portée dite avant et après, RelaxedNote avec annulation (résultats et pas de trajet). Décision produit pour Adam : réglage durable ou pour ce trajet seulement.",
+      "tests": [
+        "e2e « loosening a wheelchair setting says it lasts, and can be put back »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "DES-007",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Carte plein écran sur téléphone",
+      "feature_areas": [
+        "design",
+        "responsive"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-LOW-VISION-01"
+      ],
+      "found_by": "ttc-persona-tester PERSONA-WHEELCHAIR-MANUAL-01 (agent, iteration-004)",
+      "problem": "Sur 390 px, sans trajet à pied (pas de feuille), la légende en haut à gauche est recouverte par « Revenir à la liste » et « Fond : Standard ».",
+      "evidence": "Capture du persona /mnt/project-files/ttc/evidence/iteration-004/PERSONA-WHEELCHAIR-MANUAL-01/map.png, vue et confirmée.",
+      "acceptance_criterion": "Étant donné la carte ouverte sur 390 px sans feuille, alors la légende commence sous les deux boutons et ne recouvre aucun d’eux.",
+      "proposed_solution": "styles.css : .map-pane.is-open > .map-legend placée sous les deux boutons. Mesure après correction : boutons à y 13–57 et 65–109, légende à y 118.",
+      "tests": [
+        "mesure Playwright 390 × 844 (main session)",
+        "e2e existant « on a phone the transit-only map still has its legend »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "UX-012",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Page Pourquoi",
+      "feature_areas": [
+        "ux",
+        "trust"
+      ],
+      "affected_personas": [
+        "PERSONA-ENDURANCE-01"
+      ],
+      "found_by": "ttc-fresh-reviewer (agent, iteration-004, téléphone 390 px)",
+      "problem": "Formulations difficiles : « 2 escaliers connus, 0 passage avec marches possibles (33 % mesuré, 66 % sans donnée) », « 70 % en commun », « effort équivalent à 1,6 km », note 77/100 à côté d’un effort 21/100.",
+      "evidence": "Relecteur neuf iteration-004 (MEDIUM).",
+      "acceptance_criterion": "Étant donné la page Pourquoi, alors chaque chiffre dit ce qu’il mesure en mots courants, et deux notes sur 100 de sens opposé ne sont pas côte à côte sans explication.",
+      "proposed_solution": null,
+      "tests": [],
+      "fixed_by": null
+    },
+    {
+      "kind": "proposal",
+      "first_detected": "iteration-004",
+      "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
+      "related_user_stories": [],
+      "last_tested": "iteration-004",
+      "last_verification": null,
+      "regression_history": [],
+      "id": "UX-013",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Accueil et profil",
+      "feature_areas": [
+        "ux",
+        "personalisation"
+      ],
+      "affected_personas": [],
+      "found_by": "ttc-fresh-reviewer (agent, iteration-004, téléphone 390 px)",
+      "problem": "Première visite : la carte du profil choisi est sous le formulaire ; la première étape de l’accueil demande un prénom avant les besoins.",
+      "evidence": "Relecteur neuf iteration-004 (MEDIUM, proposition).",
+      "acceptance_criterion": "Étant donné une première visite, alors le profil choisi est visible avant de lancer la recherche et l’accueil commence par ce qui change le trajet.",
       "proposed_solution": null,
       "tests": [],
       "fixed_by": null

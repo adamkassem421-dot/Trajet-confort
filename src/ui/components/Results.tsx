@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
-import { fmtDist, fmtDuration, dataMix, fmtPct, plural, warningKinds } from '../../core/summary';
+import { fmtDist, fmtDuration, dataMix, fmtPct, plural, reliefLine, warningKinds } from '../../core/summary';
+import { todayNote } from '../../core/profiles';
 import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
 import { weatherLabel } from '../../services/weather';
 import { useStore, type Outcome } from '../store';
 import { Relief } from './Relief';
-import { NoRoute } from './NoRoute';
+import { NoRoute, RelaxedNote } from './NoRoute';
 import { TransitPanel } from './TransitPanel';
 import { Score } from './Comfort';
 import { RouteSwatch, ROUTE_COLOURS } from './RouteSwatch';
@@ -51,6 +52,7 @@ export function Results() {
   }
   const routes = answer.ok ? answer.routes : [];
   const best = routes[0];
+  const todayText = answer.ok ? todayNote(outcome.context, answer.today, best ?? null) : null;
   return (
     <section aria-labelledby="results-title" className="results">
       <h2 id="results-title" tabIndex={-1} ref={heading}>
@@ -59,6 +61,8 @@ export function Results() {
       <Conditions outcome={outcome} />
       {answer.ok ? (
         <>
+          {todayText && <p className="status status--note">{todayText}</p>}
+          <RelaxedNote outcome={outcome} />
           {answer.single && <p className="status">{answer.single}</p>}
           <GapNote end="from" gap={answer.snapFrom} moved={!!answer.moved?.from} />
           <GapNote end="to" gap={answer.snapTo} moved={!!answer.moved?.to} />
@@ -182,6 +186,7 @@ function RouteCard({
   const sched = schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration);
   const nextDay = crossesMidnight(sched.departure, sched.arrival);
   const titleId = `route-${index}-title`;
+  const relief = reliefLine(route);
   return (
     <li className="route" data-selected={selected} data-role={route.role} style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }} aria-labelledby={titleId}>
       <div className="route__head">
@@ -205,6 +210,7 @@ function RouteCard({
           </span>
         )}
       </div>
+      {relief && <p className="route__relief">{relief}</p>}
       {line && <p className="route__line">{line}</p>}
       {note && <p className="route__note">{note}</p>}
       <div className="route__actions">

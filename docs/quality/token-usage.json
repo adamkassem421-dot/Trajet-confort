@@ -90,6 +90,26 @@
       "tool_uses": 27,
       "duration_ms": 1270001,
       "findings": "17 verified resolved, 2 left for retest (UX-002, RTE-003), 0 reopened"
+    },
+    {
+      "iteration": "iteration-004",
+      "agent": "ttc-fresh-reviewer",
+      "persona": null,
+      "mode": "fresh visitor, phone 390, Saint-Jean → Fourvière",
+      "total_tokens": 26065,
+      "tool_uses": null,
+      "duration_ms": null,
+      "findings": "2 HIGH (UX-009, UX-010), 3 MEDIUM (UX-011, UX-012, UX-013)"
+    },
+    {
+      "iteration": "iteration-004",
+      "agent": "ttc-persona-tester",
+      "persona": "PERSONA-WHEELCHAIR-MANUAL-01",
+      "mode": "returning: retest RTE-003 + regression + explore",
+      "total_tokens": 43800,
+      "tool_uses": null,
+      "duration_ms": null,
+      "findings": "RTE-003 texte OK, carte non vérifiable ; PERS-004 HIGH, DES-007 MEDIUM ; 0 régression"
     }
   ]
 }

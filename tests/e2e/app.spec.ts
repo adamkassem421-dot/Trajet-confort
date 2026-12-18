@@ -523,3 +523,39 @@ test('ACC-002 / TRUST-001: a card says what its points to check are, without rea
   for (const text of await marks.allInnerTexts()) expect(text).toMatch(/à vérifier : \p{L}/u);
   expect(await marks.first().ariaSnapshot()).not.toContain('!');
 });
+
+/* ---------- Saint-Jean → Fourvière (lot R-002) ---------- */
+
+test('the route card says where the climb and the steps are', async ({ page }) => {
+  await plan(page, 'Saint-Jean', 'Fourvière');
+  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
+  await expect(page.locator('.route__relief').first()).toContainText(/Montée de \d+ m/);
+  await axe(page);
+});
+
+test('a one-off tiredness says what it changed, and the form stays open for a second box', async ({ page }) => {
+  await plan(page, 'Saint-Jean', 'Fourvière');
+  await editTrip(page);
+  const today = page.locator('details.today');
+  if (!(await today.getAttribute('open'))) await today.locator('summary').click();
+  await page.getByRole('checkbox', { name: /Plus fatigué que d’habitude/ }).check();
+  await expect(page.getByText(/Pour ce trajet seulement \(plus fatigué\)/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Votre profil n’a pas changé/)).toBeVisible();
+  // the automatic re-run must not fold the form: the next box is still there to tick
+  await page.getByRole('checkbox', { name: /Besoin de pauses/ }).check();
+  await expect(page.getByText(/Pour ce trajet seulement \(plus fatigué, besoin de pauses\)/)).toBeVisible({ timeout: 30_000 });
+});
+
+test('loosening a wheelchair setting says it lasts, and can be put back', async ({ page }) => {
+  await allModes(page);
+  await plan(page, 'Saint-Jean', 'Fourvière', 'En fauteuil roulant');
+  await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté');
+  await expect(page.getByText(/vaut aussi pour vos prochains trajets/)).toBeVisible();
+  await page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' }).click();
+  const undo = page.getByRole('button', { name: 'Remettre le réglage d’avant' });
+  await expect(undo).toBeVisible({ timeout: 30_000 });
+  await axe(page);
+  await undo.click();
+  await expect(page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' })).toBeVisible({ timeout: 30_000 });
+  await expect(undo).toBeHidden();
+});

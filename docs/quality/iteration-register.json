@@ -216,6 +216,54 @@
       "checks": "tsc OK, vitest 160/160, playwright 87 passés 3 ignorés (desktop + 320 px), registres OK ; vérificateur indépendant : portes vertes, 0 des 19 « prêts pour re-test » vérifiés (pas de contrôle navigateur). Re-test navigateur par ttc-verifier : 17 vérifiés, UX-002 et RTE-003 restent à re-tester (tuiles simulées ; texte à l’écran de Fourvière non contrôlé).",
       "stop_reason": "Les 5 lots sont faits ; la suite dépend de décisions du groupe (seuils) et du re-test des 19 corrections.",
       "next_action": "UX-002 et RTE-003 à re-tester ; décisions de groupe PERS-002, poussette, vibrations ; GTFS ; DES-006, UX-004."
+    },
+    {
+      "id": "iteration-004",
+      "date": "2026-12-18",
+      "status": "complete",
+      "objective": "Lot Fourvière, cycle 1 : sur le parcours première visite → profil → Saint-Jean → Fourvière, savoir si Adam peut comprendre où est la difficulté (habituel, fatigué aujourd'hui, fauteuil) et changer son choix sans perdre son trajet.",
+      "level": 2,
+      "level_note": "parcours complet sur plusieurs zones (accueil, profil, réglage du jour, résultats, carte) sans changement de calcul prévu",
+      "budget": {
+        "batch": "R-002, demandé par Adam le 2026-12-18 (carte « Saint-Jean → Fourvière »)",
+        "max_cycles_batch": 5,
+        "agent_runs_max_batch": 8,
+        "max_cycles": 1,
+        "agent_runs_max": 2
+      },
+      "personas": [
+        "PERSONA-FRESH-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "issues_retested": [
+        "RTE-003"
+      ],
+      "issues_new": [
+        "UX-009",
+        "UX-010",
+        "UX-011",
+        "PERS-004",
+        "DES-007",
+        "UX-012",
+        "UX-013"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "UX-009",
+        "UX-010",
+        "UX-011",
+        "PERS-004",
+        "DES-007"
+      ],
+      "tests_added": [
+        "harnais : Saint-Jean et Fourvière ajoutés aux adresses hors ligne",
+        "tests/fourviere-lot.test.ts (7)",
+        "e2e : ligne de relief, réglage du jour + formulaire ouvert, assouplissement annulable (×2 projets)"
+      ],
+      "regressions": [],
+      "checks": "référence performance : docs/quality/performance.md ; tsc OK, vitest 171/171, playwright 91 passés 5 ignorés par conception (3 « phone layout only », ACC-002 sans point à vérifier dans les données du jour ×2) ; registres OK.",
+      "stop_reason": "Cycle 1 fait (2 agents) et corrections du cycle 2 faites par la session principale ; elles doivent être revérifiées par un autre que le correcteur.",
+      "next_action": "iteration-005 : revérification indépendante des 5 corrections + non-régression ; UX-012, UX-013 ; décision d’Adam sur PERS-004."
     }
   ]
 }
