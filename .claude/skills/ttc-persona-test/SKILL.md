@@ -36,6 +36,12 @@ scope: <areas / journeys>  retest: <ids or none>
 - **Fresh** (`PERSONA-FRESH-01` or a persona never run): no journal, no register.
   First-impression notes are valid findings of kind "proposal".
 Use at least one fresh reviewer at level ≥ 2 so returning personas do not go blind.
+Both modes walk the screens with Adam's five questions in order (what I notice first,
+what I am deciding, what made me hesitate, what I expected to change, what else came
+up) and, when the scope fits, a Lyon task from the table in
+`docs/quality/methode-revue-adam.md` A1–A2. The fresh reviewer's brief holds only the
+goal, the starting situation and the build: no known issues, planned fixes, Adam's
+preferences or other reviewers' answers.
 
 ## Cross-persona review (level 3 or a shared component)
 After the runs, compare findings that touch the same component:

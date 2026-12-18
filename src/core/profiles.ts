@@ -297,14 +297,53 @@ export interface TripContext {
   livelyStreets: boolean;
   /** today only (crutches, a sprain): avoid steps and cobblestones without changing the profile */
   avoidSteps?: boolean;
+  /**
+   * A strict limit loosened by the person for this trip only, from the « pas de trajet » screen
+   * (Adam, review R-002: never for the next trips). `trip` names the trip it was given for.
+   */
+  relax?: TripRelax;
+}
+
+export interface TripRelax {
+  trip: string;
+  maxSlope?: number;
+  minSidewalk?: number;
+  stairs?: boolean;
 }
 
 export const NO_CONTEXT: TripContext = { tired: false, needBreaks: false, livelyStreets: false, avoidSteps: false };
 
-/** The profile for one trip: today's « éviter marches et pavés » adds to the constraints, never removes. */
+/** True when at least one setting for this trip only is on. */
+export function hasToday(context: TripContext): boolean {
+  return Boolean(context.tired || context.needBreaks || context.livelyStreets || context.avoidSteps || context.relax);
+}
+
+/**
+ * The profile for one trip. Today's « éviter marches et pavés » adds to the constraints. A limit
+ * loosened for this trip (the person pressed it) is applied after, and only to this trip.
+ */
 export function withToday(profile: Profile, context: TripContext): Profile {
-  if (!context.avoidSteps) return profile;
-  return { ...profile, constraints: stricter(profile.constraints, { stairs: 'avoid', maxSlope: null, minSidewalk: null, avoidRough: true }) };
+  let p = profile;
+  if (context.avoidSteps) p = { ...p, constraints: stricter(p.constraints, { stairs: 'avoid', maxSlope: null, minSidewalk: null, avoidRough: true }) };
+  const r = context.relax;
+  if (r) {
+    const c = { ...p.constraints };
+    if (r.maxSlope !== undefined && c.maxSlope !== null) c.maxSlope = Math.max(c.maxSlope, r.maxSlope);
+    if (r.minSidewalk !== undefined && c.minSidewalk !== null) c.minSidewalk = Math.min(c.minSidewalk, r.minSidewalk);
+    if (r.stairs && c.stairs === 'forbid') c.stairs = 'avoid';
+    p = { ...p, constraints: c };
+  }
+  return p;
+}
+
+/** The loosened limits for this trip, in words. */
+export function relaxLabels(r: TripRelax | undefined): string[] {
+  if (!r) return [];
+  const out: string[] = [];
+  if (r.maxSlope !== undefined) out.push(`pentes jusqu’à ${r.maxSlope} %`);
+  if (r.minSidewalk !== undefined) out.push(`trottoirs de ${r.minSidewalk.toLocaleString('fr-FR')} m`);
+  if (r.stairs) out.push('quelques marches si inévitables');
+  return out;
 }
 
 export type LightPhase = 'day' | 'twilight' | 'night';
@@ -346,7 +385,7 @@ export const CRITERIA_LABELS: Record<keyof Criteria, string> = {
  * nothing for today. The best route is then « Le plus équilibré », not « adapté à vous » (UX-006).
  */
 export function isUntouchedDefault(profile: Profile, context: TripContext): boolean {
-  if (context.tired || context.needBreaks || context.livelyStreets || context.avoidSteps) return false;
+  if (hasToday(context)) return false;
   const base = PRESETS[0]!;
   // key order and absent vs null do not count (a saved profile may carry maxDown: null)
   const flat = (o: object) =>
@@ -357,4 +396,61 @@ export function isUntouchedDefault(profile: Profile, context: TripContext): bool
       .join(',');
   const keep = (p: Profile) => [p.id, p.mobility, p.pace, flat(p.constraints), flat(p.criteria), flat(p.detour), flat(p.extras)].join('|');
   return keep(profile) === keep(base);
+}
+
+const TODAY_LABELS: [keyof TripContext, string][] = [
+  ['tired', 'plus fatigué'],
+  ['needBreaks', 'besoin de pauses'],
+  ['livelyStreets', 'rues fréquentées et éclairées'],
+  ['avoidSteps', 'sans marches ni pavés'],
+];
+
+/** The settings for this trip only, in words, or an empty list. */
+export function todayLabels(context: TripContext): string[] {
+  return [...TODAY_LABELS.filter(([k]) => context[k]).map(([, label]) => label), ...relaxLabels(context.relax)];
+}
+
+/**
+ * The same effect in one short line, read first (Adam, review R-002: « just give me the answer »);
+ * todayNote() stays behind « Expliquer plus ». Null when no such setting is on or no route exists.
+ */
+export function todayShort(
+  context: TripContext,
+  effect: { samePath: boolean; durationWithout: number; climbWithout: number } | undefined,
+  best: { duration: number; climb: number } | null,
+): string | null {
+  const labels = todayLabels(context);
+  if (!labels.length || !best) return null;
+  const said = labels.join(', ').replace(/^./, (c) => c.toUpperCase());
+  if (!effect) return context.relax ? `${said} : trajet à pied trouvé avec ce réglage.` : `${said} : pris en compte.`;
+  const min = (s: number) => Math.max(1, Math.round(s / 60));
+  const time = min(best.duration) === min(effect.durationWithout) ? '' : `, ${min(best.duration)} min au lieu de ${min(effect.durationWithout)}`;
+  if (effect.samePath) return `${said} : même chemin${time}.`;
+  const gentler = Math.round(best.climb) < Math.round(effect.climbWithout);
+  return `${said} : ${gentler ? 'chemin plus doux' : 'autre chemin'}${time}.`;
+}
+
+/**
+ * Says what the settings for this trip only changed (fresh reviewer, iteration-004): the same
+ * streets at a slower pace, or other streets, compared with an ordinary day. With no compatible
+ * walking route it says the settings could not change that. Null when no such setting is on.
+ */
+export function todayNote(
+  context: TripContext,
+  effect: { samePath: boolean; durationWithout: number; climbWithout: number } | undefined,
+  best: { duration: number; climb: number } | null,
+): string | null {
+  const labels = todayLabels(context);
+  if (!labels.length) return null;
+  const said = `Pour ce trajet seulement (${labels.join(', ')})`;
+  if (!best) return `${said} : sans effet ici, car aucun trajet à pied ne respecte vos contraintes obligatoires.`;
+  if (!effect)
+    return context.relax
+      ? `${said} : un trajet à pied n’existe qu’avec ce réglage. Votre profil n’a pas changé.`
+      : `${said} : pris en compte. Votre profil n’a pas changé.`;
+  const min = (s: number) => Math.max(1, Math.round(s / 60));
+  const time = min(best.duration) === min(effect.durationWithout) ? '' : ` Temps compté : ${min(best.duration)} min au lieu de ${min(effect.durationWithout)} min${context.tired ? ', à un pas plus lent' : ''}.`;
+  if (effect.samePath)
+    return `${said} : même chemin qu’un jour ordinaire, aucun trajet plus doux n’a été trouvé dans votre limite de détour.${time} Votre profil n’a pas changé.`;
+  return `${said} : chemin différent d’un jour ordinaire, montée de ${Math.round(best.climb)} m au lieu de ${Math.round(effect.climbWithout)} m.${time} Votre profil n’a pas changé.`;
 }

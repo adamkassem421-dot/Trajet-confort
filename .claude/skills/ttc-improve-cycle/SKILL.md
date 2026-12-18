@@ -14,6 +14,20 @@ and the in-cycle part of quality-gate. One cycle = one entry in
    last iteration's `next_action`. Do not re-derive what the registers already say.
 2. Read only what the cycle needs: the issue entries it touches, the persona
    journals it will reuse. Never load the whole panel, the whole Excel or all of `docs/`.
+   For the master brief, use the index `docs/quality/brief-coverage.md`; never reload
+   the whole brief.
+3. Product review method (Adam's questions, §97–104): `docs/quality/methode-revue-adam.md`
+   part A. Persona and fresh-reviewer briefs use its five questions (A1) and the Lyon
+   task table (A2); fixes follow A5 (pass condition and counterexample written before coding).
+
+## One cycle or a batch (§104)
+One cycle by default. A batch only when Adam explicitly asks for one: at most
+min(5, his limit, any stricter budget), written in the first iteration entry before
+starting and never reset. Cycles run one after another in this session, each with a
+distinct reason and its own iteration entry; no recursive calls. Stop early on any
+stop rule. One French report per batch (method A6), not one per cycle.
+Before Adam sees a result: up to 3 dated predictions in
+`docs/quality/product-review-notes.md` (method C), kept out of reviewer briefs.
 
 ## The 10 stages
 | # | Stage | Tool / skill | Output |
@@ -59,6 +73,12 @@ Stop the cycle when any holds, and write which one in `stop_reason`:
 - the same issue was reopened twice: stop, write a root-cause note, ask Adam;
 - a fix needs a product decision (threshold, scope, data source): mark Blocked, ask Adam.
 Never loop on cosmetic proposals; batch them for the sprint review.
+Circular development (§89): before a change that reverses an earlier fix or a
+« Rejected with justification » proposal, search the register. If it does, stop and
+settle it by measurement, a setting, research or an explicit decision; never flip back
+and forth.
+A sprint ends with the end-of-sprint interview with Adam (`ttc-sprint-review`), never
+with a report alone.
 
 ## Report template (≤ 25 lines, French for Adam, compact for agents)
 ```

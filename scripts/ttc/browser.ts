@@ -56,34 +56,39 @@ export async function openApp(o: OpenOptions = {}): Promise<App> {
   });
   const page = await context.newPage();
   await offline(page);
-  await page.addInitScript((storage: Record<string, string>) => {
-    for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
-    // record what a screen reader would hear from live regions (role=status/alert, aria-live)
-    const w = window as unknown as { __announced: string[] };
-    w.__announced = [];
-    const seen = new WeakMap<Node, string>();
-    const live = (el: Element | null): Element | null => {
-      for (let n = el; n; n = n.parentElement) {
-        const role = n.getAttribute('role');
-        const al = n.getAttribute('aria-live');
-        if (al === 'off') return null;
-        if (al || role === 'status' || role === 'alert' || role === 'log') return n;
-      }
-      return null;
-    };
-    new MutationObserver((muts) => {
-      for (const m of muts) {
-        const target = m.target.nodeType === 1 ? (m.target as Element) : m.target.parentElement;
-        const region = live(target);
-        if (!region) continue;
-        const text = (region.textContent ?? '').trim().replace(/\s+/g, ' ');
-        if (text && seen.get(region) !== text) {
-          seen.set(region, text);
-          w.__announced.push(text);
+  // Plain JavaScript in a string: tsx compiles this file with esbuild's keepNames, which wraps named
+  // functions in a `__name()` helper that does not exist in the page, so a compiled function here would
+  // throw before the observer starts and nothing would ever be recorded (found in iteration-005).
+  await page.addInitScript({
+    content: `(() => {
+      const storage = ${JSON.stringify(o.storage ?? {})};
+      for (const k of Object.keys(storage)) localStorage.setItem(k, storage[k]);
+      // record what a screen reader would hear from live regions (role=status/alert/log, aria-live)
+      window.__announced = [];
+      const seen = new WeakMap();
+      function live(el) {
+        for (let n = el; n; n = n.parentElement) {
+          const role = n.getAttribute('role');
+          const al = n.getAttribute('aria-live');
+          if (al === 'off') return null;
+          if (al || role === 'status' || role === 'alert' || role === 'log') return n;
         }
+        return null;
       }
-    }).observe(document, { subtree: true, childList: true, characterData: true });
-  }, o.storage ?? {});
+      new MutationObserver(function (muts) {
+        for (const m of muts) {
+          const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+          const region = live(target);
+          if (!region) continue;
+          const text = (region.textContent || '').trim().replace(/\\s+/g, ' ');
+          if (text && seen.get(region) !== text) {
+            seen.set(region, text);
+            window.__announced.push(text);
+          }
+        }
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    })();`,
+  });
   await page.goto(BASE + (o.hash ?? ''));
   if (o.goOffline) await context.setOffline(true);
   return { browser, page, close: () => browser.close() };

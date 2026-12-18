@@ -50,7 +50,7 @@ Everything is in `docs/quality/` and `docs/research/personas/`; how it works is 
 | /ttc-design-review | identity, polish, craft, motion, map rules |
 | /ttc-security-review | 14 scenarios, privacy, community integrity |
 | /ttc-release-check | quality gate before asking Adam to publish |
-| /ttc-sprint-review | Excel user stories, backlog, demo script |
+| /ttc-sprint-review | Excel rows, backlog, then the live end-of-sprint interview of Adam |
 | /ttc-token-review | measured agent cost, cheaper settings |
 | ttc-design-thinking | course methods: evidence levels, hypotheses, test cards |
 | ttc-group-interview | French question rounds for the group |
@@ -65,6 +65,24 @@ agent type is not registered yet in this session, dispatch `general-purpose` wit
 Registers (validate with `node scripts/ttc/check-registers.mjs`; the push hook runs it):
 `issue-register.json` (stable ids `ACC-001`, `RTE-004`…), `iteration-register.json`,
 `token-usage.json` (measured only), `coverage-matrix.json`, `impact-map.json`.
+
+## Master brief (§1–112) and Adam's reviews
+- Adam's consolidated master prompt (Parts I–XXII) stays outside the public repo
+  (`/mnt/project-files/ttc/brief/`). Index and status of every section:
+  `docs/quality/brief-coverage.md`. Load sections on demand; never give an agent the whole brief.
+- Its opening and Part XXII govern timing and scope: product work only on a task Adam
+  authorises, within approved user stories; his feedback never authorises a merge or a release.
+- Every sprint ends with a live interview of Adam in French (Grill Me), started by
+  `/ttc-sprint-review` or « on fait le bilan du sprint ». A report alone is not a review.
+  Method: `docs/quality/methode-revue-adam.md`; predictions, decisions, lessons:
+  `docs/quality/product-review-notes.md` (its open question is printed at session start).
+- Audiences: people with access needs (wheelchair, reduced mobility, low endurance,
+  blind or low vision, stroller or luggage, dense screens) and the general public.
+  Preferences are weights; constraints are strict and never silently relaxed.
+- Domain triggers (`scripts/ttc/impact.mjs` maps files to them): profile → personalisation,
+  accessibility and privacy; routing or data → ttc-routing-integrity; design →
+  ttc-design-review, responsive, accessibility; auth or storage → ttc-security-review;
+  release candidate → ttc-release-check.
 
 ## Caveman (internal only)
 The vendored `caveman` skill (`.claude/skills/caveman/`, pinned, Apache-2.0) may be

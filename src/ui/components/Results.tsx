@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
-import { fmtDist, fmtDuration, dataMix, fmtPct, plural, warningKinds } from '../../core/summary';
+import { fmtDist, fmtDuration, dataMix, fmtPct, plural, reliefLine, warningKinds } from '../../core/summary';
+import { todayNote, todayShort } from '../../core/profiles';
 import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
 import { weatherLabel } from '../../services/weather';
 import { useStore, type Outcome } from '../store';
 import { Relief } from './Relief';
-import { NoRoute } from './NoRoute';
+import { NoRoute, RelaxedNote } from './NoRoute';
 import { TransitPanel } from './TransitPanel';
 import { Score } from './Comfort';
 import { RouteSwatch, ROUTE_COLOURS } from './RouteSwatch';
@@ -30,10 +31,12 @@ export function Results() {
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const [details, setDetails] = useState(false);
   const [compare, setCompare] = useState(false);
+  const [explain, setExplain] = useState(false);
 
   useEffect(() => {
     setDetails(false);
     setCompare(false);
+    setExplain(false);
     if (!outcome || !heading.current) return;
     heading.current.focus({ preventScroll: true });
     heading.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -51,6 +54,8 @@ export function Results() {
   }
   const routes = answer.ok ? answer.routes : [];
   const best = routes[0];
+  const todayText = answer.ok ? todayNote(outcome.context, answer.today, best ?? null) : null;
+  const todayLine = answer.ok ? todayShort(outcome.context, answer.today, best ?? null) : null;
   return (
     <section aria-labelledby="results-title" className="results">
       <h2 id="results-title" tabIndex={-1} ref={heading}>
@@ -59,7 +64,24 @@ export function Results() {
       <Conditions outcome={outcome} />
       {answer.ok ? (
         <>
-          {answer.single && <p className="status">{answer.single}</p>}
+          {todayLine ? (
+            // the answer first, in one line; the reasons only on request (review R-002)
+            <div className="brief">
+              <p className="brief__line">
+                {todayLine}{' '}
+                <button type="button" className="link-btn" aria-expanded={explain} aria-controls="brief-more" onClick={() => setExplain((e) => !e)}>
+                  {explain ? 'Moins de détails' : 'Expliquer plus'}
+                </button>
+              </p>
+              <div id="brief-more" hidden={!explain}>
+                <p className="status status--note">{todayText}</p>
+                {answer.single && <p className="status">{answer.single}</p>}
+              </div>
+            </div>
+          ) : (
+            answer.single && <p className="status">{answer.single}</p>
+          )}
+          <RelaxedNote outcome={outcome} />
           <GapNote end="from" gap={answer.snapFrom} moved={!!answer.moved?.from} />
           <GapNote end="to" gap={answer.snapTo} moved={!!answer.moved?.to} />
           {outcome.transit && outcome.transitReason === 'faster' && (
@@ -182,6 +204,7 @@ function RouteCard({
   const sched = schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration);
   const nextDay = crossesMidnight(sched.departure, sched.arrival);
   const titleId = `route-${index}-title`;
+  const relief = reliefLine(route);
   return (
     <li className="route" data-selected={selected} data-role={route.role} style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }} aria-labelledby={titleId}>
       <div className="route__head">
@@ -205,6 +228,7 @@ function RouteCard({
           </span>
         )}
       </div>
+      {relief && <p className="route__relief">{relief}</p>}
       {line && <p className="route__line">{line}</p>}
       {note && <p className="route__note">{note}</p>}
       <div className="route__actions">
