@@ -2054,6 +2054,24 @@ th {
   color: var(--ink);
 }
 /* §100–101: how much the route climbs and where, visible on the card */
+/* the answer to « pour ce trajet seulement » in one line, its reasons behind « Expliquer plus » */
+.brief {
+  margin: var(--s-2) 0 var(--s-3);
+}
+.brief__line {
+  margin: 0;
+  font-weight: 600;
+}
+.brief__line .link-btn {
+  /* a link inside the sentence: it keeps the line height (inline targets are exempt from the size rule) */
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  text-decoration: underline;
+}
+#brief-more > :first-child {
+  margin-top: var(--s-2);
+}
 .route__relief {
   margin: 0 0 var(--s-1);
   padding-left: var(--s-2);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Graph } from '../src/core/graph';
 import type { NetworkFile, WorksFile } from '../src/core/network';
-import { NO_CONTEXT, presetById, todayNote } from '../src/core/profiles';
+import { NO_CONTEXT, presetById, todayNote, todayShort } from '../src/core/profiles';
 import { planTrip, type Conditions, type TripRequest } from '../src/core/trip';
 import { reliefLine } from '../src/core/summary';
 
@@ -84,5 +84,19 @@ describe('settings for this trip only say what they changed', () => {
 
   it('no compatible walking route: says the setting could not change that', () => {
     expect(todayNote({ ...NO_CONTEXT, tired: true }, undefined, null)).toMatch(/sans effet ici, car aucun trajet à pied/);
+  });
+});
+
+describe('todayShort (review R-002: the answer in one line)', () => {
+  const tired = { ...NO_CONTEXT, tired: true };
+  it('says same path and the time in one line', () => {
+    expect(todayShort(tired, { samePath: true, durationWithout: 900, climbWithout: 85 }, { duration: 1080, climb: 85 })).toBe('Plus fatigué : même chemin, 18 min au lieu de 15.');
+  });
+  it('says a gentler path when the climb is lower', () => {
+    expect(todayShort(tired, { samePath: false, durationWithout: 900, climbWithout: 85 }, { duration: 1080, climb: 60 })).toBe('Plus fatigué : chemin plus doux, 18 min au lieu de 15.');
+  });
+  it('is silent with no setting for today or no route', () => {
+    expect(todayShort(NO_CONTEXT, undefined, { duration: 600, climb: 0 })).toBeNull();
+    expect(todayShort(tired, undefined, null)).toBeNull();
   });
 });

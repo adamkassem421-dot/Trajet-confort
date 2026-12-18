@@ -301,6 +301,36 @@
       "checks": "Vérificateur : tsc OK, vitest OK, registres OK, axe 0 violation (résultats et pas de trajet, 390 px), 0 px de débordement à 320 px. Session principale : announced() réparé et contrôlé (« TEST » capté, bulle d’assouplissement captée).",
       "stop_reason": "Les 5 corrections sont vérifiées par un autre que le correcteur. La suite (durable ou ponctuel, UX-012, UX-013) demande des décisions d’Adam.",
       "next_action": "Bilan unique puis entretien de fin de sprint avec Adam."
+    },
+    {
+      "id": "iteration-006",
+      "date": "2026-12-18",
+      "status": "complete",
+      "objective": "Lot Fourvière, cycle 4 : appliquer le premier retour d’Adam (réponse d’abord, détail sur demande).",
+      "level": 1,
+      "level_note": "une zone de l’écran des résultats, texte et affichage ; pas de changement de calcul",
+      "budget": {
+        "batch": "R-002",
+        "max_cycles": 1,
+        "agent_runs_max": 0
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "UX-014"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "UX-014"
+      ],
+      "tests_added": [
+        "todayShort ×3",
+        "e2e réglage du jour : ligne courte + Expliquer plus + axe"
+      ],
+      "regressions": [],
+      "checks": "tsc OK, vitest fourviere-lot 10/10, e2e réglage du jour 2/2 (bureau, téléphone), axe 0 violation à 390 px.",
+      "stop_reason": "Retour d’Adam appliqué ; reste à le lui montrer et à poser la décision PERS-004.",
+      "next_action": "Revérification de UX-014 par un autre que le correcteur (cycle 5 ou prochain lot)."
     }
   ]
 }

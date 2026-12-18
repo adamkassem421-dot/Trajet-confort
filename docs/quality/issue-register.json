@@ -1292,6 +1292,39 @@
       "proposed_solution": null,
       "tests": [],
       "fixed_by": null
+    },
+    {
+      "kind": "issue",
+      "id": "UX-014",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Résultats avec un réglage « pour ce trajet seulement »",
+      "feature_areas": [
+        "ux"
+      ],
+      "affected_personas": [
+        "PERSONA-ENDURANCE-01"
+      ],
+      "found_by": "Adam (revue R-002, 2026-12-18, sur la capture « plus fatigué » 390 px)",
+      "first_detected": "iteration-006",
+      "app_version": "ttc-lot-fourviere 2bb03a6",
+      "related_user_stories": [
+        "US-043",
+        "US-047"
+      ],
+      "problem": "Avec « plus fatigué », trop de texte avant le trajet : il faut faire défiler pour voir la réponse. Adam veut la réponse tout de suite et un bouton « Expliquer plus ».",
+      "evidence": "Retour d’Adam dans le fil du projet, 2026-12-18 10 h 23 (heure de Paris), en réponse à la tâche de revue B4.",
+      "acceptance_criterion": "Étant donné un réglage du jour coché, sur un téléphone de 390 × 844, quand les trajets s’affichent, alors une seule ligne dit l’effet (chemin, temps avant/après), la carte du trajet est visible en entier sans défiler, et les explications s’ouvrent avec « Expliquer plus ».",
+      "proposed_solution": "todayShort() dans core/profiles.ts ; Results : ligne courte + bouton « Expliquer plus » (aria-expanded) qui ouvre la phrase complète et la note « un seul trajet ».",
+      "tests": [
+        "tests/fourviere-lot.test.ts (todayShort ×3)",
+        "e2e « a one-off tiredness… » mis à jour (ligne courte, détail masqué puis ouvert, axe)"
+      ],
+      "last_tested": "iteration-006",
+      "last_verification": null,
+      "regression_history": [],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Capture après : ttc/revue/R-002/2b-plus-fatigue-court.png (carte entière visible sous la ligne). Non vérifié par un autre que le correcteur."
     }
   ]
 }

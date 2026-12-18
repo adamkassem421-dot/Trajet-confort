@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
 import { fmtDist, fmtDuration, dataMix, fmtPct, plural, reliefLine, warningKinds } from '../../core/summary';
-import { todayNote } from '../../core/profiles';
+import { todayNote, todayShort } from '../../core/profiles';
 import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
@@ -31,10 +31,12 @@ export function Results() {
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const [details, setDetails] = useState(false);
   const [compare, setCompare] = useState(false);
+  const [explain, setExplain] = useState(false);
 
   useEffect(() => {
     setDetails(false);
     setCompare(false);
+    setExplain(false);
     if (!outcome || !heading.current) return;
     heading.current.focus({ preventScroll: true });
     heading.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -53,6 +55,7 @@ export function Results() {
   const routes = answer.ok ? answer.routes : [];
   const best = routes[0];
   const todayText = answer.ok ? todayNote(outcome.context, answer.today, best ?? null) : null;
+  const todayLine = answer.ok ? todayShort(outcome.context, answer.today, best ?? null) : null;
   return (
     <section aria-labelledby="results-title" className="results">
       <h2 id="results-title" tabIndex={-1} ref={heading}>
@@ -61,9 +64,24 @@ export function Results() {
       <Conditions outcome={outcome} />
       {answer.ok ? (
         <>
-          {todayText && <p className="status status--note">{todayText}</p>}
+          {todayLine ? (
+            // the answer first, in one line; the reasons only on request (review R-002)
+            <div className="brief">
+              <p className="brief__line">
+                {todayLine}{' '}
+                <button type="button" className="link-btn" aria-expanded={explain} aria-controls="brief-more" onClick={() => setExplain((e) => !e)}>
+                  {explain ? 'Moins de détails' : 'Expliquer plus'}
+                </button>
+              </p>
+              <div id="brief-more" hidden={!explain}>
+                <p className="status status--note">{todayText}</p>
+                {answer.single && <p className="status">{answer.single}</p>}
+              </div>
+            </div>
+          ) : (
+            answer.single && <p className="status">{answer.single}</p>
+          )}
           <RelaxedNote outcome={outcome} />
-          {answer.single && <p className="status">{answer.single}</p>}
           <GapNote end="from" gap={answer.snapFrom} moved={!!answer.moved?.from} />
           <GapNote end="to" gap={answer.snapTo} moved={!!answer.moved?.to} />
           {outcome.transit && outcome.transitReason === 'faster' && (

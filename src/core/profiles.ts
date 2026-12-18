@@ -377,6 +377,26 @@ export function todayLabels(context: TripContext): string[] {
 }
 
 /**
+ * The same effect in one short line, read first (Adam, review R-002: « just give me the answer »);
+ * todayNote() stays behind « Expliquer plus ». Null when no such setting is on or no route exists.
+ */
+export function todayShort(
+  context: TripContext,
+  effect: { samePath: boolean; durationWithout: number; climbWithout: number } | undefined,
+  best: { duration: number; climb: number } | null,
+): string | null {
+  const labels = todayLabels(context);
+  if (!labels.length || !best) return null;
+  const said = labels.join(', ').replace(/^./, (c) => c.toUpperCase());
+  if (!effect) return `${said} : pris en compte.`;
+  const min = (s: number) => Math.max(1, Math.round(s / 60));
+  const time = min(best.duration) === min(effect.durationWithout) ? '' : `, ${min(best.duration)} min au lieu de ${min(effect.durationWithout)}`;
+  if (effect.samePath) return `${said} : même chemin${time}.`;
+  const gentler = Math.round(best.climb) < Math.round(effect.climbWithout);
+  return `${said} : ${gentler ? 'chemin plus doux' : 'autre chemin'}${time}.`;
+}
+
+/**
  * Says what the settings for this trip only changed (fresh reviewer, iteration-004): the same
  * streets at a slower pace, or other streets, compared with an ordinary day. With no compatible
  * walking route it says the settings could not change that. Null when no such setting is on.

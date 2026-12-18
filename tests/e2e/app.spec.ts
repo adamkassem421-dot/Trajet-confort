@@ -539,11 +539,16 @@ test('a one-off tiredness says what it changed, and the form stays open for a se
   const today = page.locator('details.today');
   if (!(await today.getAttribute('open'))) await today.locator('summary').click();
   await page.getByRole('checkbox', { name: /Plus fatigué que d’habitude/ }).check();
-  await expect(page.getByText(/Pour ce trajet seulement \(plus fatigué\)/)).toBeVisible({ timeout: 30_000 });
+  // the answer first, in one line; the reasons behind « Expliquer plus » (review R-002)
+  await expect(page.getByText(/^Plus fatigué : (même chemin|chemin plus doux|autre chemin)/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Votre profil n’a pas changé/)).toBeHidden();
+  await page.getByRole('button', { name: 'Expliquer plus' }).click();
+  await expect(page.getByText(/Pour ce trajet seulement \(plus fatigué\)/)).toBeVisible();
   await expect(page.getByText(/Votre profil n’a pas changé/)).toBeVisible();
+  await axe(page);
   // the automatic re-run must not fold the form: the next box is still there to tick
   await page.getByRole('checkbox', { name: /Besoin de pauses/ }).check();
-  await expect(page.getByText(/Pour ce trajet seulement \(plus fatigué, besoin de pauses\)/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Plus fatigué, besoin de pauses : /)).toBeVisible({ timeout: 30_000 });
 });
 
 test('loosening a wheelchair setting says it lasts, and can be put back', async ({ page }) => {
