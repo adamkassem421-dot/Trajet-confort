@@ -110,6 +110,16 @@
       "tool_uses": null,
       "duration_ms": null,
       "findings": "RTE-003 texte OK, carte non vérifiable ; PERS-004 HIGH, DES-007 MEDIUM ; 0 régression"
+    },
+    {
+      "iteration": "iteration-005",
+      "agent": "ttc-verifier",
+      "persona": null,
+      "mode": "browser retest of 5 fixes + regression gates",
+      "total_tokens": 55256,
+      "tool_uses": 26,
+      "duration_ms": 416777,
+      "findings": "5 verified on criteria; live-region capture empty (harness bug, fixed after)"
     }
   ]
 }

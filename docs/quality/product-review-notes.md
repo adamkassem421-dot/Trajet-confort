@@ -12,9 +12,10 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 
 ## Revue en cours
 - Revue : R-002, lot « première visite → profil → Saint-Jean → Fourvière » (5 cycles au plus)
-- Version : branche `ttc-lot-fourviere` (sur `ttc-recuperation-prompt-maitre`), non fusionnée
-- État : lot en cours, pas encore prête pour la revue d'Adam
-- Question ouverte : aucune
+- Version : branche `ttc-lot-fourviere` (PR 12, sur `ttc-recuperation-prompt-maitre`), non fusionnée ; pas d'aperçu en ligne, captures réelles 390 px dans le dossier du projet `ttc/revue/R-002/`
+- Cycles : 3 sur 5 (iteration-004 : relecteur neuf + persona fauteuil ; corrections ; iteration-005 : vérificateur indépendant, 5 corrections vérifiées)
+- État : en attente de retour
+- Question ouverte : première impression d'Adam sur les captures (tâche « plus fatigué, Saint-Jean → Fourvière ») ; ensuite, réglage assoupli durable ou pour ce trajet seulement (PERS-004)
 - Prédictions (écrites le 2026-12-18 avant le premier cycle, non montrées aux relecteurs) :
   1. Sur téléphone, Adam ne saura pas situer sur la carte où commence la montée
      difficile, même si le résumé donne la pente.

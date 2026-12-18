@@ -264,6 +264,43 @@
       "checks": "référence performance : docs/quality/performance.md ; tsc OK, vitest 171/171, playwright 91 passés 5 ignorés par conception (3 « phone layout only », ACC-002 sans point à vérifier dans les données du jour ×2) ; registres OK.",
       "stop_reason": "Cycle 1 fait (2 agents) et corrections du cycle 2 faites par la session principale ; elles doivent être revérifiées par un autre que le correcteur.",
       "next_action": "iteration-005 : revérification indépendante des 5 corrections + non-régression ; UX-012, UX-013 ; décision d’Adam sur PERS-004."
+    },
+    {
+      "id": "iteration-005",
+      "date": "2026-12-18",
+      "status": "complete",
+      "objective": "Lot Fourvière, cycle 3 : revérification indépendante des 5 corrections du cycle 2 et non-régression.",
+      "level": 2,
+      "level_note": "revérification navigateur par un agent qui n’a pas écrit les corrections",
+      "budget": {
+        "batch": "R-002",
+        "max_cycles": 1,
+        "agent_runs_max": 1
+      },
+      "personas": [],
+      "issues_retested": [
+        "UX-009",
+        "UX-010",
+        "UX-011",
+        "PERS-004",
+        "DES-007"
+      ],
+      "issues_new": [],
+      "verified_resolved": [
+        "UX-009",
+        "UX-010",
+        "UX-011",
+        "PERS-004",
+        "DES-007"
+      ],
+      "fixed": [],
+      "tests_added": [
+        "harnais : enregistreur des régions vivantes réécrit en script simple (il ne démarrait pas)"
+      ],
+      "regressions": [],
+      "checks": "Vérificateur : tsc OK, vitest OK, registres OK, axe 0 violation (résultats et pas de trajet, 390 px), 0 px de débordement à 320 px. Session principale : announced() réparé et contrôlé (« TEST » capté, bulle d’assouplissement captée).",
+      "stop_reason": "Les 5 corrections sont vérifiées par un autre que le correcteur. La suite (durable ou ponctuel, UX-012, UX-013) demande des décisions d’Adam.",
+      "next_action": "Bilan unique puis entretien de fin de sprint avec Adam."
     }
   ]
 }

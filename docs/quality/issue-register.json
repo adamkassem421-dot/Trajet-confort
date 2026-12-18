@@ -1075,12 +1075,16 @@
       "first_detected": "iteration-004",
       "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
       "related_user_stories": [],
-      "last_tested": "iteration-004",
-      "last_verification": null,
+      "last_tested": "iteration-005",
+      "last_verification": {
+        "iteration": "iteration-005",
+        "by": "ttc-verifier (agent, iteration-005)",
+        "evidence": "Navigateur 390 et 1280 : « Montée de 85 m ; passage le plus raide 25 % (estimée), à environ 650 m du départ · 2 passages avec marches. » Partie « rue si connue » non contrôlée (pas de nom pour ce passage)."
+      },
       "regression_history": [],
       "id": "UX-009",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Carte de trajet (résultats)",
       "feature_areas": [
         "ux",
@@ -1106,12 +1110,16 @@
       "first_detected": "iteration-004",
       "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
       "related_user_stories": [],
-      "last_tested": "iteration-004",
-      "last_verification": null,
+      "last_tested": "iteration-005",
+      "last_verification": {
+        "iteration": "iteration-005",
+        "by": "ttc-verifier (agent, iteration-005)",
+        "evidence": "Navigateur 390 et 1280 : « Pour ce trajet seulement (plus fatigué…) : même chemin qu’un jour ordinaire… Temps compté : 18 min au lieu de 15 min, à un pas plus lent. Votre profil n’a pas changé. » ; page Pourquoi : « …pour ce trajet seulement : plus fatigué, de jour. » ; nouvelle visite : case décochée."
+      },
       "regression_history": [],
       "id": "UX-010",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Réglages « pour ce trajet seulement »",
       "feature_areas": [
         "ux",
@@ -1137,12 +1145,16 @@
       "first_detected": "iteration-004",
       "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
       "related_user_stories": [],
-      "last_tested": "iteration-004",
-      "last_verification": null,
+      "last_tested": "iteration-005",
+      "last_verification": {
+        "iteration": "iteration-005",
+        "by": "ttc-verifier (agent, iteration-005)",
+        "evidence": "Navigateur 390 et 1280 : après « Plus fatigué », le bloc reste ouvert et « Besoin de pauses » se coche aussitôt ; les deux restent cochées après recalcul."
+      },
       "regression_history": [],
       "id": "UX-011",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Formulaire de trajet",
       "feature_areas": [
         "ux"
@@ -1165,12 +1177,16 @@
       "first_detected": "iteration-004",
       "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
       "related_user_stories": [],
-      "last_tested": "iteration-004",
-      "last_verification": null,
+      "last_tested": "iteration-005",
+      "last_verification": {
+        "iteration": "iteration-005",
+        "by": "ttc-verifier (agent, iteration-005)",
+        "evidence": "Navigateur 390 : texte de portée vu avant l’appui ; après « Accepter des pentes jusqu’à 8 % » : « Même après « pentes jusqu’à 8 % », aucun trajet à pied ne convient. » + « Remettre le réglage d’avant » ; l’annulation remet maxSlope 5 et le bouton 8 % revient. Le réglage vit dans ttc:profiles (mode fauteuil)."
+      },
       "regression_history": [],
       "id": "PERS-004",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Pas de trajet : « assouplir un réglage »",
       "feature_areas": [
         "personalisation",
@@ -1187,19 +1203,24 @@
       "tests": [
         "e2e « loosening a wheelchair setting says it lasts, and can be put back »"
       ],
-      "fixed_by": "main session (orchestrator)"
+      "fixed_by": "main session (orchestrator)",
+      "notes": "iteration-005 : le vérificateur n’a capté aucune annonce ; cause trouvée par la session principale : l’enregistreur de régions vivantes du harnais (scripts/ttc/browser.ts) ne démarrait jamais (helper __name de tsx absent de la page). Après correction, la bulle annonce « Réglage changé pour vos prochains trajets aussi : pentes jusqu’à 8 %. Nouveau calcul en cours. » (constat du correcteur, à revérifier par un autre). Décision produit ouverte pour Adam : réglage durable ou pour ce trajet seulement. Effet de bord mineur : l’annulation écrit un ttc:personal par défaut s’il n’existait pas."
     },
     {
       "kind": "issue",
       "first_detected": "iteration-004",
       "app_version": "ttc-recuperation-prompt-maitre 14d63a9",
       "related_user_stories": [],
-      "last_tested": "iteration-004",
-      "last_verification": null,
+      "last_tested": "iteration-005",
+      "last_verification": {
+        "iteration": "iteration-005",
+        "by": "ttc-verifier (agent, iteration-005)",
+        "evidence": "Navigateur 390 × 844, fauteuil sans trajet, carte ouverte : boutons y 12,75–56,75 et 65,25–109,25, légende à partir de y 117,75 ; aucun chevauchement."
+      },
       "regression_history": [],
       "id": "DES-007",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Carte plein écran sur téléphone",
       "feature_areas": [
         "design",
