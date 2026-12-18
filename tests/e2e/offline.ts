@@ -8,9 +8,13 @@ export async function offline(page: Page) {
       bellecour: [4.832, 45.7578, 'Place Bellecour'],
       terreaux: [4.8341, 45.7672, 'Place des Terreaux'],
       'croix-rousse': [4.832491, 45.775546, 'Place de la Croix-Rousse'],
+      // Saint-Jean → Fourvière: the review task of the master brief (§99, §105)
+      'saint-jean': [4.827, 45.7608, 'Place Saint-Jean'],
+      fourvi: [4.8226, 45.7623, 'Place de Fourvière'],
     };
+    const zip = (name: string) => (/Saint-Jean|Fourvière/.test(name) ? '69005' : '69001');
     const hit = Object.entries(places).find(([k]) => text.toLowerCase().includes(k));
-    const results = hit ? [{ x: hit[1][0], y: hit[1][1], fulltext: `${hit[1][2]}, 69001 Lyon`, kind: 'street', city: 'Lyon', zipcode: '69001' }] : [];
+    const results = hit ? [{ x: hit[1][0], y: hit[1][1], fulltext: `${hit[1][2]}, ${zip(hit[1][2])} Lyon`, kind: 'street', city: 'Lyon', zipcode: zip(hit[1][2]) }] : [];
     return route.fulfill({ json: { results } });
   });
   await page.route('https://api.open-meteo.com/**', (route) => {

@@ -13,7 +13,7 @@ import type { ActiveReport, ActiveWork, CostInputs } from './cost';
 import type { LonLat } from './geo';
 import type { Graph } from './graph';
 import type { WorksFile } from './network';
-import { isUntouchedDefault, withToday, type LightPhase, type Profile, type TripContext, type WeatherAtTime } from './profiles';
+import { hasToday, isUntouchedDefault, NO_CONTEXT, withToday, type LightPhase, type Profile, type TripContext, type WeatherAtTime } from './profiles';
 import { findRoutes } from './router';
 import { compareRoutes, explainDifference, nameAlternatives, summarize, UNTOUCHED_BEST_TITLE, type RouteSummary } from './summary';
 import { parisParts, schedule, type TimeMode } from './time';
@@ -60,8 +60,28 @@ export interface TransitView {
 }
 
 export type WalkAnswer =
-  | { ok: true; routes: RouteSummary[]; reasons: string[][]; referenceTime: number; snapFrom: number; snapTo: number; single?: string; moved?: { from: boolean; to: boolean } }
+  | {
+      ok: true;
+      routes: RouteSummary[];
+      reasons: string[][];
+      referenceTime: number;
+      snapFrom: number;
+      snapTo: number;
+      single?: string;
+      moved?: { from: boolean; to: boolean };
+      /** with settings for this trip only: what the best route would be on an ordinary day */
+      today?: TodayEffect;
+    }
   | { ok: false; reason: string; message: string };
+
+/** What the settings for this trip only changed, against the same request without them. */
+export interface TodayEffect {
+  /** the best route follows exactly the same streets as without the settings */
+  samePath: boolean;
+  /** seconds and metres of climb of the best route without the settings */
+  durationWithout: number;
+  climbWithout: number;
+}
 
 export interface TripAnswer {
   walk: WalkAnswer;
@@ -155,6 +175,19 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   const fastest = routes.find((r) => r.role === 'fastest');
   const reasons = routes.map((r) => (r === best ? (fastest ? explainDifference(best, fastest) : []) : explainDifference(r, best)));
 
+  // settings for this trip only (« plus fatigué »…): plan once more without them, so the page can
+  // say whether they changed the streets or only the pace, instead of leaving the person to guess
+  let today: TodayEffect | undefined;
+  if (hasToday(req.context)) {
+    const ordinary: CostInputs = { ...inputs, profile: req.profile, context: NO_CONTEXT };
+    const without = findRoutes(graph, { from: req.from, to: req.to }, ordinary);
+    if (without.ok) {
+      const base = summarize(graph, without.routes[0]!, ordinary, 0);
+      const same = base.edges.length === best.edges.length && base.edges.every((e, i) => e === best.edges[i]);
+      today = { samePath: same, durationWithout: base.duration, climbWithout: base.climb };
+    }
+  }
+
   let transit: TransitView | null = null;
   if (best.duration > LONG_WALK_SECONDS) {
     const option = transitView(graph, req, inputs);
@@ -162,7 +195,7 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   }
 
   return {
-    walk: { ok: true, routes, reasons, referenceTime: found.referenceTime, snapFrom: found.snapFrom, snapTo: found.snapTo, ...(found.single ? { single: found.single } : {}), ...(found.moved ? { moved: found.moved } : {}) },
+    walk: { ok: true, routes, reasons, referenceTime: found.referenceTime, snapFrom: found.snapFrom, snapTo: found.snapTo, ...(found.single ? { single: found.single } : {}), ...(found.moved ? { moved: found.moved } : {}), ...(today ? { today } : {}) },
     transit,
     transitReason: transit ? 'faster' : null,
     start: start.toISOString(),

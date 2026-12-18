@@ -11,10 +11,45 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 `Question ouverte :`) pour qu'une nouvelle session reprenne au bon endroit.
 
 ## Revue en cours
+- Revue : R-002, lot « première visite → profil → Saint-Jean → Fourvière » (5 cycles au plus)
+- Version : branche `ttc-lot-fourviere` (PR 12, sur `ttc-recuperation-prompt-maitre`), non fusionnée ; pas d'aperçu en ligne, captures réelles 390 px dans le dossier du projet `ttc/revue/R-002/`
+- Cycles : 5 sur 5 (iteration-004 : relecteur neuf + persona fauteuil ; corrections ; iteration-005 : vérificateur indépendant, 5 corrections vérifiées ; iteration-006 : retour d'Adam appliqué, UX-014 ; iteration-007 : réglage assoupli pour ce trajet seulement, PERS-005)
+- État : décisions confirmées
+- Question ouverte : retours d'Adam sur le site publié (il les enverra après publication)
+- Prédictions (écrites le 2026-12-18 avant le premier cycle, non montrées aux relecteurs) :
+  1. Sur téléphone, Adam ne saura pas situer sur la carte où commence la montée
+     difficile, même si le résumé donne la pente.
+  2. Adam ne trouvera pas tout de suite comment dire « je suis fatigué aujourd'hui »
+     sans changer son profil permanent, ou ne saura pas si ce réglage vaut demain.
+  3. En fauteuil, Adam butera sur le point d'arrivée déplacé (« à N m du point
+     demandé ») et demandera ce qui se passe sur ces derniers mètres.
+
+- Première réaction d'Adam (2026-12-18, 10 h 23, sur les captures, non guidée) : trop de
+  texte avec « plus fatigué » ; il veut la réponse tout de suite, sans défiler, et un bouton
+  « Expliquer plus ». → UX-014, corrigé en iteration-006 (à revérifier).
+- Comparaison : prédiction 2 non confirmée telle quelle (il a trouvé le réglage et compris
+  sa portée ; sa gêne porte sur la quantité de texte). Prédictions 1 et 3 sans réponse pour
+  l'instant.
+
+- Décision d'Adam (carte, 2026-12-18) : un réglage assoupli vaut pour ce trajet seulement
+  (option recommandée) → PERS-005.
+- Consigne d'Adam (2026-12-18) : les lignes de l'Excel décrivent des règles valables pour
+  tout le site et tous les trajets ; Fourvière n'est qu'un exemple testé.
+
+- Adam (2026-12-18, 13 h 51) : « Vérifier puis publier » ; confirme toutes les demandes
+  écrites dans l'Excel (dont UX-012 et UX-013) ; ses retours sur le site publié serviront
+  aux prochains cycles.
+
+## Leçons
+Aucune pour l'instant. Une leçon naît seulement d'une comparaison prédiction / retour
+réel (tableau en partie C de la méthode).
+
+## Revues closes
+### R-001 (close le 2026-12-18)
 - Revue : R-001, récupération du prompt maître complet (pas un sprint produit)
 - Version : branche `ttc-recuperation-prompt-maitre` (PR de revue, non fusionnée)
-- État : en attente de retour
-- Question ouverte : quelle tâche produit lancer en premier : le parcours Saint-Jean → Fourvière de §105 (avec mesure de performance de référence), ou d'abord un rattrapage sécurité et performance ?
+- État : décisions confirmées
+- Question posée : quelle tâche produit lancer en premier : le parcours Saint-Jean → Fourvière de §105 (avec mesure de performance de référence), ou d'abord un rattrapage sécurité et performance ?
 - Prédictions (écrites le 2026-12-18 avant qu'Adam voie le bilan, non montrées au
   relecteur neuf) :
   1. Adam contestera que les parties I–XIX « étaient déjà reçues » le 17/12 et
@@ -26,9 +61,11 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
      (Saint-Jean → Fourvière, cinq cycles au plus) plutôt qu'un sprint de rattrapage
      sécurité et performance.
 
-## Leçons
-Aucune pour l'instant. Une leçon naît seulement d'une comparaison prédiction / retour
-réel (tableau en partie C de la méthode).
+- Retour d'Adam (carte de décision, 2026-12-18) : « Saint-Jean → Fourvière » choisi,
+  avec la mesure de performance de référence d'abord.
+- Comparaison : prédiction 3 confirmée ; prédictions 1 et 2 sans réponse (il n'a
+  rien dit sur les parties I–XIX ni sur la longueur du tableau : le silence ne vaut ni
+  accord ni désaccord).
+- Leçon : aucune leçon durable sur une seule réponse par carte ; à revoir si Adam
+  choisit de nouveau la tâche produit plutôt que le rattrapage.
 
-## Revues closes
-Aucune.

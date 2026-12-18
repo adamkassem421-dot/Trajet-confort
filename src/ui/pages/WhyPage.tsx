@@ -3,6 +3,7 @@ import { dataMix, fmtDist, fmtDuration, fmtPct } from '../../core/summary';
 import { Relief } from '../components/Relief';
 import { Score } from '../components/Results';
 import { useStore } from '../store';
+import { todayLabels } from '../../core/profiles';
 
 const ROWS: { label: string; value: (r: RouteSummary) => string }[] = [
   { label: 'Durée', value: (r) => fmtDuration(r.duration) },
@@ -43,7 +44,7 @@ export function WhyPage({ index }: { index: number }) {
       </p>
       <h1>Pourquoi « {route.title.toLowerCase()} »</h1>
       <p className="lead">
-        {outcome.plan.from?.label} → {outcome.plan.to?.label}, mode {outcome.mode.label}, {outcome.light.planned === 'day' ? 'de jour' : outcome.light.planned === 'twilight' ? 'au crépuscule' : 'de nuit'}.
+        {outcome.plan.from?.label} → {outcome.plan.to?.label}, mode {outcome.mode.label}{todayLabels(outcome.context).length ? `, pour ce trajet seulement : ${todayLabels(outcome.context).join(', ')}` : ''}, {outcome.light.planned === 'day' ? 'de jour' : outcome.light.planned === 'twilight' ? 'au crépuscule' : 'de nuit'}.
       </p>
 
       <h2>En bref</h2>
