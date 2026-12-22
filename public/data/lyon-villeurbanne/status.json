@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-21T04:28:35.548Z",
+ "updatedAt": "2026-12-22T10:37:04.130Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -55,12 +55,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-21T04:27:31.770Z",
-   "lastSuccess": "2026-12-21T04:27:31.770Z",
-   "lastChange": "2026-12-20T04:06:31.344Z",
+   "lastAttempt": "2026-12-22T10:36:55.969Z",
+   "lastSuccess": "2026-12-22T10:36:55.969Z",
+   "lastChange": "2026-12-22T10:36:55.969Z",
    "state": "ok",
-   "count": 158,
-   "hash": "daae7e3b2029dc88"
+   "count": 162,
+   "hash": "455ff9aec381549d"
   },
   {
    "id": "gl-bancs",
@@ -160,12 +160,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-21T04:27:43.461Z",
-   "lastSuccess": "2026-12-21T04:27:43.461Z",
-   "lastChange": "2026-12-21T04:27:43.461Z",
+   "lastAttempt": "2026-12-22T10:36:57.102Z",
+   "lastSuccess": "2026-12-22T10:36:57.102Z",
+   "lastChange": "2026-12-22T10:36:57.102Z",
    "state": "ok",
-   "count": 2438,
-   "hash": "1745eb5a9ecbff82"
+   "count": 2440,
+   "hash": "11c0ef55c3bd0ea1"
   },
   {
    "id": "gl-parcs",
