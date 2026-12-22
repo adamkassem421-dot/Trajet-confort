@@ -154,7 +154,7 @@
       "id": "UX-002",
       "kind": "proposal",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Map: credits language",
       "feature_areas": [
         "map",
@@ -175,7 +175,11 @@
         "tests/mapcredits.test.ts"
       ],
       "last_tested": "iteration-009",
-      "last_verification": null,
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "Vraies tuiles : crédit affiché « OpenFreeMap © OpenMapTiles Données : OpenStreetMap », bouton nommé en français (capture tiles-attrib-walk-1280)."
+      },
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "Vérifié seulement en partie : bouton des crédits en français (UX-008), mais le texte des crédits OpenFreeMap/OSM n’apparaît pas dans le navigateur de test (tuiles simulées). À revoir. 22/12 (iteration-009) : sur les vraies tuiles, le texte restait « Data from OpenStreetMap » (le crédit vient du TileJSON, pas du style). Corrigé : crédit français écrit dans le style pour la source OpenFreeMap. À revérifier sur le site en ligne."
@@ -1400,7 +1404,7 @@
       ],
       "last_tested": "iteration-009",
       "regression_history": [],
-      "notes": "",
+      "notes": "Vérifié en partie par ttc-verifier (iteration-009) : fond gris froid, nouveau logo, bleu ; contraste mesuré par axe dans les tests e2e (thèmes clair et sombre) mais pas par le vérificateur.",
       "fixed_by": "main session (orchestrator)",
       "last_verification": null
     },
@@ -1430,7 +1434,7 @@
       ],
       "last_tested": "iteration-009",
       "regression_history": [],
-      "notes": "",
+      "notes": "Vérifié en partie : accueil sans bloc « à tester » ni heures du soleil ; animation d’ouverture non observée par le vérificateur (capture à 0,4 s).",
       "fixed_by": "main session (orchestrator)",
       "last_verification": null
     },
@@ -1438,7 +1442,7 @@
       "kind": "issue",
       "id": "UX-016",
       "severity": "High",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Résultats",
       "feature_areas": [
         "results",
@@ -1466,13 +1470,17 @@
       "regression_history": [],
       "notes": "",
       "fixed_by": "main session (orchestrator)",
-      "last_verification": null
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "Bellecour → Terreaux à 390 px : un seul trajet, « Suivre le trajet » et « Détails » visibles sans défiler ; « Voir l’autre trajet » déplie l’autre."
+      }
     },
     {
       "kind": "issue",
       "id": "UX-017",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Détails du trajet",
       "feature_areas": [
         "results",
@@ -1496,7 +1504,11 @@
       "regression_history": [],
       "notes": "",
       "fixed_by": "main session (orchestrator)",
-      "last_verification": null
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "« Détails » ouvre #/trajet/0, écran dédié ; « Revenir au trajet » ramène au résultat (1280 px ; téléphone non vérifié)."
+      }
     },
     {
       "kind": "issue",
@@ -1524,7 +1536,7 @@
       ],
       "last_tested": "iteration-009",
       "regression_history": [],
-      "notes": "",
+      "notes": "Vérifié en partie : de nuit, trajet bleu et autre trajet gris, plus de noir et orange ; carte de jour non vérifiée par le vérificateur.",
       "fixed_by": "main session (orchestrator)",
       "last_verification": null
     },
@@ -1554,7 +1566,7 @@
       ],
       "last_tested": "iteration-009",
       "regression_history": [],
-      "notes": "",
+      "notes": "Vérifié en partie : plus de bouton de thème dans l’en-tête, thème dans Paramètres ; application immédiate couverte par un test e2e, pas observée par le vérificateur.",
       "fixed_by": "main session (orchestrator)",
       "last_verification": null
     },
@@ -1562,7 +1574,7 @@
       "kind": "issue",
       "id": "UX-019",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Paramètres et Mon profil",
       "feature_areas": [
         "settings",
@@ -1587,7 +1599,11 @@
       "regression_history": [],
       "notes": "",
       "fixed_by": "main session (orchestrator)",
-      "last_verification": null
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "Paramètres (langue, position, affichage, mes données) et Mon profil (identité, rythme et besoins, modes, lieux, compte) sont deux pages distinctes."
+      }
     },
     {
       "kind": "issue",
@@ -1621,7 +1637,7 @@
       ],
       "last_tested": "iteration-009",
       "regression_history": [],
-      "notes": "",
+      "notes": "Vérifié en partie : trois écrans, limites déduites affichées et modifiables. Écart : le critère dit « pente 8 % », le site applique 5 % (norme de l’arrêté du 15/01/2007 ; 8 % seulement sur 2 m au plus). Choix laissé à Adam ; critère non modifié.",
       "fixed_by": "main session (orchestrator)",
       "last_verification": null
     },
@@ -1629,7 +1645,7 @@
       "kind": "issue",
       "id": "RTE-006",
       "severity": "Medium",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Transports en commun (TCL) en fauteuil",
       "feature_areas": [
         "routing",
@@ -1656,13 +1672,17 @@
       "regression_history": [],
       "notes": "",
       "fixed_by": "main session (orchestrator)",
-      "last_verification": null
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "Croix-Rousse en fauteuil : bus C13 29 min et métro C 38 min proposés (9 min de plus, règle des 10 min) ; date des données TCL affichée."
+      }
     },
     {
       "kind": "issue",
       "id": "UX-020",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Itinéraire TCL : verbe « Marchez »",
       "feature_areas": [
         "transit",
@@ -1689,7 +1709,11 @@
       "regression_history": [],
       "notes": "",
       "fixed_by": "main session (orchestrator)",
-      "last_verification": null
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "Étapes « Rejoignez l’arrêt Terrasses Presqu’île », « Rejoignez votre destination » ; aucun « Marchez »."
+      }
     },
     {
       "kind": "issue",
@@ -1718,7 +1742,7 @@
       ],
       "last_tested": "iteration-009",
       "regression_history": [],
-      "notes": "",
+      "notes": "Vérifié en partie : trajet à bord à la couleur de la ligne, marche en pointillés, légende ; centrage de la carte au clic couvert par un test e2e, pas observé par le vérificateur.",
       "fixed_by": "main session (orchestrator)",
       "last_verification": null
     },
@@ -1726,7 +1750,7 @@
       "kind": "issue",
       "id": "DES-010",
       "severity": "Low",
-      "status": "Ready for retest",
+      "status": "Verified resolved",
       "component": "Crédits de la carte (ordinateur)",
       "feature_areas": [
         "map",
@@ -1750,7 +1774,11 @@
       "regression_history": [],
       "notes": "",
       "fixed_by": "main session (orchestrator)",
-      "last_verification": null
+      "last_verification": {
+        "iteration": "iteration-009",
+        "by": "ttc-verifier",
+        "evidence": "Vraies tuiles à 1280×800 : crédits en bas à gauche, légende en haut à gauche, aucun chevauchement (largeurs étroites non vérifiées)."
+      }
     }
   ]
 }
