@@ -13,4 +13,4 @@ export function avatarColour(id: string): string {
 }
 
 /** How each colour is said to a screen reader. */
-export const AVATAR_NAMES: Record<string, string> = { vert: 'Pastille verte', ardoise: 'Pastille ardoise', terre: 'Pastille terre cuite', ocre: 'Pastille ocre', nuit: 'Pastille vert nuit' };
+export const AVATAR_NAMES: Record<string, string> = { bleu: 'Pastille bleue', vert: 'Pastille verte', ardoise: 'Pastille ardoise', terre: 'Pastille terre cuite', ocre: 'Pastille ocre', nuit: 'Pastille vert nuit' };

@@ -63,12 +63,18 @@ export function App() {
   const page = ALIASES[raw] ?? raw;
   const param = route[1] ?? '';
   const index = Number(param) || 0;
-  const { toast, identity } = useStore();
+  const { toast, identity, personal } = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(hideLaunch, []);
+  // a first visit opens the three quick questions; « Passer » never brings them back (PERS-006)
+  useEffect(() => {
+    if (page === '' && personal.onboarding === 'never') location.replace('#/bienvenue');
+    // only on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Each view gets its own document title; focus moves to the main region on navigation.
   useEffect(() => {

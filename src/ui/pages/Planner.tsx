@@ -148,7 +148,7 @@ export function Planner() {
         <h1 className="visually-hidden">Vos trajets à pied</h1>
         <Form runRef={run} />
         <button ref={toggle} type="button" className="btn btn--quiet btn--block map-toggle" aria-expanded={mapOpen} aria-controls="map-pane" onClick={() => setMapOpen(true)}>
-          Voir les trajets sur la carte
+          Voir sur la carte
         </button>
         <InspectContext.Provider value={setInspected}>
           <ResultsList />
@@ -156,7 +156,7 @@ export function Planner() {
       </div>
       <div
         id="map-pane"
-        className={`map-pane${mapOpen ? ' is-open' : ''}${mapOpen && outcome.answer.ok ? ' has-sheet' : ''}`}
+        className={`map-pane${mapOpen ? ' is-open' : ''}${mapOpen && outcome.answer.ok && !walkLegs ? ' has-sheet' : ''}`}
         role={mapOpen ? 'dialog' : undefined}
         aria-modal={mapOpen || undefined}
         aria-label={mapOpen ? 'Carte des trajets' : undefined}
@@ -166,7 +166,7 @@ export function Planner() {
         </button>
         <MapView label="Carte des trajets" lines={lines} markers={markers} works={works} pois={network?.pois} fit={fit} basemap={basemap} onBasemap={setMapStyle} />
         <MapLegend routes={walkLegs ? [] : routes.filter((_, i) => i === selected).map((r) => ({ role: r.role, title: r.title }))} walkLegs={walkLegs} hasWorks={works.length > 0} night={darkTrip && basemap === 'nuit' && mapStyle === 'auto'} dark={mapDark} />
-        {mapOpen && <MapSheet />}
+        {mapOpen && !walkLegs && <MapSheet />}
       </div>
     </div>
   );
@@ -330,7 +330,7 @@ function MapSheet() {
         </p>
         <Score route={route} detailed={false} compact />
         <a className="btn btn--block map-sheet__go" href={`#/guidage/${selected}`}>
-          Démarrer
+          Suivre le trajet
         </a>
       </div>
       <div id="map-sheet-more" hidden={!expanded}>

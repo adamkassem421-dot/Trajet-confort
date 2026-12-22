@@ -184,6 +184,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.style.setProperty('--text-scale', String(textScale));
+    // large text: layouts that need width (the home map beside the form) fall back to one column
+    document.documentElement.dataset.textScale = String(textScale);
   }, [textScale]);
   useEffect(() => applyTheme(theme), [theme]);
 

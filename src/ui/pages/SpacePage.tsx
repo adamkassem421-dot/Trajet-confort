@@ -153,7 +153,7 @@ function IdentitySection() {
           <div className="avatars">
             {AVATARS.map(([id, colour]) => (
               <label className="avatar-choice" key={id}>
-                <input type="radio" name="avatar" checked={(draft.avatar || 'vert') === id} onChange={() => setDraft({ ...draft, avatar: id })} />
+                <input type="radio" name="avatar" checked={(draft.avatar || 'bleu') === id} onChange={() => setDraft({ ...draft, avatar: id })} />
                 <span style={{ background: colour }} aria-hidden="true">
                   {initial}
                 </span>

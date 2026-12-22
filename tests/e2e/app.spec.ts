@@ -18,7 +18,16 @@ async function editTrip(page: Page) {
 async function chooseMode(page: Page, label: string) {
   await page.locator('[aria-controls="mode-box"]').click();
   await page.getByRole('radio', { name: label, exact: true }).click();
-  await expect(page.locator('#mode-value')).toContainText(label);
+  await expect(page.locator('[aria-controls="mode-box"]')).toContainText(label);
+}
+
+/** R-003: one route is shown; the others fold under « Voir l’autre trajet » / « Voir les N autres trajets ». */
+const ROUTE_SHOWN = /^Le trajet (le plus adapté|choisi)$/;
+async function openOthers(page: Page): Promise<boolean> {
+  const more = page.getByRole('button', { name: /^Voir (l’autre trajet|les \d+ autres trajets)$/ });
+  if (!(await more.count())) return false;
+  await more.click();
+  return true;
 }
 
 /** Accessibility modes are hidden by default: show them all for the tests that need one. */
@@ -56,38 +65,34 @@ test.beforeEach(async ({ page }) => {
 
 /* ---------- planning and results ---------- */
 
-test('an everyday walk gives compact, explained routes', async ({ page }) => {
+test('UX-016: an everyday walk shows one route, short, with « Suivre le trajet »', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
-  await expect(page.getByRole('button', { name: 'Le plus équilibré', exact: true })).toBeVisible();
-  const card = page.locator('.route').first();
-  await expect(card.getByRole('link', { name: 'Démarrer' })).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Voir les détails' })).toBeVisible();
+  await expect(page.locator('#results-title')).toHaveText('Le trajet le plus adapté');
+  await expect(page.locator('.route')).toHaveCount(1);
+  const card = page.locator('.route');
+  await expect(card.getByRole('link', { name: 'Suivre le trajet' })).toBeVisible();
+  await expect(card.getByRole('link', { name: 'Détails' })).toBeVisible();
   await axe(page);
-  await card.getByRole('button', { name: 'Voir les détails' }).click();
-  await expect(page.locator('#details-title')).toBeFocused();
-  await page.getByRole('link', { name: 'Pourquoi ce trajet ?' }).first().click();
+  await card.getByRole('link', { name: 'Détails' }).click();
+  await page.getByRole('link', { name: /^Pourquoi ce trajet \?/ }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pourquoi');
   await axe(page);
 });
 
-test('UX-003: details open inside their card and closing gives the focus back', async ({ page }) => {
+test('UX-017: the details open on their own screen, and « Revenir au trajet » brings the result back', async ({ page }) => {
   await plan(page, 'Bellecour', 'Croix-Rousse');
-  const card = page.locator('.route').last();
-  const open = card.getByRole('button', { name: /^Voir les détails/ });
-  await open.click();
-  await expect(card.locator('#details-title')).toBeFocused();
-  await expect(card.locator('.route__actions').first().getByRole('button', { name: /^Masquer les détails/ })).toHaveAttribute('aria-expanded', 'true');
-  // one way to close at the top of the card, one at the end of the panel; both give the focus back
-  await expect(card.getByRole('button', { name: /^Masquer les détails/ })).toHaveCount(2);
-  await card.locator('.details').getByRole('button', { name: /^Masquer les détails/ }).click();
-  await expect(card.getByRole('button', { name: /^Voir les détails/ })).toBeFocused();
+  await page.locator('.route').getByRole('link', { name: 'Détails' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Croix-Rousse');
+  await expect(page.getByRole('heading', { name: 'Relief et marches' })).toBeVisible();
   await axe(page);
+  await page.getByRole('link', { name: 'Revenir au trajet' }).click();
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN);
 });
 
 test('UX-001: on a 320 px phone the comparison keeps whole words and each criterion readable', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await plan(page, 'Bellecour', 'Croix-Rousse');
+  test.skip(!(await openOthers(page)), 'only one route proposed');
   await page.getByRole('button', { name: 'Comparer les trajets' }).click();
   const table = page.locator('.compare__table');
   await expect(table.locator('.compare__label').first()).toBeVisible();
@@ -99,17 +104,18 @@ test('UX-001: on a 320 px phone the comparison keeps whole words and each criter
   await axe(page);
 });
 
-test('alternatives are named by what they do better, the same on cards and map legend', async ({ page }) => {
+test('alternatives are named by what they do better, and the map legend names the route shown', async ({ page }) => {
   await plan(page, 'Bellecour', 'Croix-Rousse');
-  const titles = await page.locator('.route__select').allInnerTexts();
+  await openOthers(page);
+  const titles = await page.locator('.route__title, .other__title').allInnerTexts();
   expect(titles.join(' ')).not.toContain('Autre possibilité');
   const legend = await page.locator('.map-legend__route').allInnerTexts();
-  if (legend.length) expect(legend.map((t) => t.trim())).toEqual(titles.map((t) => t.trim()));
+  if (legend.length) expect(legend.map((t) => t.trim())).toEqual([(await page.locator('.route__title').innerText()).trim()]);
 });
 
 test('routes can be compared in figures', async ({ page }) => {
   await plan(page, 'Bellecour', 'Croix-Rousse');
-  test.skip((await page.locator('.route').count()) < 2, 'only one route proposed');
+  test.skip(!(await openOthers(page)), 'only one route proposed');
   await page.getByRole('button', { name: 'Comparer les trajets' }).click();
   await expect(page.getByRole('table')).toBeVisible();
   await expect(page.locator('.compare__sentences li').first()).toContainText(/minute|pente|marches|grands axes|montée|pas de différence/);
@@ -124,16 +130,34 @@ test('a wheelchair trip up the Croix-Rousse falls back to accessible transport',
   await axe(page);
 });
 
+test('UX-020 / UX-021: TCL steps say « Rejoignez » and each one shows itself on the map', async ({ page }, info) => {
+  await allModes(page);
+  await plan(page, 'Bellecour', 'Croix-Rousse', 'En fauteuil roulant');
+  const panel = page.locator('.transit');
+  await expect(panel.getByRole('button', { name: /^Rejoignez l’arrêt / })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Rejoignez votre destination' })).toBeVisible();
+  await expect(panel).not.toContainText('Marchez');
+  const ride = panel.getByRole('button', { name: /Prenez (le bus|le tramway|le métro|le funiculaire) / }).first();
+  await ride.click();
+  if (info.project.name === 'mobile') {
+    await expect(page.getByRole('button', { name: 'Revenir à la liste' })).toBeVisible();
+    await page.getByRole('button', { name: 'Revenir à la liste' }).click();
+  }
+  await expect(ride).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#map-pane .map-legend')).toContainText('Arrêt TCL');
+  await axe(page);
+});
+
 test('changing mode updates the routes without searching again', async ({ page }) => {
   await allModes(page);
   await plan(page, 'Bellecour', 'Croix-Rousse');
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN);
   await editTrip(page);
   await chooseMode(page, 'En fauteuil roulant');
   await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté', { timeout: 30_000 });
 });
 
-for (const path of ['espace', 'signaler', 'compte', 'sources', 'bienvenue', 'modes/quotidien']) {
+for (const path of ['profil', 'parametres', 'signaler', 'compte', 'sources', 'bienvenue', 'modes/quotidien']) {
   test(`page ${path} passes the automatic accessibility checks`, async ({ page }) => {
     await page.goto(`/#/${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -151,9 +175,9 @@ test('the dark theme passes the automatic accessibility checks too', async ({ pa
 });
 
 test('text at 200 % keeps every page usable without horizontal scrolling', async ({ page }) => {
-  await page.goto('/#/espace');
+  await page.goto('/#/parametres');
   await page.getByRole('radio', { name: 'Double' }).check();
-  for (const path of ['', 'espace', 'sources', 'bienvenue']) {
+  for (const path of ['', 'profil', 'parametres', 'sources', 'bienvenue']) {
     await page.goto(`/#/${path}`);
     // measured once the page has settled (a fixed 300 ms wait was flaky under load); a real overflow stays
     await expect
@@ -163,7 +187,7 @@ test('text at 200 % keeps every page usable without horizontal scrolling', async
 });
 
 test('CRIT-1/2: at 200 % text the results stay within the screen and the score never splits', async ({ page }) => {
-  await page.goto('/#/espace');
+  await page.goto('/#/parametres');
   await page.getByRole('radio', { name: 'Double' }).check();
   await plan(page, 'Bellecour', 'Croix-Rousse');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { timeout: 5_000 }).toBeLessThanOrEqual(1);
@@ -205,14 +229,14 @@ test('typed addresses are used even when no suggestion was picked', async ({ pag
   await page.getByRole('combobox', { name: 'Départ' }).fill('Bellecour');
   await page.getByRole('combobox', { name: 'Arrivée' }).fill('Terreaux');
   await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN, { timeout: 30_000 });
   await expect(page.locator('.trip-summary')).toContainText('Place Bellecour');
 });
 
 test('a reload shows the same trip again, and the form keeps what was typed', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   await page.reload();
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN, { timeout: 30_000 });
   await editTrip(page);
   await expect(page.getByRole('combobox', { name: 'Arrivée' })).toHaveValue('Place des Terreaux');
   await page.goto('/#/sources');
@@ -233,7 +257,7 @@ test('a time already past is refused with a way to leave now', async ({ page }) 
   await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
   await expect(page.getByRole('alert')).toContainText('déjà passée');
   await page.getByRole('button', { name: 'Partir maintenant' }).click();
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN, { timeout: 30_000 });
 });
 
 test('address search falls back to streets and stops when the service is unreachable', async ({ page }) => {
@@ -248,7 +272,7 @@ test('address search falls back to streets and stops when the service is unreach
 test('on a phone the map opens full screen and closes back to the list', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone layout only');
   await plan(page, 'Bellecour', 'Terreaux');
-  const open = page.getByRole('button', { name: 'Voir les trajets sur la carte' });
+  const open = page.getByRole('button', { name: 'Voir sur la carte' });
   await open.click();
   const back = page.getByRole('button', { name: 'Revenir à la liste' });
   await expect(back).toBeFocused();
@@ -260,8 +284,8 @@ test('on a phone the map opens full screen and closes back to the list', async (
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement?.closest('#map-pane') || document.activeElement === document.body)).toBe(true);
   }
-  // Démarrer is reachable without unfolding the sheet
-  await expect(page.locator('.map-sheet').getByRole('link', { name: 'Démarrer' })).toBeVisible();
+  // « Suivre le trajet » is reachable without unfolding the sheet
+  await expect(page.locator('.map-sheet').getByRole('link', { name: 'Suivre le trajet' })).toBeVisible();
   const more = page.getByRole('button', { name: 'Plus de détails' });
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.click();
@@ -276,24 +300,22 @@ test('on a phone the transit-only map still has its legend', async ({ page }, in
   await allModes(page);
   await plan(page, 'Bellecour', 'Croix-Rousse', 'En fauteuil roulant');
   await expect(page.locator('#results-title')).toHaveText('Pas de trajet à pied adapté');
-  await page.getByRole('button', { name: 'Voir les trajets sur la carte' }).click();
-  await expect(page.locator('#map-pane .map-legend')).toContainText('Marche vers et depuis l’arrêt');
+  await page.getByRole('button', { name: 'Voir sur la carte' }).click();
+  await expect(page.locator('#map-pane .map-legend')).toContainText('Vers l’arrêt et depuis l’arrêt');
 });
 
-test('the home screen greets the person and offers a real example trip', async ({ page }) => {
+test('UX-015: the home screen greets the person and keeps only what helps', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Où allons-nous aujourd’hui ?');
-  const example = page.getByRole('button', { name: /De Bellecour à la Croix-Rousse/ });
-  await expect(example).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Trouver mon trajet' })).toBeEnabled({ timeout: 30_000 });
+  // Adam's review: no sunrise or sunset times, no example or "to test" invitation
+  await expect(page.getByText(/Lever du soleil|Coucher du soleil|De Bellecour à la Croix-Rousse/)).toHaveCount(0);
   await axe(page);
-  await example.click();
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
-  await expect(page.locator('.trip-summary')).toContainText('Place de la Croix-Rousse');
 });
 
 test('the relief of the chosen route can be explored with the keyboard', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
-  await page.getByRole('button', { name: 'Voir les détails' }).first().click();
+  await page.locator('.route').getByRole('link', { name: 'Détails' }).click();
   const probe = page.getByRole('slider', { name: /Explorer le relief/ });
   await probe.focus();
   await page.keyboard.press('End');
@@ -304,63 +326,94 @@ test('the relief of the chosen route can be explored with the keyboard', async (
 
 test('the comfort mark says what it rests on', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
-  const first = page.locator('.route').first();
-  await expect(first.locator('.mark').first()).toHaveText(/(Confort selon vos réglages : \d+\/100, données \d+ % mesuré ou documenté|Non noté : données trop incertaines, \d+ %)/);
+  await page.locator('.route').getByRole('link', { name: 'Détails' }).click();
+  await page.getByText('Confort, critère par critère').click();
+  await expect(page.locator('.mark').first()).toHaveText(/(Confort selon vos réglages : \d+\/100, données \d+ % mesuré ou documenté|Non noté : données trop incertaines, \d+ %)/);
   // RTE-005 / TRUST-002: the plate never claims more than it knows
-  await first.getByRole('button', { name: /^Voir les détails/ }).click();
   await expect(page.locator('.comfort__note').first()).toHaveText(/^Données( trop incertaines)? : \d{1,3} % mesuré ou documenté/);
 });
 
 test('on a phone the menu is one button', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone layout only');
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Mon espace' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeHidden();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('link', { name: 'Mon espace' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mon espace');
-  await expect(page.getByRole('link', { name: 'Mon espace' })).toBeHidden();
+  await page.getByRole('link', { name: 'Mon profil' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mon profil');
+  await expect(page.getByRole('link', { name: 'Mon profil' })).toBeHidden();
 });
 
 /* ---------- Sprint 4: personal space, welcome, guidance, review, sources ---------- */
 
 test('a first name greets the person and never changes the routes', async ({ page }) => {
-  await page.goto('/#/espace');
+  await page.goto('/#/profil');
   await page.getByLabel('Prénom ou pseudo').fill('Camille');
   await page.getByRole('button', { name: 'Enregistrer mon identité' }).click();
   await page.goto('/#/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour Camille, où allons-nous aujourd’hui ?');
 });
 
-test('the theme can be switched from the header', async ({ page }) => {
+test('UX-018 / UX-019: the theme lives in Paramètres, follows the device by default, and is kept', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Passer au thème sombre' }).click();
+  await expect(page.getByRole('button', { name: /thème/ })).toHaveCount(0);
+  await page.goto('/#/parametres');
+  await expect(page.getByRole('radio', { name: /^Automatique \(comme mon appareil\)/ })).toBeChecked();
+  await page.getByRole('radio', { name: 'Sombre' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
-test('the welcome steps can be skipped, and strict needs apply only after the summary', async ({ page }) => {
-  await page.goto('/#/bienvenue');
-  await page.getByRole('button', { name: 'Passer cette question' }).click();
-  await page.getByRole('button', { name: 'Passer cette question' }).click();
-  await page.getByRole('button', { name: 'Passer cette question' }).click();
-  await page.getByRole('radio', { name: 'Impossible pour moi' }).check();
-  await page.goto('/#/');
-  // left before the summary: nothing applied
+/** A real first visit: the « returning visitor » set by offline() is removed once, before the first page. */
+async function firstVisit(page: Page) {
+  await page.addInitScript("if (!sessionStorage.getItem('ttc-test-first')) { sessionStorage.setItem('ttc-test-first', '1'); localStorage.removeItem('ttc:personal'); }");
+}
+
+test('PERS-006: a first visit asks three quick questions and shows what it deduces before saving', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/');
+  await expect(page).toHaveURL(/#\/bienvenue$/);
+  await page.locator('label.tile', { hasText: 'En fauteuil roulant' }).click();
+  await expect(page.getByRole('radio', { name: 'En fauteuil roulant' })).toBeChecked();
+  await expect(page.locator('.deduced')).toContainText('aucune marche');
+  await expect(page.locator('.deduced')).toContainText('5 % au plus');
+  await axe(page);
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  const benches = page.getByRole('button', { name: 'Des bancs pour faire une pause' });
+  await benches.click();
+  await expect(benches).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  // nothing saved before the last button
+  expect(await page.evaluate(() => localStorage.getItem('ttc:personal'))).toBeNull();
+  await page.getByRole('button', { name: 'Continuer sans compte' }).click();
+  await expect(page.getByText(/Toujours appliqué : en fauteuil roulant/)).toBeVisible();
+});
+
+test('PERS-006: the first visit can be skipped, and it does not come back', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/');
+  await expect(page).toHaveURL(/#\/bienvenue$/);
+  await page.getByRole('button', { name: 'Passer et chercher un trajet' }).click();
   await expect(page.getByText('Toujours appliqué')).toHaveCount(0);
-  await page.goto('/#/bienvenue');
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Suivant' }).click();
-  await page.getByRole('radio', { name: 'Impossible pour moi' }).check();
-  await page.getByRole('button', { name: 'Voir le résumé' }).click();
-  await expect(page.locator('.summary-list')).toContainText('sans escaliers');
-  await page.getByRole('button', { name: 'Valider' }).click();
-  await expect(page.getByText(/Toujours appliqué : sans escaliers/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Où allons-nous aujourd’hui ?');
+});
+
+test('a demonstration account stays on the device and says so', async ({ page }) => {
+  await page.goto('/#/compte');
+  await page.getByRole('button', { name: 'Créer mon compte de démonstration' }).click();
+  await expect(page.getByRole('alert')).toContainText('pseudo');
+  await page.getByLabel('Pseudo').fill('Camille');
+  await page.getByRole('button', { name: 'Créer mon compte de démonstration' }).click();
+  await expect(page.getByRole('heading', { name: /Bonjour Camille/ })).toContainText('Démonstration');
+  await expect(page.getByText(/rien n’est envoyé/)).toBeVisible();
+  await axe(page);
 });
 
 test('the base map can be changed without losing the routes', async ({ page }, info) => {
   await plan(page, 'Bellecour', 'Terreaux');
-  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Voir les trajets sur la carte' }).click();
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Voir sur la carte' }).click();
   await page.getByRole('button', { name: /^Fond :/ }).first().click();
   await page.getByRole('radio', { name: 'Vue aérienne' }).check();
   await expect(page.getByRole('button', { name: 'Fond : Vue aérienne' }).first()).toBeVisible();
@@ -371,7 +424,7 @@ async function startGuidance(page: Page, at: { latitude: number; longitude: numb
   await page.context().grantPermissions(['geolocation']);
   await page.context().setGeolocation({ ...at, accuracy: 10 });
   await plan(page, 'Bellecour', 'Terreaux');
-  await page.locator('.route').first().getByRole('link', { name: 'Démarrer' }).click();
+  await page.locator('.route').first().getByRole('link', { name: 'Suivre le trajet' }).click();
   await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
 }
 
@@ -417,8 +470,8 @@ test('a trip planned for later asks before guiding', async ({ page }) => {
   const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   await page.getByLabel('Date').fill(tomorrow);
   await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
-  await page.locator('.route').first().getByRole('link', { name: 'Démarrer' }).click();
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN, { timeout: 30_000 });
+  await page.locator('.route').first().getByRole('link', { name: 'Suivre le trajet' }).click();
   await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
   await expect(page.getByRole('heading', { name: 'Ce trajet est prévu plus tard' })).toBeVisible();
   for (const name of ['Partir maintenant', 'Conserver le trajet prévu']) await expect(page.getByRole('button', { name })).toBeVisible();
@@ -435,10 +488,10 @@ test('§12: leaving now recalculates and keeps guiding the route of the same kin
   const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   await page.getByLabel('Date').fill(tomorrow);
   await page.getByRole('button', { name: 'Trouver mon trajet' }).click();
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/, { timeout: 30_000 });
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN, { timeout: 30_000 });
   const chosen = page.locator('.route').last();
   const title = (await chosen.locator('.route__title').innerText()).trim();
-  await chosen.getByRole('link', { name: 'Démarrer' }).click();
+  await chosen.getByRole('link', { name: 'Suivre le trajet' }).click();
   await page.getByRole('button', { name: 'Démarrer le guidage' }).click();
   await page.getByRole('button', { name: 'Partir maintenant' }).click();
   const said = page.getByRole('status').filter({ hasText: 'Trajet recalculé' }).first();
@@ -478,7 +531,7 @@ test('arrow keys move through the modes without closing the list', async ({ page
 });
 
 test('the wheelchair need fills in the matching limits and never allows steps', async ({ page }) => {
-  await page.goto('/#/espace');
+  await page.goto('/#/profil');
   await page.getByRole('checkbox', { name: 'Je me déplace en fauteuil roulant' }).check();
   await expect(page.getByRole('radio', { name: 'Impossible pour moi' }).first()).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Pas de problème' }).first()).toBeDisabled();
@@ -499,21 +552,20 @@ test('leaving a running guidance asks first', async ({ page }) => {
 
 /* ---------- regression tests from persona findings (docs/quality/issue-register.json) ---------- */
 
-test('ACC-001: each action names its route, and the two "Modifier" buttons say what they change', async ({ page }) => {
+test('ACC-001: the actions are unambiguous, and the option buttons say what they change', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Modifier l’heure de départ' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Modifier le mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /modifier l’heure de départ$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /modifier le mode$/ })).toBeVisible();
   await plan(page, 'Bellecour', 'Croix-Rousse');
-  const titles = await page.locator('.route .route__title').allInnerTexts();
-  const starts = await page.locator('.route').getByRole('link', { name: /^Démarrer : / }).evaluateAll((els) => els.map((e) => e.textContent?.trim()));
-  const details = await page.locator('.route').getByRole('button', { name: /^Voir les détails : / }).count();
-  expect(starts.length).toBe(titles.length);
-  expect(new Set(starts).size).toBe(starts.length);
-  expect(details).toBe(titles.length);
-  // ACC-001 residual: the details panel's actions name the route too
-  await page.locator('.route').first().getByRole('button', { name: /^Voir les détails : / }).click();
-  await expect(page.getByRole('link', { name: 'Démarrer', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /^Pourquoi ce trajet \? \(/ }).first()).toBeVisible();
+  // one route shown: one « Suivre le trajet », and « Détails » is described by the route's name
+  await expect(page.locator('.results').getByRole('link', { name: 'Suivre le trajet' })).toHaveCount(1);
+  const title = (await page.locator('.route__title').innerText()).trim();
+  await expect(page.locator('.route').getByRole('link', { name: 'Détails' })).toHaveAccessibleDescription(title);
+  // the other routes each name themselves in their button
+  if (await openOthers(page)) {
+    const choose = await page.getByRole('button', { name: /^Choisir ce trajet : / }).evaluateAll((els) => els.map((e) => e.textContent?.trim()));
+    expect(new Set(choose).size).toBe(choose.length);
+  }
 });
 
 test('ACC-002 / TRUST-001: a card says what its points to check are, without reading the "!" glyph', async ({ page }) => {
@@ -528,7 +580,7 @@ test('ACC-002 / TRUST-001: a card says what its points to check are, without rea
 
 test('the route card says where the climb and the steps are', async ({ page }) => {
   await plan(page, 'Saint-Jean', 'Fourvière');
-  await expect(page.locator('#results-title')).toHaveText(/trajets? proposés?/);
+  await expect(page.locator('#results-title')).toHaveText(ROUTE_SHOWN);
   await expect(page.locator('.route__relief').first()).toContainText(/Montée de \d+ m/);
   await axe(page);
 });
@@ -536,8 +588,8 @@ test('the route card says where the climb and the steps are', async ({ page }) =
 test('a one-off tiredness says what it changed, and the form stays open for a second box', async ({ page }) => {
   await plan(page, 'Saint-Jean', 'Fourvière');
   await editTrip(page);
-  const today = page.locator('details.today');
-  if (!(await today.getAttribute('open'))) await today.locator('summary').click();
+  const today = page.locator('[aria-controls="today-box"]');
+  if ((await today.getAttribute('aria-expanded')) !== 'true') await today.click();
   await page.getByRole('checkbox', { name: /Plus fatigué que d’habitude/ }).check();
   // the answer first, in one line; the reasons behind « Expliquer plus » (review R-002)
   await expect(page.getByText(/^Plus fatigué : (même chemin|chemin plus doux|autre chemin)/)).toBeVisible({ timeout: 30_000 });
