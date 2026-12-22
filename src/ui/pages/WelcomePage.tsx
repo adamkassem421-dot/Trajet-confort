@@ -163,7 +163,7 @@ export function WelcomePage() {
               <dd>{needs.length ? needs.join(', ') : 'Aucune'}</dd>
             </div>
           </dl>
-          {needs.length > 0 && <p className="status">En validant, ces contraintes s’appliquent à chaque trajet, quel que soit le mode. Vous pourrez les changer dans Mon espace.</p>}
+          {needs.length > 0 && <p className="status">En validant, ces contraintes s’appliquent à chaque trajet, quel que soit le mode. Vous pourrez les changer dans Mon profil.</p>}
           <p className="hint">Tout est gardé sur cet appareil seulement.</p>
         </section>
       )}

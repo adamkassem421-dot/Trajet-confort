@@ -111,7 +111,8 @@ interface Best {
   nodes: [number, number];
 }
 
-export function findTransit(g: Graph, from: LonLat, to: LonLat, inputs: CostInputs): TransitOption | null {
+/** `allow` keeps only some lines (for example rail only), to offer a second, different option (RTE-006). */
+export function findTransit(g: Graph, from: LonLat, to: LonLat, inputs: CostInputs, allow?: (line: string) => boolean): TransitOption | null {
   const model = new CostModel(g, inputs);
   const MAX_WALK = 25 * 60 * 3; // generous cost bound (~25 min with penalties)
   // like the walking search, skip a nearest node that is cut off for this profile
@@ -138,7 +139,7 @@ export function findTransit(g: Graph, from: LonLat, to: LonLat, inputs: CostInpu
   const byLine = new Map<string, number[]>();
   stops.forEach((s, i) => {
     for (const l of s.lines) {
-      if (EXCLUDED_LINES.test(l) || !isAccessibleStop(s, l) || stopNode[i]! < 0) continue;
+      if (EXCLUDED_LINES.test(l) || (allow && !allow(l)) || !isAccessibleStop(s, l) || stopNode[i]! < 0) continue;
       const list = byLine.get(l) ?? [];
       list.push(i);
       byLine.set(l, list);
@@ -195,7 +196,7 @@ export function findTransit(g: Graph, from: LonLat, to: LonLat, inputs: CostInpu
       for (const j of byName.get(stops[i]!.name) ?? []) {
         if (haversine([stops[i]!.lon, stops[i]!.lat], [stops[j]!.lon, stops[j]!.lat]) > TRANSFER_RADIUS) continue;
         for (const l2 of stops[j]!.lines) {
-          if (l2 === l1) continue;
+          if (l2 === l1 || (allow && !allow(l2))) continue;
           const r2 = toDest.get(l2)?.get(j);
           if (!r2) continue;
           const cost = r1.cost + TRANSFER_TIME + WAIT[lineMode(l2)] + r2.cost;

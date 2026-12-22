@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Identity, Personal } from '../../core/profiles';
 import { accountsAvailable } from '../../services/community';
 import { clearAll } from '../../services/storage';
-import { NeedsFields, PACES } from '../components/NeedsFields';
+import { NeedsFields } from '../components/NeedsFields';
 import { ProfileIcon } from '../components/ProfileIcon';
 import { BASEMAPS } from '../components/basemaps';
 import { AVATAR_NAMES, AVATARS } from '../avatars';
@@ -16,39 +16,98 @@ const SCALES: [TextScale, string][] = [
   [1.5, 'Très grande'],
   [2, 'Double'],
 ];
+const PACE_STEPS: Personal['pace'][] = ['slow', 'usual', 'fast'];
+const PACE_WORDS: Record<string, string> = { slow: 'Tranquille : je prends mon temps', usual: 'Moyen : comme la plupart des gens', fast: 'Rapide : je suis souvent pressé' };
+
 const THEMES: [ThemeChoice, string][] = [
   ['light', 'Clair'],
   ['dark', 'Sombre'],
-  ['auto', 'Comme mon appareil'],
+  ['auto', 'Automatique (comme mon appareil)'],
 ];
 
-/** Mon espace: everything personal, kept on this device unless an account is opened. */
-export function SpacePage() {
+/** Mon profil (R-003, UX-019): who I am and how I move. App settings live in Paramètres. */
+export function ProfilePage() {
   const s = useStore();
   return (
     <div className="page space">
-      <h1>Mon espace</h1>
-      <p className="lead">Tout ce qui est ici reste sur cet appareil. Rien n’est obligatoire : le site fonctionne sans aucun de ces réglages.</p>
+      <h1>Mon profil</h1>
+      <p className="lead">Tout reste sur cet appareil. Rien n’est obligatoire : le site fonctionne sans aucun de ces réglages.</p>
       <nav className="space__toc" aria-label="Dans cette page">
-        <a href="#/espace" onClick={jump('identite')}>Identité</a>
-        <a href="#/espace" onClick={jump('affichage')}>Affichage</a>
-        <a href="#/espace" onClick={jump('modes')}>Mes modes</a>
-        <a href="#/espace" onClick={jump('besoins')}>Mes besoins</a>
-        <a href="#/espace" onClick={jump('lieux')}>Lieux et historique</a>
-        <a href="#/espace" onClick={jump('donnees')}>Mes données</a>
+        <a href="#/profil" onClick={jump('identite')}>Identité</a>
+        <a href="#/profil" onClick={jump('besoins')}>Rythme et besoins</a>
+        <a href="#/profil" onClick={jump('modes')}>Mes modes</a>
+        <a href="#/profil" onClick={jump('lieux')}>Lieux et historique</a>
+        <a href="#/profil" onClick={jump('compte')}>Compte</a>
       </nav>
       <IdentitySection />
-      <DisplaySection />
-      <ModesSection />
       <NeedsSection />
+      <ModesSection />
       <PlacesSection />
-      <DataSection />
-      {s.personal.onboarding !== 'never' && (
-        <p className="hint">
-          <a href="#/bienvenue">Refaire la présentation en quatre questions</a>
-        </p>
-      )}
+      <AccountSection />
+      <p className="hint">
+        <a href="#/bienvenue">Refaire les premières questions</a>
+      </p>
     </div>
+  );
+}
+
+/** Paramètres (R-003, UX-018, UX-019): how the site looks and behaves on this device. */
+export function SettingsPage() {
+  return (
+    <div className="page space">
+      <h1>Paramètres</h1>
+      <p className="lead">Ces réglages changent l’affichage du site sur cet appareil, jamais le calcul des trajets.</p>
+      <LanguageSection />
+      <DisplaySection />
+      <DataSection />
+    </div>
+  );
+}
+
+function LanguageSection() {
+  return (
+    <section className="space__section" aria-labelledby="langue">
+      <h2 id="langue" tabIndex={-1}>
+        Langue et position
+      </h2>
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="set-lang">Langue</label>
+          <select id="set-lang" value="fr" onChange={() => undefined} aria-describedby="set-lang-hint">
+            <option value="fr">Français</option>
+          </select>
+          <p id="set-lang-hint" className="hint">
+            D’autres langues viendront plus tard.
+          </p>
+        </div>
+        <div className="field">
+          <p className="field__label" id="set-pos">
+            Position
+          </p>
+          <p className="hint" aria-labelledby="set-pos">
+            Demandée seulement quand vous touchez « Utiliser ma position » ou pendant le guidage. Elle sert au calcul sur cet appareil et n’est jamais enregistrée ni envoyée. Zone couverte : Lyon et Villeurbanne.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AccountSection() {
+  return (
+    <section className="space__section" aria-labelledby="compte">
+      <h2 id="compte" tabIndex={-1}>
+        Compte
+      </h2>
+      <p>
+        {accountsAvailable
+          ? 'Un compte facultatif garde votre profil sur plusieurs appareils et partage vos signalements.'
+          : 'Sans compte, tout reste sur cet appareil. Un compte servira à retrouver votre profil sur un autre appareil et à partager vos signalements.'}
+      </p>
+      <a className="btn btn--quiet" href="#/compte">
+        {accountsAvailable ? 'Se connecter ou gérer mon compte' : 'Créer un compte'}
+      </a>
+    </section>
   );
 }
 
@@ -107,15 +166,6 @@ function IdentitySection() {
           <div className="field">
             <label htmlFor="id-city">Ville (facultatif)</label>
             <input id="id-city" type="text" autoComplete="address-level2" maxLength={60} value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} />
-          </div>
-          <div className="field">
-            <label htmlFor="id-lang">Langue</label>
-            <select id="id-lang" value="fr" onChange={() => undefined} aria-describedby="id-lang-hint">
-              <option value="fr">Français</option>
-            </select>
-            <p id="id-lang-hint" className="hint">
-              D’autres langues viendront plus tard.
-            </p>
           </div>
         </div>
         <button type="submit" className="btn">
@@ -228,21 +278,33 @@ function NeedsSection() {
   return (
     <section className="space__section" aria-labelledby="besoins">
       <h2 id="besoins" tabIndex={-1}>
-        Mes besoins et mon rythme
+        Rythme et besoins
       </h2>
       <form onSubmit={submit}>
-        <fieldset>
-          <legend>Mon rythme de marche</legend>
-          <div className="choices">
-            {PACES.map(([v, l]) => (
-              <label className="choice" key={v}>
-                <input type="radio" name="pace-habit" checked={draft.pace === v} onChange={() => setDraft({ ...draft, pace: v })} />
-                <span>{l}</span>
-              </label>
-            ))}
+        <div className="field pace">
+          <label htmlFor="pace-slider">Mon rythme habituel</label>
+          <input
+            id="pace-slider"
+            type="range"
+            min={0}
+            max={2}
+            step={1}
+            value={PACE_STEPS.indexOf(draft.pace === 'varies' ? 'usual' : draft.pace)}
+            aria-valuetext={PACE_WORDS[draft.pace === 'varies' ? 'usual' : draft.pace]}
+            onChange={(e) => setDraft({ ...draft, pace: PACE_STEPS[Number(e.target.value)]! })}
+            aria-describedby="pace-hint"
+          />
+          <div className="pace__ends" aria-hidden="true">
+            <span>Je prends mon temps</span>
+            <span>Souvent pressé</span>
           </div>
-          <p className="hint">Ajuste les durées de tous les modes : tranquille −18 %, rapide +12 %.</p>
-        </fieldset>
+          <p className="pace__value" aria-hidden="true">
+            {PACE_WORDS[draft.pace === 'varies' ? 'usual' : draft.pace]}
+          </p>
+          <p id="pace-hint" className="hint">
+            Ajuste les durées de tous les modes.
+          </p>
+        </div>
         <h3>Besoins permanents</h3>
         <p className="hint">Ces besoins deviennent des contraintes strictes, appliquées à tous vos trajets quel que soit le mode. Ils ne changent qu’ici, quand vous enregistrez.</p>
         <NeedsFields value={draft} onChange={setDraft} />
@@ -345,7 +407,7 @@ function DataSection() {
   return (
     <section className="space__section" aria-labelledby="donnees">
       <h2 id="donnees" tabIndex={-1}>
-        Mes données et mon compte
+        Mes données
       </h2>
       <p>Aucune mesure d’audience, aucun cookie, aucun traceur. Votre position sert au calcul, sur votre appareil. Les adresses tapées sont envoyées au service de recherche d’adresses de l’IGN.</p>
       <div className="ask__actions">
@@ -357,16 +419,6 @@ function DataSection() {
         </button>
       </div>
       {confirm && <p className="hint">Identité, modes, besoins, lieux, historique, avis et signalements seront supprimés de cet appareil.</p>}
-      <h3>Compte</h3>
-      {accountsAvailable ? (
-        <p>
-          Un compte facultatif garde vos modes sur plusieurs appareils et partage vos signalements. <a href="#/compte">Se connecter ou gérer mon compte</a>
-        </p>
-      ) : (
-        <p>
-          Les comptes ne sont pas encore ouverts : rien n’est synchronisé, tout reste sur cet appareil. Quand ils ouvriront, ils serviront à retrouver vos modes sur un autre appareil et à partager vos signalements. <a href="#/compte">En savoir plus</a>
-        </p>
-      )}
     </section>
   );
 }

@@ -3,7 +3,7 @@ import type { LonLat } from '../../core/geo';
 import { alongLine } from '../../core/geo';
 import { fmtDist, fmtDuration } from '../../core/summary';
 import { frDate, frTime } from '../../core/time';
-import { lightPhase, sunTimes } from '../../services/daylight';
+import { lightPhase } from '../../services/daylight';
 import type { Place } from '../../services/geocode';
 import { AddressField, type AddressHandle } from '../components/AddressField';
 import { ProfileIcon } from '../components/ProfileIcon';
@@ -13,6 +13,8 @@ import { InspectContext, Results, ROUTE_COLOURS } from '../components/Results';
 import { Score } from '../components/Comfort';
 import { ROUTE_PATTERN, RouteSwatch } from '../components/RouteSwatch';
 import { runPlan } from '../plan';
+import { loadLines, rideShape, type LinesFile } from '../../services/lines';
+import { SHOW_MAP_EVENT } from '../components/TransitPanel';
 import { resolvedTheme } from '../theme';
 import { nowPlan, useStore, type Plan, type When } from '../store';
 
@@ -26,7 +28,19 @@ interface LastTrip {
 type Run = (p: Plan, w: When) => void;
 
 export function Planner() {
-  const { outcome, selected, network, mapStyle, setMapStyle, identity, theme } = useStore();
+  const { outcome, selected, network, mapStyle, setMapStyle, identity, theme, transitPick, transitFocus } = useStore();
+  const [lineShapes, setLineShapes] = useState<LinesFile | null>(null);
+  useEffect(() => {
+    if (outcome?.transit && !lineShapes) void loadLines().then(setLineShapes);
+  }, [outcome, lineShapes]);
+  // a step of the TCL panel asks for the map: on a phone it opens over the list
+  useEffect(() => {
+    const show = () => {
+      if (window.matchMedia('(max-width: 52rem)').matches) setMapOpen(true);
+    };
+    window.addEventListener(SHOW_MAP_EVENT, show);
+    return () => window.removeEventListener(SHOW_MAP_EVENT, show);
+  }, []);
   const [mapOpen, setMapOpen] = useState(false);
   const [inspected, setInspected] = useState<number | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -68,26 +82,36 @@ export function Planner() {
     if (outcome) {
       const { answer, plan } = outcome;
       if (answer.ok) {
-        answer.routes.forEach((r, i) =>
-          lines.push({ coordinates: r.coordinates, colour: ROUTE_COLOURS[r.role], pattern: ROUTE_PATTERN[r.role], selected: i === selected }),
-        );
+        // one route on the map, the one shown in the results (R-003): no second line to decode
         const sel = answer.routes[selected];
+        if (sel) lines.push({ coordinates: sel.coordinates, colour: ROUTE_COLOURS[sel.role], pattern: 'solid', selected: true });
         sel?.warnings.forEach((w) => w.at && markers.push({ at: w.at, kind: 'warn', label: w.text }));
-        fit = answer.routes
-          .flatMap((r) => [r.coordinates[0]!, r.coordinates.at(-1)!])
-          .concat(sel ? sel.coordinates : [])
+        fit = (sel ? sel.coordinates : [])
           .concat([plan.from?.position, plan.to?.position].filter((p): p is LonLat => !!p));
-      } else if (outcome.transit) {
-        lines.push({ coordinates: outcome.transit.walkTo, colour: ROUTE_COLOURS.best, pattern: 'dot', selected: true });
-        lines.push({ coordinates: outcome.transit.walkFrom, colour: ROUTE_COLOURS.best, pattern: 'dot', selected: true });
-        fit = [...outcome.transit.walkTo, ...outcome.transit.walkFrom];
+      }
+      // TCL (no walk at all, or faster than a long walk): the walks dotted, each ride on its real line
+      // in its TCL colour, the stops marked; a step chosen in the panel centres the map on it (UX-021)
+      const tv = outcome.transit ? ([outcome.transit, outcome.transit.alternative][transitPick] ?? outcome.transit) : null;
+      if (tv && (!answer.ok || transitFocus)) {
+        const rides = tv.option.legs.map((l) => rideShape(lineShapes, l.line, [l.board.lon, l.board.lat], [l.alight.lon, l.alight.lat]));
+        if (answer.ok) lines.length = 0;
+        lines.push({ coordinates: tv.walkTo, colour: ROUTE_COLOURS.best, pattern: 'dot', selected: true });
+        rides.forEach((r) => lines.push({ coordinates: r.coordinates, colour: r.colour ?? ROUTE_COLOURS.best, pattern: r.exact ? 'solid' : 'dash', selected: true }));
+        lines.push({ coordinates: tv.walkFrom, colour: ROUTE_COLOURS.best, pattern: 'dot', selected: true });
+        tv.option.legs.forEach((l) => {
+          markers.push({ at: [l.board.lon, l.board.lat], kind: 'stop', label: `Arrêt ${l.board.name} (${l.line})` });
+          markers.push({ at: [l.alight.lon, l.alight.lat], kind: 'stop', label: `Arrêt ${l.alight.name} (${l.line})` });
+        });
+        const f = transitFocus;
+        fit = !f ? [...tv.walkTo, ...rides.flatMap((r) => r.coordinates), ...tv.walkFrom] : f.kind === 'walk-to' ? tv.walkTo : f.kind === 'walk-from' ? tv.walkFrom : rides[f.leg]?.coordinates;
+        if (!fit?.length) fit = [...tv.walkTo, ...tv.walkFrom];
       }
       if (plan.from) markers.push({ at: plan.from.position, kind: 'from', label: `Départ : ${plan.from.label}` });
       if (plan.to) markers.push({ at: plan.to.position, kind: 'to', label: `Arrivée : ${plan.to.label}` });
       if (!fit && plan.from && plan.to) fit = [plan.from.position, plan.to.position];
     }
     return { lines, markers, fit };
-  }, [outcome, selected]);
+  }, [outcome, selected, transitPick, transitFocus, lineShapes]);
 
   // looking along the relief adds one marker on top; the lines and the view stay as they are
   const markers = useMemo(() => {
@@ -100,7 +124,7 @@ export function Planner() {
 
   const works = useMemo(() => network?.works.map((w) => w.outline) ?? [], [network]);
   const routes = outcome?.answer.ok ? outcome.answer.routes : [];
-  const walkLegs = !outcome?.answer.ok && !!outcome?.transit;
+  const walkLegs = !!outcome?.transit && (!outcome.answer.ok || !!transitFocus);
   // a trip after sunset is previewed on the night map, unless the person chose a base map
   const darkTrip = !!outcome && outcome.light.planned !== 'day';
   const basemap = mapStyle === 'auto' && darkTrip ? 'nuit' : mapStyle;
@@ -141,7 +165,7 @@ export function Planner() {
           Revenir à la liste
         </button>
         <MapView label="Carte des trajets" lines={lines} markers={markers} works={works} pois={network?.pois} fit={fit} basemap={basemap} onBasemap={setMapStyle} />
-        <MapLegend routes={routes.map((r) => ({ role: r.role, title: r.title }))} walkLegs={walkLegs} hasWorks={works.length > 0} night={darkTrip && basemap === 'nuit' && mapStyle === 'auto'} dark={mapDark} />
+        <MapLegend routes={walkLegs ? [] : routes.filter((_, i) => i === selected).map((r) => ({ role: r.role, title: r.title }))} walkLegs={walkLegs} hasWorks={works.length > 0} night={darkTrip && basemap === 'nuit' && mapStyle === 'auto'} dark={mapDark} />
         {mapOpen && <MapSheet />}
       </div>
     </div>
@@ -162,47 +186,37 @@ function Greeting({ name }: { name: string }) {
   );
 }
 
-/** A real trip for the example button: the climb that makes Lyon walks hard. */
-const EXAMPLE: { from: Place; to: Place } = {
-  from: { label: 'Place Bellecour', detail: 'Lyon 2e', position: [4.8327, 45.7588], kind: 'place' },
-  to: { label: 'Place de la Croix-Rousse', detail: 'Lyon 4e', position: [4.8325, 45.7755], kind: 'place' },
-};
+/** On a wide screen the home shows the map of Lyon beside the form. */
+function useWide() {
+  const query = '(min-width: 52.01rem)';
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 
-/** What is around the form: today's light, saved places, recent trips, an example, the map. */
+/** Beside the form: one note about the moment, saved places, recent trips, the map (R-003: less on screen). */
 function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
-  const { places, recents, keepHistory, personal, setPersonal, plan, network, mapStyle, setMapStyle } = useStore();
+  const { places, recents, keepHistory, plan, network, mapStyle, setMapStyle } = useStore();
   const [map, setMap] = useState(false);
-  const now = new Date();
-  const sun = sunTimes(now);
-  const phase = lightPhase(now);
+  const wide = useWide();
+  const phase = lightPhase(new Date());
   const go = (from: Place | null, to: Place) => run.current?.({ ...plan, from: from ?? plan.from, to }, 'now');
 
   return (
-    <aside className="home__aside" aria-label="Pour commencer">
-      {personal.onboarding === 'never' && (
-        <section className="invite" aria-labelledby="invite-title">
-          <h2 id="invite-title">Un trajet à votre façon</h2>
-          <p>Votre rythme, ce qui compte pour vous et vos besoins particuliers, en quatre questions. Tout reste sur cet appareil.</p>
-          <div className="invite__actions">
-            <a className="btn" href="#/bienvenue">
-              Personnaliser
-            </a>
-            <button type="button" className="btn btn--quiet" onClick={() => setPersonal({ ...personal, onboarding: 'skipped' })}>
-              Plus tard
-            </button>
-          </div>
-        </section>
-      )}
-
-      <section className="today-card" aria-labelledby="today-title">
-        <h2 id="today-title">Aujourd’hui à Lyon</h2>
-        <p>
-          Lever du soleil à {frTime(sun.sunrise)}, coucher à {frTime(sun.sunset)}.
-          {phase === 'night' && ' Il fait nuit : les rues éclairées comptent davantage dans le calcul.'}
-          {phase === 'twilight' && ' C’est le crépuscule : l’éclairage des rues compte déjà davantage.'}
+    <aside className="home__aside" aria-label="Raccourcis">
+      {phase !== 'day' && (
+        <p className="moment">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+          </svg>
+          {phase === 'night' ? 'Il fait nuit : les rues éclairées comptent davantage dans le calcul.' : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage.'}
         </p>
-        <p className="hint">La météo de votre trajet est donnée avec les résultats.</p>
-      </section>
+      )}
 
       {places.length > 0 && (
         <section aria-labelledby="places-title">
@@ -219,7 +233,6 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
               </li>
             ))}
           </ul>
-          <p className="hint">Le départ reste celui du formulaire.</p>
         </section>
       )}
 
@@ -229,7 +242,7 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
             Trajets récents
           </h2>
           <ul className="quick-list">
-            {recents.slice(0, 4).map((r) => (
+            {recents.slice(0, 3).map((r) => (
               <li key={r.at}>
                 <button type="button" className="quick" onClick={() => go(r.from, r.to)} disabled={!network}>
                   <span className="quick__name">{r.to.label}</span>
@@ -241,24 +254,13 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
         </section>
       )}
 
-      <section aria-labelledby="example-title">
-        <h2 id="example-title" className="aside-title">
-          Pour essayer
-        </h2>
-        <button type="button" className="quick quick--example" onClick={() => run.current?.({ ...plan, ...EXAMPLE }, 'now')} disabled={!network}>
-          <span className="quick__name">De Bellecour à la Croix-Rousse</span>
-          <span className="quick__detail">La montée qui fait la réputation des pentes</span>
-        </button>
-      </section>
-
-      <section className="map-access" aria-labelledby="map-access-title">
-        <h2 id="map-access-title" className="aside-title">
-          La carte
-        </h2>
-        <button type="button" className="btn btn--quiet btn--block" aria-expanded={map} aria-controls="home-map" onClick={() => setMap((m) => !m)}>
-          {map ? 'Masquer la carte' : 'Explorer la carte'}
-        </button>
-        {map && (
+      <section className="map-access" aria-label="La carte">
+        {!wide && (
+          <button type="button" className="link-btn map-access__toggle" aria-expanded={map} aria-controls="home-map" onClick={() => setMap((m) => !m)}>
+            {map ? 'Masquer la carte' : 'Explorer la carte de Lyon'}
+          </button>
+        )}
+        {(map || wide) && (
           <div id="home-map" className="map-wrap--inline">
             <MapView label="Carte de Lyon et Villeurbanne" pois={network?.pois} basemap={mapStyle} onBasemap={setMapStyle} />
           </div>
@@ -359,7 +361,13 @@ function MapLegend({ routes, walkLegs, hasWorks, night, dark }: { routes: { role
         {walkLegs && (
           <li>
             <RouteSwatch role="best" pattern="dot" width={28} />
-            Marche vers et depuis l’arrêt
+            Vers l’arrêt et depuis l’arrêt
+          </li>
+        )}
+        {walkLegs && (
+          <li>
+            <i className="map-legend__stop" />
+            Arrêt TCL, ligne à sa couleur officielle
           </li>
         )}
         {hasWorks && (
@@ -368,7 +376,6 @@ function MapLegend({ routes, walkLegs, hasWorks, night, dark }: { routes: { role
             Chantier en cours
           </li>
         )}
-        <li className="map-legend__extra map-legend__note">Équipements et arrêts visibles en zoomant</li>
         {night && <li className="map-legend__extra map-legend__note">Carte de nuit : trajet après le coucher du soleil</li>}
       </ul>
     </div>
@@ -415,7 +422,8 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
   const [editing, setEditing] = useState(false);
   const [pickMode, setPickMode] = useState(false);
   const modeToggle = useRef<HTMLButtonElement>(null);
-  const [pickWhen, setPickWhen] = useState(when !== 'now');
+  const [pickWhen, setPickWhen] = useState(false);
+  const [pickToday, setPickToday] = useState(false);
   const fromField = useRef<AddressHandle>(null);
   const toField = useRef<AddressHandle>(null);
   const dateField = useRef<HTMLInputElement>(null);
@@ -546,7 +554,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     if (!to) return;
     if (places.some((p) => p.place.label === to.label)) return notify(`« ${to.label} » est déjà dans vos lieux.`);
     setPlaces([...places, { id: crypto.randomUUID(), name: to.label, place: to }]);
-    notify(`« ${to.label} » est ajouté à vos lieux, sur cet appareil. Renommez-le dans Mon espace.`);
+    notify(`« ${to.label} » est ajouté à vos lieux, sur cet appareil. Renommez-le dans Mon profil.`);
   }
 
   // the modes for moving with a constraint are always offered, whatever the person chose to show
@@ -622,22 +630,31 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
         <AddressField label="Arrivée" value={plan.to} onChange={(to) => setPlan({ ...plan, to })} invalid={error?.field === 'to'} errorId="plan-error" handle={toField} onType={() => error?.field === 'to' && setError(null)} />
       </div>
 
-      <div className="setting">
-        <div className="setting__row">
-          <span className="setting__icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="12" cy="12" r="8.5" />
-              <path d="M12 7.5V12l3 2" />
-            </svg>
-          </span>
-          <span className="setting__value" id="when-value">
-            {whenText(when, plan)}
-          </span>
-          <button type="button" className="link-btn" aria-expanded={pickWhen} aria-controls="when-box" aria-describedby="when-value" onClick={() => setPickWhen((o) => !o)}>
-            {pickWhen ? 'Fermer' : 'Modifier'}
-            <span className="visually-hidden"> l’heure de départ</span>
-          </button>
-        </div>
+      {/* R-003: three plain options on one row instead of three boxes; each opens its own panel */}
+      <div className="trip-options">
+        <button type="button" className="option-pill" aria-expanded={pickWhen} aria-controls="when-box" onClick={() => { setPickWhen((o) => !o); setPickMode(false); setPickToday(false); }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
+          <span>{whenText(when, plan)}</span>
+          <span className="visually-hidden"> : modifier l’heure de départ</span>
+        </button>
+        <button ref={modeToggle} type="button" className="option-pill" aria-expanded={pickMode} aria-controls="mode-box" onClick={() => { setPickMode((o) => !o); setPickWhen(false); setPickToday(false); }}>
+          <ProfileIcon id={activeProfile.id} size={18} />
+          <span>{activeProfile.label}</span>
+          <span className="visually-hidden"> : modifier le mode</span>
+        </button>
+        <button type="button" className="option-pill" aria-expanded={pickToday} aria-controls="today-box" onClick={() => { setPickToday((o) => !o); setPickWhen(false); setPickMode(false); }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+          <span>Pour ce trajet{todayCount > 0 ? ` (${todayCount})` : ''}</span>
+          <span className="visually-hidden"> seulement : réglages</span>
+        </button>
+      </div>
         {pickWhen && (
           <fieldset id="when-box" className="setting__box">
             <legend className="visually-hidden">Quand partez-vous ?</legend>
@@ -684,21 +701,6 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
             )}
           </fieldset>
         )}
-      </div>
-
-      <div className="setting">
-        <div className="setting__row">
-          <span className="setting__icon setting__icon--mode" aria-hidden="true">
-            <ProfileIcon id={activeProfile.id} size={22} />
-          </span>
-          <span className="setting__value" id="mode-value">
-            <span className="setting__label">Mode</span> {activeProfile.label}
-          </span>
-          <button ref={modeToggle} type="button" className="link-btn" aria-expanded={pickMode} aria-controls="mode-box" aria-describedby="mode-value" onClick={() => setPickMode((o) => !o)}>
-            {pickMode ? 'Fermer' : 'Modifier'}
-            <span className="visually-hidden"> le mode</span>
-          </button>
-        </div>
         {pickMode && (
           <fieldset id="mode-box" className="setting__box">
             <legend className="visually-hidden">Mode de déplacement</legend>
@@ -752,25 +754,13 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
               ))}
             </div>
             <p className="hint profile-desc">
-              <a href="#/espace">Gérer mes modes</a> : en afficher d’autres, les régler.
+              <a href="#/profil">Gérer mes modes</a> : en afficher d’autres, les régler.
             </p>
           </fieldset>
         )}
-        <p className="hint setting__note">{activeProfile.description}</p>
-        {needs && (
-          <p className="hint setting__note">
-            Toujours appliqué : {needs}. <a href="#/espace">Mes besoins</a>
-          </p>
-        )}
-      </div>
-
-      <details className="today" open={todayCount > 0 || undefined}>
-        <summary>
-          <span className="today__label">Pour ce trajet seulement</span>
-          {todayCount > 0 && <span className="chip">{todayCount} choisi{todayCount > 1 ? 's' : ''}</span>}
-        </summary>
-        <fieldset>
-          <legend className="visually-hidden">Réglages pour ce trajet</legend>
+      {pickToday && (
+        <fieldset id="today-box" className="setting__box today">
+          <legend>Pour ce trajet seulement</legend>
           <label className="check">
             <input type="checkbox" checked={context.tired} onChange={(e) => setContext({ ...context, tired: e.target.checked })} />
             <span>Plus fatigué que d’habitude : moins de montée</span>
@@ -788,7 +778,12 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
             <span>Éviter les marches et les pavés aujourd’hui</span>
           </label>
         </fieldset>
-      </details>
+      )}
+      {needs && (
+        <p className="hint trip-needs">
+          Toujours appliqué : {needs}. <a href="#/profil">Mon profil</a>
+        </p>
+      )}
 
       <div className="submit-bar">
         {error && (

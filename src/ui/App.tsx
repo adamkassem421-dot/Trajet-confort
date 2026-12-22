@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, useStore } from './store';
 import { Planner } from './pages/Planner';
-import { resolvedTheme } from './theme';
 import { Logo } from './components/Logo';
 import { avatarColour } from './avatars';
 
@@ -11,28 +10,33 @@ const GuidancePage = lazy(() => import('./pages/GuidancePage').then((m) => ({ de
 const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
 const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
-const SpacePage = lazy(() => import('./pages/SpacePage').then((m) => ({ default: m.SpacePage })));
+const ProfilePage = lazy(() => import('./pages/SpacePage').then((m) => ({ default: m.ProfilePage })));
+const SettingsPage = lazy(() => import('./pages/SpacePage').then((m) => ({ default: m.SettingsPage })));
 const ModePage = lazy(() => import('./pages/ModePage').then((m) => ({ default: m.ModePage })));
 const WelcomePage = lazy(() => import('./pages/WelcomePage').then((m) => ({ default: m.WelcomePage })));
+const DetailsPage = lazy(() => import('./pages/DetailsPage').then((m) => ({ default: m.DetailsPage })));
 const SourcesPage = lazy(() => import('./pages/SourcesPage').then((m) => ({ default: m.SourcesPage })));
 
 const NAV = [
   { path: '', label: 'Itinéraire' },
-  { path: 'espace', label: 'Mon espace' },
+  { path: 'profil', label: 'Mon profil' },
   { path: 'signaler', label: 'Signaler' },
   { path: 'sources', label: 'Sources' },
+  { path: 'parametres', label: 'Paramètres' },
 ];
 
 /** Older addresses keep working. */
-const ALIASES: Record<string, string> = { profil: 'espace', methode: 'sources' };
+const ALIASES: Record<string, string> = { espace: 'profil', methode: 'sources' };
 
 const TITLES: Record<string, string> = {
   '': 'Itinéraire',
   pourquoi: 'Pourquoi ce trajet',
+  trajet: 'Détails du trajet',
   guidage: 'Guidage',
   avis: 'Avis sur le trajet',
   signaler: 'Signaler un problème',
-  espace: 'Mon espace',
+  profil: 'Mon profil',
+  parametres: 'Paramètres',
   modes: 'Régler un mode',
   bienvenue: 'Bienvenue',
   compte: 'Compte',
@@ -43,8 +47,14 @@ const TITLES: Record<string, string> = {
 function hideLaunch() {
   const el = document.getElementById('launch');
   if (!el) return;
-  el.dataset.state = 'done';
-  window.setTimeout(() => el.remove(), 260);
+  // the opening animation (index.html) lasts 1.3 s; it is never cut short, never held longer
+  const at = (window as unknown as { __launchAt?: number }).__launchAt ?? 0;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = still ? 0 : Math.max(0, 1300 - (Date.now() - at));
+  window.setTimeout(() => {
+    el.dataset.state = 'done';
+    window.setTimeout(() => el.remove(), 280);
+  }, wait);
 }
 
 export function App() {
@@ -53,7 +63,7 @@ export function App() {
   const page = ALIASES[raw] ?? raw;
   const param = route[1] ?? '';
   const index = Number(param) || 0;
-  const { toast, theme, setTheme, identity } = useStore();
+  const { toast, identity } = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -76,6 +86,9 @@ export function App() {
     case '':
       view = <Planner />;
       break;
+    case 'trajet':
+      view = <DetailsPage index={index} />;
+      break;
     case 'pourquoi':
       view = <WhyPage index={index} />;
       break;
@@ -88,8 +101,11 @@ export function App() {
     case 'signaler':
       view = <ReportPage />;
       break;
-    case 'espace':
-      view = <SpacePage />;
+    case 'profil':
+      view = <ProfilePage />;
+      break;
+    case 'parametres':
+      view = <SettingsPage />;
       break;
     case 'modes':
       view = <ModePage id={param} />;
@@ -114,9 +130,8 @@ export function App() {
       );
   }
 
-  const shown = resolvedTheme(theme);
   const initial = identity.name.trim().charAt(0).toUpperCase();
-  const current = (path: string) => page === path || (path === 'espace' && (page === 'modes' || page === 'compte' || page === 'bienvenue'));
+  const current = (path: string) => page === path || (path === 'profil' && (page === 'modes' || page === 'compte' || page === 'bienvenue'));
 
   return (
     <>
@@ -129,24 +144,6 @@ export function App() {
             <Logo size={34} />
             <span className="wordmark__name">Ton Trajet Confort</span>
           </a>
-          <button
-            type="button"
-            className="theme-btn"
-            onClick={() => setTheme(shown === 'dark' ? 'light' : 'dark')}
-            aria-label={shown === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
-            title={shown === 'dark' ? 'Thème clair' : 'Thème sombre'}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              {shown === 'dark' ? (
-                <>
-                  <circle cx="12" cy="12" r="4.2" />
-                  <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-                </>
-              ) : (
-                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-              )}
-            </svg>
-          </button>
           <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen((o) => !o)}>
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -158,7 +155,7 @@ export function App() {
               {NAV.map((n) => (
                 <li key={n.path}>
                   <a href={`#/${n.path}`} onClick={() => setMenuOpen(false)} aria-current={current(n.path) ? 'page' : undefined}>
-                    {n.path === 'espace' && initial && (
+                    {n.path === 'profil' && initial && (
                       <span className="avatar-dot" aria-hidden="true" style={{ background: avatarColour(identity.avatar) }}>
                         {initial}
                       </span>

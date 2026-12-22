@@ -1,5 +1,6 @@
 /** Avatar = a colour behind the initial; no photo is ever asked for. Fixed colours, white initial (contrast ≥ 4.5:1). */
 export const AVATARS: [string, string][] = [
+  ['bleu', '#1f4fc4'],
   ['vert', '#176443'],
   ['ardoise', '#3b4a6b'],
   ['terre', '#b84332'],

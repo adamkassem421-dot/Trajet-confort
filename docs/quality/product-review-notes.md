@@ -14,8 +14,9 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 - Revue : R-003, retours d'Adam sur le site publié (main 1aa6804), reçus le 2026-12-22 à 23 h 20
 - Version : branche `ttc-revue-adam-2212`, non fusionnée
 - Cycles : 0 sur 5 (iteration-009 en cours)
-- État : en attente de retour
-- Question ouverte : quelle direction visuelle (plan de ville bleu, verdure, ardoise et signal) ? Carte envoyée le 22/12 ; captures dans `ttc/revue/R-003/pistes/`
+- État : décisions confirmées
+- Question ouverte : aucune pour l'instant (refonte en cours)
+- Décision d'Adam (carte, 2026-12-22, 23 h 31) : direction « Plan de ville (bleu) », option recommandée → DES-008, DES-009. Captures des 3 pistes dans `ttc/revue/R-003/pistes/`.
 - Points d'Adam → fiches : DES-008 identité, UX-015 accueil, UX-016 un seul trajet,
   UX-017 détails, DES-009 couleurs de tracé, UX-018 thème, UX-019 paramètres/profil,
   PERS-006 première visite, RTE-006 métro C, UX-020 « marchez », UX-021 TCL sur la carte ;

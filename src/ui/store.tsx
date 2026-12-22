@@ -29,6 +29,9 @@ export type BasemapChoice = MapStyleId | 'auto';
 /** the time choice in the form; "now" is read again each time the trip is planned */
 export type When = 'now' | 'depart' | 'arrive';
 
+/** walk to the first stop, one ride (by its index), or the walk from the last stop */
+export type TransitFocus = { kind: 'walk-to' } | { kind: 'ride'; leg: number } | { kind: 'walk-from' };
+
 export interface Plan {
   from: Place | null;
   to: Place | null;
@@ -115,6 +118,11 @@ interface Store {
   setOutcome: (o: Outcome | null) => void;
   selected: number;
   setSelected: (i: number) => void;
+  /** TCL option shown (0 the best, 1 the rail alternative) and the part of it the map is centred on */
+  transitPick: number;
+  setTransitPick: (i: number) => void;
+  transitFocus: TransitFocus | null;
+  setTransitFocus: (f: TransitFocus | null) => void;
   network: InitAnswer | null;
   networkError: string | null;
   retryNetwork: () => void;
@@ -167,6 +175,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [when, setWhen] = useState<When>('now');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [selected, setSelected] = useState(0);
+  const [transitPick, setTransitPick] = useState(0);
+  const [transitFocus, setTransitFocus] = useState<TransitFocus | null>(null);
   const [network, setNetwork] = useState<InitAnswer | null>(null);
   const [networkError, setNetworkError] = useState<string | null>(null);
   const [reports, setReports] = useState<Report[]>([]);
@@ -294,9 +304,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setOutcome: (o) => {
         setOutcome(o);
         setSelected(0);
+        setTransitPick(0);
+        setTransitFocus(null);
       },
       selected,
       setSelected,
+      transitPick,
+      setTransitPick: (i: number) => {
+        setTransitPick(i);
+        setTransitFocus(null);
+      },
+      transitFocus,
+      setTransitFocus,
       network,
       networkError,
       retryNetwork: loadNetwork,
@@ -305,7 +324,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
     }),
-    [textScale, theme, mapStyle, identity, personal, profiles, activeProfile, effective, shownModes, places, keepHistory, recents, context, plan, when, outcome, selected, network, networkError, loadNetwork, reports, refreshReports, toast, notify],
+    [textScale, theme, mapStyle, identity, personal, profiles, activeProfile, effective, shownModes, places, keepHistory, recents, context, plan, when, outcome, selected, transitPick, transitFocus, network, networkError, loadNetwork, reports, refreshReports, toast, notify],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

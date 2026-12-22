@@ -4,6 +4,7 @@
  * Usage: npm run data:build -- [areaId]
  */
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { writeLines } from './lines';
 import { join } from 'node:path';
 import Flatbush from 'flatbush';
 import type { Feature, FeatureCollection, LineString, MultiLineString, MultiPolygon, Point, Polygon } from 'geojson';
@@ -714,6 +715,7 @@ async function main() {
     const worksFile: WorksFile = { builtAt: new Date().toISOString(), works: worksOut };
     await writeFile(worksPath, JSON.stringify(worksFile));
   }
+  await writeLines(area.id);
   await writeStatus(raw, out, area.id);
   console.log(`  éclairage documenté (OpenStreetMap) sur ${litDocumented} tronçons`);
   console.log(`Écrit ${out}/network.json (${outNodes.length / 2} nœuds, ${edgeCount} tronçons) et ${worksOut.length} chantiers`);
