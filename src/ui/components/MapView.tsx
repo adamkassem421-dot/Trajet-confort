@@ -239,7 +239,7 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     const collapseCredits = () => {
       const credits = box.current?.querySelector('.maplibregl-ctrl-attrib');
       if (folded || !credits?.classList.contains('maplibregl-compact-show')) return;
-      if (box.current!.clientWidth < 600) credits.classList.remove('maplibregl-compact-show');
+      if (box.current!.clientWidth < 600 || box.current!.clientHeight < 420) credits.classList.remove('maplibregl-compact-show');
       folded = true;
     };
     m.on('styledata', collapseCredits);

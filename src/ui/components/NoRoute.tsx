@@ -71,12 +71,12 @@ export function NoRoute({ outcome }: { outcome: Outcome }) {
             <div className="route__actions">
               {c.maxSlope !== null && c.maxSlope < 12 && (
                 <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('slope')}>
-                  Accepter des pentes jusqu’à {Math.min(12, c.maxSlope + 3)} %
+                  Accepter des pentes jusqu’à <span className="nowrap">{Math.min(12, c.maxSlope + 3)} %</span>
                 </button>
               )}
               {c.minSidewalk !== null && c.minSidewalk > 0.9 && (
                 <button type="button" className="btn btn--quiet btn--small" onClick={() => relax('width')}>
-                  Accepter des trottoirs de {Math.max(0.9, c.minSidewalk - 0.4).toLocaleString('fr-FR')} m
+                  Accepter des trottoirs de <span className="nowrap">{Math.max(0.9, c.minSidewalk - 0.4).toLocaleString('fr-FR')} m</span>
                 </button>
               )}
               {c.stairs === 'forbid' && !personal.rolling && (

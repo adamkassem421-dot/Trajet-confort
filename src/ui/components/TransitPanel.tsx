@@ -112,10 +112,10 @@ export function TransitPanel({ transit, title, intro }: { transit: TransitView; 
         {stopsDate ? ` (données du ${frDate(stopsDate.slice(0, 10))})` : ''}. Le temps à bord est une estimation, sans les horaires réels.
       </p>
       {t.startGap > GAP_SAID && (
-        <p className="status status--warn">Le trajet praticable commence à {Math.round(t.startGap)} m du point de départ demandé : le passage entre les deux n’est pas documenté comme praticable avec vos réglages.</p>
+        <p className="status status--warn">Le trajet praticable commence à {Math.round(t.startGap)} m du point de départ demandé : le passage entre les deux n’est pas documenté comme praticable avec vos réglages.</p>
       )}
       {t.endGap > GAP_SAID && (
-        <p className="status status--warn">Le trajet praticable s’arrête à {Math.round(t.endGap)} m de la destination demandée : le dernier passage n’est pas documenté comme praticable avec vos réglages.</p>
+        <p className="status status--warn">Le trajet praticable s’arrête à {Math.round(t.endGap)} m de la destination demandée : le dernier passage n’est pas documenté comme praticable avec vos réglages.</p>
       )}
       {t.option.boardWarnings.map((w) => (
         <p key={w} className="status status--warn">

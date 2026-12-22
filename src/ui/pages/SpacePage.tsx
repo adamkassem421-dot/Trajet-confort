@@ -70,7 +70,7 @@ function LanguageSection() {
       <h2 id="langue" tabIndex={-1}>
         Langue et position
       </h2>
-      <div className="field-row">
+      <div>
         <div className="field">
           <label htmlFor="set-lang">Langue</label>
           <select id="set-lang" value="fr" onChange={() => undefined} aria-describedby="set-lang-hint">

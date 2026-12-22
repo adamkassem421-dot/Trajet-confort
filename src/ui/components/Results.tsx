@@ -447,10 +447,10 @@ function GapNote({ end, gap, moved }: { end: 'from' | 'to'; gap: number; moved: 
   if (gap > GAP_WARN)
     return (
       <p className="status status--warn">
-        {start ? `Le trajet commence à ${m} m du point demandé` : `Le trajet s’arrête à ${m} m du point demandé`} : cette portion n’est pas calculée, vérifiez-la avant de partir.
+        {start ? `Le trajet commence à ${m} m du point demandé` : `Le trajet s’arrête à ${m} m du point demandé`} : cette portion n’est pas calculée, vérifiez-la avant de partir.
       </p>
     );
   if (gap > GAP_SAID)
-    return <p className="status status--note">{start ? `Départ pris sur la rue la plus proche, à ${m} m du point demandé.` : `Arrivée prise sur la rue la plus proche, à ${m} m du point demandé.`}</p>;
+    return <p className="status status--note">{start ? `Départ pris sur la rue la plus proche, à ${m} m du point demandé.` : `Arrivée prise sur la rue la plus proche, à ${m} m du point demandé.`}</p>;
   return null;
 }
