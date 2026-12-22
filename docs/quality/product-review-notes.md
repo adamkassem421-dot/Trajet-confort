@@ -11,11 +11,37 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 `Question ouverte :`) pour qu'une nouvelle session reprenne au bon endroit.
 
 ## Revue en cours
+- Revue : R-003, retours d'Adam sur le site publié (main 1aa6804), reçus le 2026-12-22 à 23 h 20
+- Version : branche `ttc-revue-adam-2212`, non fusionnée
+- Cycles : 0 sur 5 (iteration-009 en cours)
+- État : en attente de retour
+- Question ouverte : quelle direction visuelle (plan de ville bleu, verdure, ardoise et signal) ? Carte envoyée le 22/12 ; captures dans `ttc/revue/R-003/pistes/`
+- Points d'Adam → fiches : DES-008 identité, UX-015 accueil, UX-016 un seul trajet,
+  UX-017 détails, DES-009 couleurs de tracé, UX-018 thème, UX-019 paramètres/profil,
+  PERS-006 première visite, RTE-006 métro C, UX-020 « marchez », UX-021 TCL sur la carte ;
+  constat de Claude : DES-010 crédits de carte. Il garde « Signaler » (à améliorer) et
+  « Sources » (bien pour l'instant), la météo et l'info de nuit.
+- Consigne permanente d'Adam (22/12) : utiliser à chaque itération les skills de design de
+  sa liste et dire dans chaque rapport lesquels ont servi et ce qu'ils ont changé.
+- Excel : moins dense ; user stories écrites avec empathie, puis la formule qui y répond ;
+  montrer ce qu'on a demandé aux gens (sans jamais inventer de réponses).
+- Prédictions (écrites le 2026-12-22 avant la refonte, non montrées aux relecteurs) :
+  1. Avec un seul trajet affiché, Adam demandera rapidement comment voir l'autre option
+     (moins de marches ou plus court) : le lien « autres trajets » devra se voir.
+  2. Adam choisira la piste bleue mais demandera un logo plus personnel.
+  3. Sur la première visite, Adam voudra encore moins de questions que quatre.
+
+## Leçons
+Aucune pour l'instant. Une leçon naît seulement d'une comparaison prédiction / retour
+réel (tableau en partie C de la méthode).
+
+## Revues closes
+### R-002 (close le 2026-12-22 : publiée le 18/12, retours reçus le 22/12)
 - Revue : R-002, lot « première visite → profil → Saint-Jean → Fourvière » (5 cycles au plus)
 - Version : branche `ttc-lot-fourviere` (PR 12, sur `ttc-recuperation-prompt-maitre`), non fusionnée ; pas d'aperçu en ligne, captures réelles 390 px dans le dossier du projet `ttc/revue/R-002/`
 - Cycles : 5 sur 5 (iteration-004 : relecteur neuf + persona fauteuil ; corrections ; iteration-005 : vérificateur indépendant, 5 corrections vérifiées ; iteration-006 : retour d'Adam appliqué, UX-014 ; iteration-007 : réglage assoupli pour ce trajet seulement, PERS-005)
-- État : décisions confirmées
-- Question ouverte : retours d'Adam sur le site publié (il les enverra après publication)
+- État : clôturée par l'équipe
+- Retours sur le site publié : reçus le 2026-12-22, ouverts comme revue R-003
 - Prédictions (écrites le 2026-12-18 avant le premier cycle, non montrées aux relecteurs) :
   1. Sur téléphone, Adam ne saura pas situer sur la carte où commence la montée
      difficile, même si le résumé donne la pente.
@@ -40,11 +66,6 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
   écrites dans l'Excel (dont UX-012 et UX-013) ; ses retours sur le site publié serviront
   aux prochains cycles.
 
-## Leçons
-Aucune pour l'instant. Une leçon naît seulement d'une comparaison prédiction / retour
-réel (tableau en partie C de la méthode).
-
-## Revues closes
 ### R-001 (close le 2026-12-18)
 - Revue : R-001, récupération du prompt maître complet (pas un sprint produit)
 - Version : branche `ttc-recuperation-prompt-maitre` (PR de revue, non fusionnée)

@@ -392,6 +392,42 @@
       "checks": "tsc OK ; vitest 176/176 ; playwright 93 réussis, 5 ignorés par conception ; axe 0 violation (e2e + 390 px) ; registres OK ; npm audit 0 vulnérabilité ; aucun service_role dans dist ; aucun .env suivi.",
       "stop_reason": "Portes vertes ; publication selon le choix d’Adam.",
       "next_action": "Publier, contrôler le site en ligne, puis recueillir les retours d’Adam."
+    },
+    {
+      "id": "iteration-009",
+      "date": "2026-12-22",
+      "status": "in progress",
+      "objective": "Revue R-003 : retours d’Adam sur le site publié (identité, accueil, résultats, paramètres, première visite, TCL, Excel).",
+      "level": 3,
+      "level_note": "refonte visible + transports : design, accessibilité, routage",
+      "budget": {
+        "batch": "R-003",
+        "max_cycles": 5,
+        "agent_runs_max": 4
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "DES-008",
+        "UX-015",
+        "UX-016",
+        "UX-017",
+        "DES-009",
+        "UX-018",
+        "UX-019",
+        "PERS-006",
+        "RTE-006",
+        "UX-020",
+        "UX-021",
+        "DES-010"
+      ],
+      "verified_resolved": [],
+      "fixed": [],
+      "tests_added": [],
+      "regressions": [],
+      "checks": "",
+      "stop_reason": "",
+      "next_action": "Choix d’identité par Adam ; refonte accueil et résultats."
     }
   ]
 }

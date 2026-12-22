@@ -1373,6 +1373,333 @@
       "regression_history": [],
       "fixed_by": "main session (orchestrator)",
       "notes": "Contrôle faible : stockage vide pendant le test (aucun profil enregistré au départ). Offre suivante « 11 % » après 8 % : voulu (un palier de plus)."
+    },
+    {
+      "kind": "issue",
+      "id": "DES-008",
+      "severity": "High",
+      "status": "New",
+      "component": "Identité visuelle (fond, couleurs, logo)",
+      "feature_areas": [
+        "design"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "Le fond crème, les couleurs et le logo en haut à gauche font « site généré par IA » ; Adam veut un site d’aspect humain, professionnel et agréable.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12). Constat : crème + accent terre cuite est le style le plus fréquent des pages générées (liste de calibrage du skill frontend-design).",
+      "acceptance_criterion": "Étant donné n’importe quel écran, quand un visiteur l’ouvre, alors le fond n’est plus crème, la palette suit la direction choisie par Adam, le logo est redessiné et le contraste du texte reste ≥ 4,5:1 dans les deux thèmes.",
+      "proposed_solution": "Trois pistes soumises à Adam sur carte (plan de ville bleu, verdure, ardoise et signal) ; jetons dans styles.css et docs/DESIGN.md, logo et favicon.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-015",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Accueil",
+      "feature_areas": [
+        "design",
+        "onboarding"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "L’accueil montre trop d’informations : bloc « Pour essayer », lever et coucher du soleil ; Adam veut une animation d’ouverture et moins d’éléments, en gardant l’info de nuit (rues éclairées favorisées).",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné une première ouverture, quand l’accueil s’affiche, alors une courte animation d’ouverture (ignorée si « réduire les animations ») précède un écran qui ne montre que le formulaire et au plus une information utile du moment ; ni bloc d’essai ni heures de soleil.",
+      "proposed_solution": "Retirer « Pour essayer » et les heures de soleil ; une ligne « Il fait nuit : les rues éclairées comptent davantage » ; animation GSAP du logo et du tracé.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-016",
+      "severity": "High",
+      "status": "New",
+      "component": "Résultats",
+      "feature_areas": [
+        "results",
+        "design"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-LOW-VISION-01"
+      ],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-002",
+        "US-009"
+      ],
+      "problem": "Plusieurs trajets et beaucoup de texte par carte ; Adam veut seulement le trajet le mieux adapté, plus compact, avec une action simple « Suivre le trajet ». Comparer reste une idée à garder.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné un trajet trouvé, quand les résultats s’affichent, alors un seul trajet est présenté (durée, arrivée, une phrase), avec « Suivre le trajet » et un lien discret vers les autres trajets ; aucun défilement n’est nécessaire pour atteindre l’action à 390 px.",
+      "proposed_solution": "Carte unique ; « Autres trajets (n) » replié ; bouton « Suivre le trajet » vers le guidage.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-017",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Détails du trajet",
+      "feature_areas": [
+        "results",
+        "design"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-009"
+      ],
+      "problem": "« Voir les détails » se déroule dans le panneau étroit de gauche, sous une grande carte ; Adam veut une vue dédiée plus lisible.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné un trajet, quand j’ouvre les détails, alors ils s’affichent sur un écran dédié pleine largeur (téléphone) ou dans une colonne large (ordinateur), avec retour au résultat sans perte.",
+      "proposed_solution": "Page #/pourquoi enrichie (déjà existante) atteinte directement par « Détails ».",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "DES-009",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Couleurs des tracés sur la carte",
+      "feature_areas": [
+        "map",
+        "design"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-002"
+      ],
+      "problem": "Le trajet secondaire « noir à rayures orange » est jugé laid ; la couleur du tracé doit changer. Constat : la carte passe en fond nuit après le coucher du soleil, d’où le liseré noir et les pointillés saumon.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné la carte de jour ou de nuit, quand un trajet s’affiche, alors le trajet choisi a une couleur de la nouvelle identité avec un contraste ≥ 3:1 sur le fond, et les autres trajets éventuels sont gris, sans motif orange.",
+      "proposed_solution": "Tracé principal dans la couleur choisie, autres en gris ; couleurs de nuit revues.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-018",
+      "severity": "Low",
+      "status": "New",
+      "component": "En-tête : bouton thème",
+      "feature_areas": [
+        "design",
+        "settings"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "Le bouton lune (thème) prend de la place dans l’en-tête ; Adam veut le thème dans les paramètres : clair, sombre, ou automatique selon l’appareil.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné l’en-tête, alors il n’a plus de bouton thème ; Paramètres propose Clair, Sombre et Automatique (par défaut) et le choix est appliqué tout de suite.",
+      "proposed_solution": "Retirer le bouton ; groupe radio dans Paramètres.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-019",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Paramètres et Mon profil",
+      "feature_areas": [
+        "settings",
+        "personalisation"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-003",
+        "US-007"
+      ],
+      "problem": "Paramètres de l’application et profil personnel sont mélangés dans « Mon espace » ; la langue devrait être au même niveau que la position ; les réglages devraient être plus simples, par exemple un curseur « à quel point suis-je pressé ».",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné le menu, alors « Paramètres » (thème, langue, position, données) et « Mon profil » (mode, besoins, rythme) sont deux entrées distinctes, et le rythme se règle avec un curseur à libellés.",
+      "proposed_solution": "Deux pages ; curseur accessible (input range avec libellés).",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "PERS-006",
+      "severity": "High",
+      "status": "New",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "personalisation",
+        "accessibility"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-STROLLER-01"
+      ],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-003",
+        "US-007"
+      ],
+      "problem": "Pas de parcours guidé rapide à la première visite ; Adam veut quelques questions (fauteuil, rapide, escaliers possibles…), des réglages déduits automatiquement (fauteuil ⇒ pente 8 %, etc.), un accès invité avec des cases simples (« je veux des bancs ») et la création d’un compte, même fictive pour l’instant.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12).",
+      "acceptance_criterion": "Étant donné une première visite, quand je réponds à au plus 4 questions ou choisis « Continuer en invité », alors les limites strictes sont déduites (fauteuil : pente 8 %, aucune marche, largeur 1,40 m) et affichées, modifiables, et je peux passer à tout moment.",
+      "proposed_solution": "Parcours #/bienvenue refait ; compte de démonstration local clairement présenté comme tel.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "RTE-006",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Transports en commun (TCL) en fauteuil",
+      "feature_areas": [
+        "routing",
+        "transit",
+        "accessibility"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-016"
+      ],
+      "problem": "Bellecour → Croix-Rousse en fauteuil propose le bus C13 ; Adam demande si le métro C est exclu et si les données sont à jour.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12). Diagnostic 22/12 : données TCL mises à jour le 22/12 à 01 h 15 et intégrées à 10 h 36 ; stations C Hôtel de Ville et Croix-Rousse déclarées accessibles avec ascenseur ; quais de la ligne A à Hôtel de Ville déclarés sans ascenseur, donc la correspondance A → C n’est pas proposée ; trajet C direct : 22 à 26 min de roulage jusqu’à Hôtel de Ville, total ≈ 30 min contre 29 min pour le C13.",
+      "acceptance_criterion": "Étant donné un trajet sans solution à pied, quand des options TCL accessibles existent, alors l’option retenue est expliquée et une option métro proche en durée est proposée aussi ; le libellé dit sur quelles données (date TCL) repose l’accessibilité.",
+      "proposed_solution": "Proposer jusqu’à 2 options TCL distinctes (dont le métro) ; afficher la date des données TCL.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-020",
+      "severity": "Low",
+      "status": "New",
+      "component": "Itinéraire TCL : verbe « Marchez »",
+      "feature_areas": [
+        "transit",
+        "accessibility",
+        "copy"
+      ],
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-016"
+      ],
+      "problem": "« Marchez jusqu’à l’arrêt » est inadapté pour une personne en fauteuil.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12). Avis donné à Adam : verbe neutre pour tous les profils.",
+      "acceptance_criterion": "Étant donné n’importe quel profil, alors les étapes disent « Rejoignez l’arrêt … » et « Rejoignez votre destination » au lieu de « Marchez ».",
+      "proposed_solution": "Libellés neutres dans TransitPanel et le guidage.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "UX-021",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Itinéraire TCL sur la carte",
+      "feature_areas": [
+        "transit",
+        "map"
+      ],
+      "affected_personas": [],
+      "found_by": "Adam (revue en direct du site publié, 2026-12-22, 23 h 20, heure de Paris)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-016"
+      ],
+      "problem": "On ne peut pas cliquer l’itinéraire TCL pour voir le trajet sur la carte ; la partie à bord n’est pas tracée.",
+      "evidence": "Message d’Adam dans le fil du projet (revue du 22/12). Constat : seules les marches sont tracées ; le jeu « lignes TCL » (tracés et couleurs officielles) existe sur data.grandlyon.com.",
+      "acceptance_criterion": "Étant donné une option TCL, alors la carte montre la marche et la partie à bord sur le tracé réel de la ligne, dans sa couleur TCL, et chaque étape est cliquable pour centrer la carte dessus.",
+      "proposed_solution": "Ajouter les tracés TCL au jeu de données (simplifiés) ; étapes en boutons.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "id": "DES-010",
+      "severity": "Low",
+      "status": "New",
+      "component": "Crédits de la carte (ordinateur)",
+      "feature_areas": [
+        "map",
+        "design"
+      ],
+      "affected_personas": [],
+      "found_by": "Claude (capture d’écran, 2026-12-22)",
+      "first_detected": "iteration-009",
+      "app_version": "main 1aa6804 (site en ligne)",
+      "related_user_stories": [
+        "US-002"
+      ],
+      "problem": "Sur ordinateur, les crédits de la carte déployés recouvrent la légende.",
+      "evidence": "Capture /tmp/ttc/s5/avant/results-1280.png (revue de Claude, 22/12).",
+      "acceptance_criterion": "Étant donné la carte sur ordinateur, alors crédits et légende ne se recouvrent jamais.",
+      "proposed_solution": "Crédits repliés par défaut, en bas.",
+      "tests": [],
+      "last_tested": null,
+      "regression_history": [],
+      "notes": ""
     }
   ]
 }
