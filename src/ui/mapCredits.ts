@@ -14,9 +14,19 @@ export function frenchCredits(_prev: StyleSpecification | undefined, next: Style
     Object.entries(next.sources).map(([id, src]) => {
       const s = src as { attribution?: string; url?: string };
       if (s.attribution) return [id, { ...src, attribution: s.attribution.replace(/Data from/g, 'Données :') }];
-      if (s.url?.includes('openfreemap.org')) return [id, { ...src, attribution: OPENFREEMAP_CREDIT }];
+      if (s.url && isOpenFreeMap(s.url)) return [id, { ...src, attribution: OPENFREEMAP_CREDIT }];
       return [id, src];
     }),
   );
   return { ...next, sources } as StyleSpecification;
+}
+
+/** The host itself, not a substring of the address: « openfreemap.org.example.com » is not OpenFreeMap. */
+function isOpenFreeMap(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === 'openfreemap.org' || host.endsWith('.openfreemap.org');
+  } catch {
+    return false;
+  }
 }

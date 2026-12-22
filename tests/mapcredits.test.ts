@@ -16,4 +16,10 @@ describe('UX-002: map credits in French', () => {
     expect(OPENFREEMAP_CREDIT).toContain('Données :');
     expect(OPENFREEMAP_CREDIT).not.toContain('Data from');
   });
+  it('does not trust a look-alike host', () => {
+    const style = { version: 8, layers: [], sources: { a: { type: 'vector', url: 'https://openfreemap.org.example.com/planet' }, b: { type: 'vector', url: 'https://example.com/?openfreemap.org' } } } as unknown as StyleSpecification;
+    const out = frenchCredits(undefined, style).sources as Record<string, { attribution?: string }>;
+    expect(out.a!.attribution).toBeUndefined();
+    expect(out.b!.attribution).toBeUndefined();
+  });
 });
