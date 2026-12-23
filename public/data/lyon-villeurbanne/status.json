@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-22T10:37:04.130Z",
+ "updatedAt": "2026-12-23T10:37:37.962Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -55,12 +55,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-22T10:36:55.969Z",
-   "lastSuccess": "2026-12-22T10:36:55.969Z",
-   "lastChange": "2026-12-22T10:36:55.969Z",
+   "lastAttempt": "2026-12-23T10:37:31.803Z",
+   "lastSuccess": "2026-12-23T10:37:31.803Z",
+   "lastChange": "2026-12-23T10:37:31.803Z",
    "state": "ok",
-   "count": 162,
-   "hash": "455ff9aec381549d"
+   "count": 170,
+   "hash": "90ac112c1138e7c4"
   },
   {
    "id": "gl-bancs",
@@ -160,12 +160,54 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-22T10:36:57.102Z",
-   "lastSuccess": "2026-12-22T10:36:57.102Z",
-   "lastChange": "2026-12-22T10:36:57.102Z",
+   "lastAttempt": "2026-12-23T10:37:32.458Z",
+   "lastSuccess": "2026-12-23T10:37:32.458Z",
+   "lastChange": "2026-12-23T10:37:32.458Z",
    "state": "ok",
    "count": 2440,
-   "hash": "11c0ef55c3bd0ea1"
+   "hash": "0609191c00214a57"
+  },
+  {
+   "id": "tcl-lignes-mf",
+   "label": "Tracés des lignes TCL (métro et funiculaire)",
+   "producer": "SYTRAL Mobilités",
+   "licence": "Licence Ouverte 2.0",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
+   "refresh": "weekly",
+   "lastAttempt": null,
+   "lastSuccess": null,
+   "lastChange": null,
+   "state": "never",
+   "count": null
+  },
+  {
+   "id": "tcl-lignes-tram",
+   "label": "Tracés des lignes TCL (tramway)",
+   "producer": "SYTRAL Mobilités",
+   "licence": "Licence Ouverte 2.0",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
+   "refresh": "weekly",
+   "lastAttempt": null,
+   "lastSuccess": null,
+   "lastChange": null,
+   "state": "never",
+   "count": null
+  },
+  {
+   "id": "tcl-lignes-bus",
+   "label": "Tracés des lignes TCL (bus)",
+   "producer": "SYTRAL Mobilités",
+   "licence": "Licence Ouverte 2.0",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
+   "refresh": "weekly",
+   "lastAttempt": null,
+   "lastSuccess": null,
+   "lastChange": null,
+   "state": "never",
+   "count": null
   },
   {
    "id": "gl-parcs",
