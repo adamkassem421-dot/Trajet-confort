@@ -84,6 +84,20 @@ Registers (validate with `node scripts/ttc/check-registers.mjs`; the push hook r
   ttc-design-review, responsive, accessibility; auth or storage → ttc-security-review;
   release candidate → ttc-release-check.
 
+## Design skills on every site iteration (Adam's standing rule, 22/12)
+Adam does not want to repeat this. Any change Adam will see on the site uses the design
+skills he chose, and every report to him says which ones were used and what each one
+changed, plus any rule from his screenshots that was not applied and why.
+- At session start run `node scripts/ttc/install-skills.mjs`: it installs the pinned
+  third-party skills of `.claude/skills.ttc-lock.json` that are missing (taste-skill,
+  impeccable, ui-ux-pro-max and its family, gsap-*, playwright-cli, supabase).
+- Visual work: frontend-design + design-taste-frontend (direction, anti-template),
+  impeccable (critique, layout, typeset, colorize, onboard, animate, polish, audit),
+  ui-ux-pro-max (palettes, type, UX rules), gsap-react/timeline (motion), then
+  ttc-design-review. His screenshots (17 polish tips, 10 UI hacks, 20 UX and motion
+  principles, 14 attacks) are written out in ttc-design-review and ttc-security-review.
+- Not available: React Bits (reactbits.dev refused by the network proxy).
+
 ## Caveman (internal only)
 The vendored `caveman` skill (`.claude/skills/caveman/`, pinned, Apache-2.0) may be
 used for agent-to-agent prompts, persona findings blocks, journals and register

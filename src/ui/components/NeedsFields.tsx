@@ -8,7 +8,7 @@ const STAIRS: [StairsRule, string][] = [
 
 /**
  * The person's permanent needs: strict constraints kept whatever the travel mode.
- * Used in Mon espace and in the welcome steps; saving is always an explicit action of the page.
+ * Used in Mon profil and in the welcome steps; saving is always an explicit action of the page.
  */
 export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Personal; onChange: (p: Personal) => void; idPrefix?: string }) {
   const c = value.constraints;

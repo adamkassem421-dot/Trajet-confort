@@ -14,7 +14,7 @@ export const ROUTE_COLOURS: Record<RouteRole, string> = {
 export function resolveColour(value: string): string {
   const m = /^var\((--[\w-]+)\)$/.exec(value);
   if (!m) return value;
-  return getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim() || '#176443';
+  return getComputedStyle(document.documentElement).getPropertyValue(m[1]!).trim() || '#1d5cf2';
 }
 
 export type LinePattern = 'solid' | 'dash' | 'dot';

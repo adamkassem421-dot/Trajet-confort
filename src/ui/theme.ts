@@ -15,7 +15,7 @@ export function applyTheme(choice: ThemeChoice): () => void {
   const set = () => {
     const t = resolvedTheme(choice);
     document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#121a15' : '#fff9ef');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0f1520' : '#f4f6f9');
     window.dispatchEvent(new CustomEvent('ttc-theme', { detail: t }));
   };
   set();

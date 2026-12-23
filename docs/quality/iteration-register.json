@@ -392,6 +392,70 @@
       "checks": "tsc OK ; vitest 176/176 ; playwright 93 réussis, 5 ignorés par conception ; axe 0 violation (e2e + 390 px) ; registres OK ; npm audit 0 vulnérabilité ; aucun service_role dans dist ; aucun .env suivi.",
       "stop_reason": "Portes vertes ; publication selon le choix d’Adam.",
       "next_action": "Publier, contrôler le site en ligne, puis recueillir les retours d’Adam."
+    },
+    {
+      "id": "iteration-009",
+      "date": "2026-12-22",
+      "status": "done",
+      "objective": "Revue R-003 : retours d’Adam sur le site publié (identité, accueil, résultats, paramètres, première visite, TCL, Excel).",
+      "level": 3,
+      "level_note": "refonte visible + transports : design, accessibilité, routage",
+      "budget": {
+        "batch": "R-003",
+        "max_cycles": 5,
+        "agent_runs_max": 4
+      },
+      "personas": [],
+      "issues_retested": [
+        "UX-002"
+      ],
+      "issues_new": [
+        "DES-008",
+        "UX-015",
+        "UX-016",
+        "UX-017",
+        "DES-009",
+        "UX-018",
+        "UX-019",
+        "PERS-006",
+        "RTE-006",
+        "UX-020",
+        "UX-021",
+        "DES-010"
+      ],
+      "verified_resolved": [
+        "UX-002",
+        "UX-016",
+        "UX-017",
+        "UX-019",
+        "RTE-006",
+        "UX-020",
+        "DES-010"
+      ],
+      "fixed": [
+        "UX-002",
+        "DES-008",
+        "UX-015",
+        "UX-016",
+        "UX-017",
+        "DES-009",
+        "UX-018",
+        "UX-019",
+        "PERS-006",
+        "RTE-006",
+        "UX-020",
+        "UX-021",
+        "DES-010"
+      ],
+      "tests_added": [
+        "tests/lines.test.ts",
+        "tests/mapcredits.test.ts (TileJSON)",
+        "e2e UX-015, UX-016, UX-017, UX-018/019, UX-020/021, PERS-006 ×2, compte de démonstration"
+      ],
+      "regressions": [],
+      "checks": "tsc OK ; vitest 182/182 ; playwright 103 passés, 3 ignorés (ordinateur et 320 px, axe clair et sombre) ; registres OK ; npm audit 0 ; banc trial.ts identique à main 1aa6804 ; ttc-verifier : 7 vérifiés, 6 en partie.",
+      "stop_reason": "Retours R-003 traités ; en attente de la relecture d’Adam et de sa décision de publier.",
+      "next_action": "Adam relit les captures ; décider pente fauteuil par défaut (5 % norme ou 8 %) ; recueillir de vraies réponses (onglet Excel « Ce qu’on demande aux gens ») ; publier seulement sur carte de décision."
     }
   ]
 }

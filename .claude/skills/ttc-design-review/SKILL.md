@@ -7,9 +7,10 @@ description: Review the interface against the Urban Explorer identity, the 17 po
 
 Merges the requested ttc-ui-polish, ttc-advanced-ui-craft, ttc-motion-design and
 the cartography review. Rules are in `references/principles.md`; tokens and
-identity in `docs/DESIGN.md`. The vendored design skills (impeccable,
-design-taste-frontend, ui-ux-pro-max) are local tools, not committed: use them
-when present, never require them.
+identity in `docs/DESIGN.md`. The third-party design skills (impeccable,
+design-taste-frontend, ui-ux-pro-max, gsap-*) are pinned in `.claude/skills.ttc-lock.json`
+and installed by `node scripts/ttc/install-skills.mjs`. Adam requires them on every
+site iteration (22/12): use them, and list in the report which ones changed what.
 
 ## Inputs
 Screens or areas (default: those from `node scripts/ttc/impact.mjs`), themes, widths.

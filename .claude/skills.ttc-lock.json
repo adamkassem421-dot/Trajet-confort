@@ -1,0 +1,25 @@
+{
+  "_note": "Third-party skills Adam asked for (master prompt §6). Pinned. Installed into .claude/skills/ at session start by scripts/ttc/install-skills.mjs when missing, so a new session never has to be told again. Not vendored: some are large (taste-skill 40 MB).",
+  "skills": [
+    { "name": "design-taste-frontend", "repo": "Leonxlnx/taste-skill", "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb", "path": "skills/taste-skill", "license": "MIT", "use": "anti-template direction, copy, layout, motion layer" },
+    { "name": "impeccable", "repo": "pbakaus/impeccable", "commit": "e5dff61ece40654c2c8e7eb0b8149eab3c3b25f7", "path": ".claude/skills/impeccable", "license": "Apache-2.0", "use": "critique, audit, polish, layout, typeset, colorize, animate, onboard" },
+    { "name": "ui-ux-pro-max", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/ui-ux-pro-max", "license": "MIT", "use": "palettes, type pairings, UX rules, accessibility checks" },
+    { "name": "design", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/design", "license": "MIT", "use": "logo, brand identity, icons" },
+    { "name": "brand", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/brand", "license": "MIT", "use": "brand voice and visual identity" },
+    { "name": "design-system", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/design-system", "license": "MIT", "use": "token architecture" },
+    { "name": "ui-styling", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/ui-styling", "license": "MIT", "use": "component styling, dark mode" },
+    { "name": "banner-design", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/banner-design", "license": "MIT", "use": "share image" },
+    { "name": "slides", "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "commit": "dfb47a4fd6861a50da10e1591ea78d74fe583e1b", "path": ".claude/skills/slides", "license": "MIT", "use": "school presentation" },
+    { "name": "gsap-core", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-core", "license": "MIT", "use": "motion" },
+    { "name": "gsap-react", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-react", "license": "MIT", "use": "motion in React" },
+    { "name": "gsap-timeline", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-timeline", "license": "MIT", "use": "intro sequence" },
+    { "name": "gsap-performance", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-performance", "license": "MIT", "use": "smooth motion" },
+    { "name": "gsap-plugins", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-plugins", "license": "MIT", "use": "Flip, SplitText" },
+    { "name": "gsap-scrolltrigger", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-scrolltrigger", "license": "MIT", "use": "scroll motion (rarely)" },
+    { "name": "gsap-utils", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-utils", "license": "MIT", "use": "helpers" },
+    { "name": "gsap-frameworks", "repo": "greensock/gsap-skills", "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760", "path": "skills/gsap-frameworks", "license": "MIT", "use": "reference" },
+    { "name": "playwright-cli", "repo": "microsoft/playwright-cli", "commit": "e21cc1fbaaff0f57dedc4e1a07f174978f729403", "path": "skills/playwright-cli", "license": "Apache-2.0", "use": "looking at the real pages" },
+    { "name": "supabase", "repo": "supabase/agent-skills", "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7", "path": "skills/supabase", "license": "MIT", "use": "accounts (Supabase free tier)" },
+    { "name": "supabase-postgres-best-practices", "repo": "supabase/agent-skills", "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7", "path": "skills/supabase-postgres-best-practices", "license": "MIT", "use": "accounts schema, row-level security" }
+  ]
+}

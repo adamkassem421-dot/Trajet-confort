@@ -24,7 +24,7 @@ export interface MapLine {
 
 export interface MapMarker {
   at: LonLat;
-  kind: 'from' | 'to' | 'warn' | 'me' | 'pick' | 'report' | 'here';
+  kind: 'from' | 'to' | 'warn' | 'me' | 'pick' | 'report' | 'here' | 'stop';
   label: string;
 }
 
@@ -52,7 +52,7 @@ interface Props {
 
 const LYON: LonLat = [4.8357, 45.764];
 /** On the night map and on aerial photos, routes take their light, night colours whatever the theme. */
-const ON_DARK: Record<string, string> = { 'var(--route-best)': '#8ee0ae', 'var(--route-fast)': '#a9b8e0', 'var(--route-alt)': '#ff9c85' };
+const ON_DARK: Record<string, string> = { 'var(--route-best)': '#6f9bff', 'var(--route-fast)': '#9aa6b8', 'var(--route-alt)': '#9aa6b8' };
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 const PATTERNS: LinePattern[] = ['dot', 'dash', 'solid'];
 const DASHES: Record<LinePattern, number[] | undefined> = { solid: undefined, dash: [2, 1.6], dot: [0.1, 1.9] };
@@ -239,13 +239,13 @@ export function MapView({ label, lines = [], markers = [], works = [], pois, fit
     const collapseCredits = () => {
       const credits = box.current?.querySelector('.maplibregl-ctrl-attrib');
       if (folded || !credits?.classList.contains('maplibregl-compact-show')) return;
-      if (box.current!.clientWidth < 600) credits.classList.remove('maplibregl-compact-show');
+      if (box.current!.clientWidth < 600 || box.current!.clientHeight < 420) credits.classList.remove('maplibregl-compact-show');
       folded = true;
     };
     m.on('styledata', collapseCredits);
     m.on('sourcedata', collapseCredits);
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-    m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Réseau piéton : IGN BD TOPO, Métropole de Lyon' }), 'top-right');
+    m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Réseau piéton : IGN BD TOPO, Métropole de Lyon' }), 'bottom-left');
     collapseCredits();
     m.on('error', (e) => {
       if (String(e.error?.message ?? '').includes('WebGL')) setFailed(true);

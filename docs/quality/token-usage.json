@@ -130,6 +130,16 @@
       "tool_uses": 21,
       "duration_ms": 271294,
       "findings": "2 verified; 1 low note (11 % next offer, intended)"
+    },
+    {
+      "iteration": "iteration-009",
+      "agent": "ttc-verifier",
+      "persona": null,
+      "mode": "browser retest of 13 R-003 fixes + release gates",
+      "total_tokens": 74000,
+      "tool_uses": 37,
+      "duration_ms": 486133,
+      "findings": "7 verified, 6 partly; note PERS-006 slope 5 % vs criterion 8 %"
     }
   ]
 }

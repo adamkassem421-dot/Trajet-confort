@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { REPORT_LABELS, fmtDist, fmtDuration } from '../../core/summary';
 import { accountsAvailable, currentUser, myReviews, sendMagicLink, onAuthChange, signOut, syncProfiles } from '../../services/community';
-import { clearAll, load } from '../../services/storage';
+import { clearAll, load, save } from '../../services/storage';
 import type { Report } from '../../services/community';
 import { useStore } from '../store';
 
@@ -15,6 +15,24 @@ export function AccountPage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const reviews = myReviews();
   const reports = load<Report[]>('reports', []);
+  // until real accounts open, a local demonstration account shows the journey (Adam, 22/12)
+  const [demo, setDemo] = useState<{ pseudo: string; createdAt: string } | null>(() => load('demoAccount', null));
+  const [pseudo, setPseudo] = useState('');
+  const [pseudoError, setPseudoError] = useState('');
+
+  function createDemo(e: React.FormEvent) {
+    e.preventDefault();
+    const name = pseudo.trim().slice(0, 40);
+    if (!name) {
+      setPseudoError('Choisissez un pseudo, par exemple « Camille ».');
+      return;
+    }
+    const account = { pseudo: name, createdAt: new Date().toISOString() };
+    save('demoAccount', account);
+    setDemo(account);
+    setPseudoError('');
+    notify('Compte de démonstration créé sur cet appareil.');
+  }
 
   useEffect(() => {
     currentUser().then(setUser);
@@ -55,7 +73,44 @@ export function AccountPage() {
       <p className="lead">Le compte est facultatif. Sans compte, tout fonctionne et vos réglages restent sur cet appareil.</p>
 
       {!accountsAvailable ? (
-        <p className="status">Les comptes ne sont pas encore ouverts. Ils permettront de retrouver vos profils sur un autre appareil et de partager vos signalements.</p>
+        demo ? (
+          <div className="panel">
+            <h2>
+              Bonjour {demo.pseudo} <span className="demo-badge">Démonstration</span>
+            </h2>
+            <p>Ce compte n’existe que sur cet appareil : rien n’est envoyé. Les vrais comptes, avec un lien de connexion par e-mail, permettront de retrouver vos réglages ailleurs et de partager vos signalements.</p>
+            <p className="hint">Créé le {new Date(demo.createdAt).toLocaleDateString('fr-FR')}.</p>
+            <button
+              type="button"
+              className="btn btn--quiet"
+              onClick={() => {
+                save('demoAccount', null);
+                setDemo(null);
+              }}
+            >
+              Fermer le compte de démonstration
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={createDemo} noValidate className="panel">
+            <h2>
+              Créer un compte <span className="demo-badge">Démonstration</span>
+            </h2>
+            <p>Les vrais comptes ne sont pas encore ouverts. Ce compte de démonstration montre le parcours : il reste sur cet appareil, sans e-mail ni mot de passe.</p>
+            <div className="field">
+              <label htmlFor="demo-pseudo">Pseudo</label>
+              <input id="demo-pseudo" type="text" autoComplete="nickname" maxLength={40} value={pseudo} onChange={(e) => setPseudo(e.target.value)} aria-invalid={!!pseudoError || undefined} aria-describedby={pseudoError ? 'demo-error' : undefined} />
+            </div>
+            {pseudoError && (
+              <p id="demo-error" className="error" role="alert">
+                {pseudoError}
+              </p>
+            )}
+            <button type="submit" className="btn">
+              Créer mon compte de démonstration
+            </button>
+          </form>
+        )
       ) : user ? (
         <div className="panel">
           <h2>Connexion active : {user.email}</h2>

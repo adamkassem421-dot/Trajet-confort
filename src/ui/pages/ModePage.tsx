@@ -16,7 +16,7 @@ const STAIRS: [StairsRule, string][] = [
   ['forbid', 'Impossible pour moi'],
 ];
 
-/** Settings of one travel mode. The person's permanent needs (Mon espace) are added on top of any mode. */
+/** Settings of one travel mode. The person's permanent needs (Mon profil) are added on top of any mode. */
 export function ModePage({ id }: { id: string }) {
   const { profiles, activeProfile, setActiveProfileId, saveProfile, notify } = useStore();
   const mode = profiles.find((p) => p.id === id) ?? activeProfile;
@@ -65,12 +65,12 @@ export function ModePage({ id }: { id: string }) {
   return (
     <div className="page">
       <p className="guide__back">
-        <a href="#/espace">Revenir à Mon espace</a>
+        <a href="#/profil">Revenir à Mon profil</a>
       </p>
       <h1>Mode « {draft.label} »</h1>
       <p className="lead">{draft.description}</p>
       <p className="hint">
-        Ces réglages restent sur cet appareil. Vos besoins permanents, réglés dans Mon espace, s’ajoutent toujours à ceux du mode : le plus strict l’emporte.
+        Ces réglages restent sur cet appareil. Vos besoins permanents, réglés dans Mon profil, s’ajoutent toujours à ceux du mode : le plus strict l’emporte.
       </p>
       {activeProfile.id !== draft.id && (
         <p>
@@ -129,7 +129,7 @@ export function ModePage({ id }: { id: string }) {
               </p>
             </div>
           )}
-          {/* the same descent limit as in « Mon espace » (Lot 2): only on foot, a rolling person's limit covers both ways */}
+          {/* the same descent limit as in « Mon profil » (Lot 2): only on foot, a rolling person's limit covers both ways */}
           {draft.mobility === 'walk' && (
             <>
               <label className="check">

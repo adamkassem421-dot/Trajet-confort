@@ -17,7 +17,7 @@ import { hasToday, isUntouchedDefault, NO_CONTEXT, withToday, type LightPhase, t
 import { findRoutes } from './router';
 import { compareRoutes, explainDifference, nameAlternatives, summarize, UNTOUCHED_BEST_TITLE, type RouteSummary } from './summary';
 import { parisParts, schedule, type TimeMode } from './time';
-import { findTransit, type TransitOption } from './transit';
+import { findTransit, lineMode, type TransitOption } from './transit';
 
 export type WeatherResult = { ok: true; weather: WeatherAtTime } | { ok: false; reason: 'horizon' | 'unavailable'; message: string };
 
@@ -57,6 +57,8 @@ export interface TransitView {
   /** metres between the requested start / destination and where the usable walk begins / ends */
   startGap: number;
   endGap: number;
+  /** a second accessible option on rail (métro, funiculaire, tramway) when the best one is a bus and the rail one is close in time (RTE-006) */
+  alternative?: TransitView;
 }
 
 export type WalkAnswer =
@@ -205,13 +207,25 @@ export async function planTrip(net: TripNetwork, req: TripRequest, conditions: C
   };
 }
 
+/** A rail option is offered beside a bus option when it takes at most this much longer. */
+export const RAIL_ALTERNATIVE_SECONDS = 10 * 60;
+
 function transitView(g: Graph, req: TripRequest, inputs: CostInputs): TransitView | null {
-  const option = findTransit(g, req.from, req.to, inputs);
-  if (!option) return null;
-  const line = (edges: number[]) => edges.flatMap((s, i) => (i === 0 ? g.edgeGeometry(s) : g.edgeGeometry(s).slice(1)));
-  const walkTo = line(option.walkToStop);
-  const walkFrom = line(option.walkFromStop);
-  const startGap = walkTo.length ? haversine(req.from, walkTo[0]!) : 0;
-  const endGap = walkFrom.length ? haversine(req.to, walkFrom.at(-1)!) : 0;
-  return { option, walkTo, walkFrom, startGap, endGap };
+  const view = (option: TransitOption | null): TransitView | null => {
+    if (!option) return null;
+    const line = (edges: number[]) => edges.flatMap((s, i) => (i === 0 ? g.edgeGeometry(s) : g.edgeGeometry(s).slice(1)));
+    const walkTo = line(option.walkToStop);
+    const walkFrom = line(option.walkFromStop);
+    const startGap = walkTo.length ? haversine(req.from, walkTo[0]!) : 0;
+    const endGap = walkFrom.length ? haversine(req.to, walkFrom.at(-1)!) : 0;
+    return { option, walkTo, walkFrom, startGap, endGap };
+  };
+  const best = view(findTransit(g, req.from, req.to, inputs));
+  if (!best) return null;
+  const rail = (l: string) => lineMode(l) !== 'bus';
+  if (!best.option.legs.some((l) => rail(l.line))) {
+    const alt = view(findTransit(g, req.from, req.to, inputs, rail));
+    if (alt && alt.option.total <= best.option.total + RAIL_ALTERNATIVE_SECONDS) best.alternative = alt;
+  }
+  return best;
 }

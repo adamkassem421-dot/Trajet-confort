@@ -760,7 +760,7 @@ export function reliefLine(r: Pick<RouteSummary, 'climb' | 'steepestUp' | 'stair
     let text = `Montée de ${Math.round(r.climb)} m`;
     if (steep) {
       const where =
-        steep.fromStart === undefined ? '' : steep.fromStart < 50 ? ', dès le départ' : `, à environ ${Math.round(steep.fromStart / 50) * 50} m du départ`;
+        steep.fromStart === undefined ? '' : steep.fromStart < 50 ? ', dès le départ' : `, à environ ${(Math.round(steep.fromStart / 50) * 50).toLocaleString("fr-FR")} m du départ`;
       text += ` ; passage le plus raide ${fmtPct(steep.grade)}${steep.source === 'estimated' ? ' (estimée)' : ''}${steep.street ? `, ${steep.street}` : ''}${where}`;
     }
     parts.push(text);

@@ -1,67 +1,66 @@
-# Design system: "Explorateur urbain" (Sprint 4)
+# Design system: « Plan de ville » (revue R-003, 22/12/2026)
 
-Ton Trajet Confort is a personal city companion, not a medical tool. Everyone can tune a walk to their pace, their wishes and their constraints. The design has to feel warm and personal at home, and stay calm, legible and quick in the street, on a phone, in glare, with one hand.
+Ton Trajet Confort is a city companion for walking and rolling. It should look like a well-made city map and a public service people trust: calm, legible outdoors, one clear answer per screen. Adam rejected the previous look as "AI-made" (cream ground, lime marker, logo on a plate) and chose this direction on a decision card on 22/12.
 
-Previous system ("Signalétique", petrol and signal yellow, v2) is in the git history (`git show 9665b45:docs/DESIGN.md`).
+Previous systems are in the git history: « Explorateur urbain » (Sprint 4, `git show 1aa6804:docs/DESIGN.md`) and « Signalétique » (v2, `git show 9665b45:docs/DESIGN.md`).
 
-## Directions compared (Sprint 4, §6)
+## Directions compared (R-003)
 
-The three palettes of the brief were injected as tokens on the same real screens: home, results and phone home. See `/mnt/project-files/apercu/v3/directions/`.
+The three directions were applied as tokens to the same real screens (home and result, 390 and 1280 px). Captures: `/mnt/project-files/ttc/revue/R-003/pistes/`.
 
 | Direction | Palette | Verdict |
 |---|---|---|
-| **A, Urban Explorer** (chosen) | botanical green #176443, lime #C5F36D, cream #FFF9EF, pale green #E5EEDF, plant black #232923, terracotta #B84332 | Green reads as walking, parks and calm. Lime is a clear "the way" marker. Terracotta gives the arrival a warm end point. It is the owner's preference and it holds every contrast pair. |
-| B, City Lifestyle | brick red as brand | A red brand fights the meaning of errors and warnings, which this product uses constantly ("à vérifier", works, blocked routes). |
-| C, Everyday Adventure | blue as brand | Readable but generic: the same blue as any transit or map app, and it collides with water on the map. |
+| **A, Plan de ville** (chosen) | cool grey ground #f4f6f9, white surfaces, slate ink #172033, cobalt #1f4fc4, route blue #1d5cf2, arrival red #d23a2c | Reads like a city map and a public service. The route is the only saturated line on the map; everything else is quiet. |
+| B, Verdure | green brand on white | Closest to the old identity Adam rejected. |
+| C, Ardoise et signal | dark slate with a signal colour | Strong, but heavy for long reading and close to generic "dark app" templates. |
 
 ## Colour roles (`src/ui/styles.css`, `:root` and `:root[data-theme='dark']`)
 
 | Role | Light | Dark | Use |
 |---|---|---|---|
-| Ground / surface / sunk | #fff9ef / #fffdf8 / #f6f0e4 | #141a16 / #1c241f / #18201b | Page, cards, wells |
-| Line / line-strong | #e4dccb / #8a8e80 | #2f3b34 / #74827a | Borders; strong line also for control edges (3:1) and the data coverage bar |
-| Ink / ink-2 | #232923 / #4f574d | #eef2e6 / #b5bfae | Text, secondary text (both ≥ 4.5:1 on every ground) |
-| Brand / brand-deep | #176443 / #0f4a31 | #7fd3a0 / #245c40 | Primary button, chosen route, links, active nav |
-| Accent (lime) | #c5f36d on dark green or dark ground only | same | "The way": end dot of the mark, guidance distance, primary button in the dark theme, focus halo. Never text on cream (contrast too low). |
-| Arrive | #b84332 | #ff9c85 | Arrival pin and dot only |
-| Warn / error | #8a5a00 on #fcefd2 / #b3261e | #f2c46b / #ff8a80 | Always with an icon or words |
-| Routes | best #176443 solid, fastest #3b4a6b dashes, other #b84332 dots | #8ee0ae / #a9b8e0 / #ff9c85 | Shape carries the difference; colour helps. On the night and aerial maps the light-theme routes switch to the dark-theme colours. |
+| Ground / surface / sunk | #f4f6f9 / #ffffff / #eceff4 | #0f1520 / #182131 / darker well | Page, cards, wells |
+| Line / line-strong | #d9dee6 / #8792a2 | dark equivalents | Borders; strong line for control edges (3:1) |
+| Ink / ink-2 | #172033 / #475266 | light equivalents | Text, secondary text (≥ 4.5:1 on every ground) |
+| Brand / brand-deep / tint / soft | #1f4fc4 / #173c96 / #e4ebfb / #f0f4fd | #8fb0ff (buttons #8fb0ff on #0f1520 ink) | Primary button, links, active nav, chosen states, deduction boxes |
+| Arrive | #d23a2c | | Arrival pin and the end dot of the logo only |
+| Warn / error / ok | #8a5a00 on #fcefd2 / #b3261e / #1f7a4a | | Always with an icon or words |
+| Routes | chosen route #1d5cf2 solid; other routes #6f7b8e grey | #6f9bff / #9aa6b8 | Only the chosen route is drawn on the planner map. |
+| TCL | each line in its official SYTRAL colour (`public/data/<zone>/lines.json`) | same | Line badges and ride legs; walks to and from stops dotted in route blue; stops as white squares with a slate ring. |
 
-Rules: one primary button per screen. Lime is a marker, not a surface. No gradients as decoration.
+Rules: one primary button per screen. No gradients as decoration. Colour never carries meaning alone.
 
-## Type (§7)
+## Type
 
-Specimen: `/mnt/project-files/apercu/v3/directions/typographies.png`.
-
-- **Display: Plus Jakarta Sans (variable).** Titles, durations, buttons, the comfort number. Friendly and geometric, which suits a lifestyle product. DM Sans and Manrope were tested and dropped (too neutral, and Manrope is narrower in bold).
-- **Body: Atkinson Hyperlegible Next.** Every sentence, label and figure in text. In the specimen, "Il1" and "0O" are ambiguous in Jakarta, Manrope and DM Sans but not in Atkinson. That matters for street names and times read outdoors.
-- Scale: 0.875 / 1 / 1.25 / 1.5625 / 1.953 / 2.441 rem, multiplied by the "Taille du texte" setting (up to ×2). Times use non-breaking spaces ("19 h 34").
+- **One family: Atkinson Hyperlegible Next.** Titles, durations, buttons and text. It separates "Il1" and "0O", which matters for street names and times read outdoors. Plus Jakarta Sans was removed (fewer requests, one voice).
+- Scale: 0.875 / 1 / 1.25 / 1.5625 / 1.953 / 2.441 rem, multiplied by the « Taille du texte » setting (up to × 2). The route duration is the largest figure on the result (2 to 2.5 rem). Times use non-breaking spaces (« 19 h 34 »).
 
 ## Space, shape, depth, motion
 
 - Space on a 4 px grid: `--s-1` 4 px to `--s-7` 48 px.
-- Radii follow hierarchy: plates 8 px, controls 12 px, cards 20 px, the phone sheet 26 px, pills for chips and the nav.
-- Borders first; one soft shadow (`--shadow-2`) only for what floats (chosen route, menus, sheet, main button).
-- Motion 150 to 240 ms with one easing. The launch screen draws the mark once. The comfort number counts up once (GSAP). Route cards arrive in order. Everything is off under `prefers-reduced-motion`.
+- Radii by hierarchy: controls 10 px, cards 16 px, phone sheet 20 px, pills for chips and option buttons.
+- Borders first; one soft shadow tinted with the ink colour, only for what floats (menus, sheet, main button).
+- Motion 150 to 260 ms. Opening animation (CSS only, about 1.3 s, skipped under `prefers-reduced-motion`): the start ring appears, the path draws, the pin drops with a small squash and settles, then the name rises. Chips press to 0.97. GSAP is not loaded: the CSS version weighs nothing.
 
 ## Graphic language
 
-A walk drawn as one curve: a **hollow start ring**, a curved or dotted path, a **filled end point** (lime in the mark, terracotta for the arrival on maps and in the trip summary). The same drawing is the logo, the favicon, the launch screen, the share image and the trip summary.
+A trip drawn as one stroke: a **white start ring with a slate edge**, a **blue S-shaped path**, a **red end pin**. No plate behind the mark. The same drawing is the logo, the favicon, the launch animation and the map pins.
 
 ## Components
 
-- **Home**: greeting ("Bonjour Camille, où allons-nous aujourd'hui ?"), the form, an aside with the 4-question invitation (until answered), sunrise and sunset in Lyon today, saved places, recent trips (opt-in), a real example trip and "Explorer la carte".
-- **Form**: start and arrival with a swap; "Partir maintenant" and Mode as one-line settings with "Modifier". The modes for moving with a constraint (pushchair or suitcase, wheelchair, slow walk) are always offered. Permanent needs show as "Toujours appliqué : …". "Pour ce trajet seulement" holds today's state.
-- **Results**: the search folds into a one-line summary. Compact route cards: title with line swatch, duration, arrival time, comfort mark (or "Non noté"), points to check, one line in figures, Démarrer and Voir les détails. The comparator and the details open on demand.
-- **Comfort mark**: the score with a neutral coverage bar ("Données documentées : 99 % du trajet, 70 % au moins pour noter"). Below the threshold: "Non noté".
-- **Map**: five base maps (Standard, Couleur, Nuit, Vue aérienne IGN, Contraste élevé; "auto" picks Nuit after sunset). Pictograms on square plates for transport and round plates for amenities.
-- **Guidance**: map beside the panel on a computer, above it on a phone. A large instruction card with the distance in lime. During guidance the map only shows benches, toilets and fountains within 40 m of the route.
-- **Mon espace**: identity (first name, avatar colour), display (theme, text size, base map), modes, permanent needs, places and history, data (export, clear).
+- **Home**: the form first; on a computer the map fills the right side. Aside: a one-line night note when it is dark (lit streets are favoured), saved places, three recent trips. No sunrise or sunset times, no example trip, no "to test" invitation.
+- **Form**: start and arrival with a swap; three option pills (departure time, mode, « Pour ce trajet seulement ») that open one panel at a time. Permanent needs show as « Toujours appliqué : … ».
+- **Result**: « Le trajet le plus adapté »: one card with the big duration, one line of reason, relief, points to check, « Suivre le trajet » and « Détails ». Weather chips. Other routes and the comparator fold under « Voir les autres trajets ».
+- **Details** (`#/trajet/<n>`): its own screen with the map, why this route, relief and steps, points to check, criterion by criterion.
+- **TCL panel**: option choice when a rail option is close in time, steps as buttons (« Rejoignez l’arrêt … », « Prenez le métro C jusqu’à … », « Rejoignez votre destination ») that centre the map; data date shown.
+- **First visit** (`#/bienvenue`, opened once on a first visit): three screens. 1, how you move (six tiles), with the deduced strict limits written out at once and editable. 2, chips (benches, avoid stairs, avoid cobbles) and a pace slider. 3, summary, optional first name, « Continuer sans compte » or « Créer un compte ».
+- **Account**: until real accounts open, a local demonstration account (pseudo only, labelled « Démonstration », nothing sent).
+- **Mon profil** (`#/profil`): identity, rhythm and needs (pace slider), modes, places, account. **Paramètres** (`#/parametres`): language and position, display (theme Automatique / Clair / Sombre, text size, base map), my data.
+- **Map**: five base maps; credits bottom-left, clear of the legend.
 
 ## Rules
 
-- Public text in French, sentence case, no arrows in buttons, no eyebrow labels.
-- No fabricated data, reviews, figures, dates or claims. A missing value is "à vérifier", "inconnu" or "Non noté".
+- Public text in French, sentence case, no arrows in buttons, no eyebrow labels. Verbs that suit walking and rolling (« Rejoignez », not « Marchez »).
+- No fabricated data, reviews, figures, dates or claims. A missing value is « à vérifier », « inconnu » or « Non noté ».
 - The name and the avatar never change a route.
-- Accessibility is checked with axe, keyboard tests, 200 % text and 7 screen sizes. That is not a compliance audit, so the site does not claim RGAA conformity.
-- No third typeface, no second accent, no decorative gradients.
+- Accessibility is checked with axe, keyboard tests, 200 % text and several screen sizes. That is not a compliance audit, so the site does not claim RGAA conformity.
+- One typeface, one brand colour, no decorative gradients.

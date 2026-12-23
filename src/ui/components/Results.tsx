@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { RouteSummary } from '../../core/summary';
 import { fmtDist, fmtDuration, dataMix, fmtPct, plural, reliefLine, warningKinds } from '../../core/summary';
 import { todayNote, todayShort } from '../../core/profiles';
-import { advantageSentence, comfortGapNote, comparisonRows, differenceSentence } from '../../core/compare';
+import { advantageSentence, comparisonRows, differenceSentence } from '../../core/compare';
 import { nearbyAmenities, NEARBY_METRES } from '../../core/nearby';
 import { crossesMidnight, frTime, schedule } from '../../core/time';
 import { weatherLabel } from '../../services/weather';
@@ -22,48 +22,48 @@ export const InspectContext = createContext<(fraction: number | null) => void>((
 const LIGHT_WORDS = { day: 'De jour', twilight: 'Au crépuscule', night: 'De nuit' } as const;
 
 /**
- * Results with progressive disclosure: compact cards that compare at a glance, one details
- * panel for the chosen route, and a comparison table on demand.
+ * Results, answer first (review R-003, UX-016): one route, the one that suits the person best,
+ * with its duration, one sentence and « Suivre le trajet ». The details open on their own screen
+ * (UX-017); the other routes and the comparison stay one tap away, folded.
  */
 export function Results() {
   const { outcome, selected, setSelected } = useStore();
   const heading = useRef<HTMLHeadingElement>(null);
-  const detailsHeading = useRef<HTMLHeadingElement>(null);
-  const [details, setDetails] = useState(false);
+  const [others, setOthers] = useState(false);
   const [compare, setCompare] = useState(false);
   const [explain, setExplain] = useState(false);
 
   useEffect(() => {
-    setDetails(false);
+    setOthers(false);
     setCompare(false);
     setExplain(false);
     if (!outcome || !heading.current) return;
     heading.current.focus({ preventScroll: true });
     heading.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [outcome]);
-  useEffect(() => {
-    if (details) detailsHeading.current?.focus();
-  }, [details, selected]);
 
   if (!outcome) return null;
   const { answer } = outcome;
-  /** closing gives the focus back to the button that opened the details */
-  function closeDetails(i: number) {
-    setDetails(false);
-    window.setTimeout(() => document.getElementById(`route-${i}-details`)?.focus(), 0);
-  }
   const routes = answer.ok ? answer.routes : [];
   const best = routes[0];
+  const shown = routes[selected] ?? best;
   const todayText = answer.ok ? todayNote(outcome.context, answer.today, best ?? null) : null;
   const todayLine = answer.ok ? todayShort(outcome.context, answer.today, best ?? null) : null;
+  const rest = routes.map((r, i) => ({ r, i })).filter(({ i }) => i !== selected);
   return (
     <section aria-labelledby="results-title" className="results">
       <h2 id="results-title" tabIndex={-1} ref={heading}>
-        {answer.ok ? (routes.length === 1 ? '1 trajet proposé' : `${routes.length} trajets proposés`) : 'Pas de trajet à pied adapté'}
+        {answer.ok ? (selected === 0 ? 'Le trajet le plus adapté' : 'Le trajet choisi') : 'Pas de trajet à pied adapté'}
       </h2>
-      <Conditions outcome={outcome} />
-      {answer.ok ? (
+      {answer.ok && shown ? (
         <>
+          <RouteCard
+            route={shown}
+            index={selected}
+            line={selected === 0 ? (answer.reasons[0]?.[0] ?? null) : differenceSentence(shown, best!)}
+            outcome={outcome}
+          />
+          <Conditions outcome={outcome} />
           {todayLine ? (
             // the answer first, in one line; the reasons only on request (review R-002)
             <div className="brief">
@@ -87,44 +87,44 @@ export function Results() {
           {outcome.transit && outcome.transitReason === 'faster' && (
             <TransitPanel
               transit={outcome.transit}
-              title="Plus rapide en transports en commun"
+              title="Plus rapide en TCL"
               intro={`Ce trajet à pied est long. En TCL accessibles, comptez environ ${fmtDuration(outcome.transit.option.total)} au lieu de ${fmtDuration(routes[0]!.duration)} (temps à bord estimé, sans les horaires réels).`}
             />
           )}
-          <ol className="routes">
-            {routes.map((r, i) => (
-              <RouteCard
-                key={r.id}
-                route={r}
-                index={i}
-                line={i === 0 ? (advantageSentence(r, routes.slice(1)) ?? answer.reasons[0]?.[0] ?? null) : differenceSentence(r, best!)}
-                note={i === 0 ? comfortGapNote(r, routes.slice(1)) : null}
-                outcome={outcome}
-                selected={selected === i}
-                onSelect={() => setSelected(i)}
-                detailsOpen={details && selected === i}
-                onDetails={() => {
-                  if (details && selected === i) return closeDetails(i);
-                  setSelected(i);
-                  setDetails(true);
-                }}
-              >
-                {/* UX-003: the details open right under their card, not after the comparison */}
-                {details && selected === i && (
-                  <RouteDetails route={r} index={i} reasons={answer.reasons[i] ?? []} outcome={outcome} heading={detailsHeading} onClose={() => closeDetails(i)} />
-                )}
-              </RouteCard>
-            ))}
-          </ol>
-          {routes.length > 1 && (
-            <button type="button" className="btn btn--quiet btn--block compare-btn" aria-expanded={compare} aria-controls="compare-box" onClick={() => setCompare((c) => !c)}>
-              {compare ? 'Masquer la comparaison' : 'Comparer les trajets'}
-            </button>
+          {rest.length > 0 && (
+            <div className="others">
+              <button type="button" className="link-btn others__toggle" aria-expanded={others} aria-controls="others-box" onClick={() => setOthers((o) => !o)}>
+                {others ? 'Masquer les autres trajets' : `Voir ${rest.length === 1 ? 'l’autre trajet' : `les ${rest.length} autres trajets`}`}
+              </button>
+              <div id="others-box" hidden={!others}>
+                <ul className="others__list">
+                  {rest.map(({ r, i }) => (
+                    <li key={r.id} className="other">
+                      <span className="other__title">
+                        <RouteSwatch role={r.role} width={24} />
+                        {r.title}
+                      </span>
+                      <span className="other__duration">{fmtDuration(r.duration)}</span>
+                      <p className="other__line">{i === 0 ? (advantageSentence(r, [shown]) ?? 'Le trajet le plus adapté à vos réglages.') : differenceSentence(r, best!)}</p>
+                      <button type="button" className="btn btn--quiet btn--small" onClick={() => setSelected(i)}>
+                        Choisir ce trajet<span className="visually-hidden"> : {r.title}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="btn btn--quiet btn--block compare-btn" aria-expanded={compare} aria-controls="compare-box" onClick={() => setCompare((c) => !c)}>
+                  {compare ? 'Masquer la comparaison' : 'Comparer les trajets'}
+                </button>
+                {compare && <Comparator routes={routes} />}
+              </div>
+            </div>
           )}
-          {compare && <Comparator routes={routes} />}
         </>
       ) : (
-        <NoRoute outcome={outcome} />
+        <>
+          <Conditions outcome={outcome} />
+          <NoRoute outcome={outcome} />
+        </>
       )}
     </section>
   );
@@ -178,70 +178,44 @@ function ComfortMark({ route }: { route: RouteSummary }) {
   );
 }
 
-function RouteCard({
-  route,
-  index,
-  line,
-  note,
-  outcome,
-  selected,
-  onSelect,
-  onDetails,
-  detailsOpen,
-  children,
-}: {
-  route: RouteSummary;
-  index: number;
-  line: string | null;
-  note?: string | null;
-  outcome: Outcome;
-  selected: boolean;
-  onSelect: () => void;
-  onDetails: () => void;
-  detailsOpen: boolean;
-  children?: React.ReactNode;
-}) {
+function RouteCard({ route, index, line, outcome }: { route: RouteSummary; index: number; line: string | null; outcome: Outcome }) {
   const sched = schedule(outcome.plan.mode, new Date(outcome.requestedInstant), route.duration);
   const nextDay = crossesMidnight(sched.departure, sched.arrival);
   const titleId = `route-${index}-title`;
   const relief = reliefLine(route);
   return (
-    <li className="route" data-selected={selected} data-role={route.role} style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }} aria-labelledby={titleId}>
+    <article className="route" data-role={route.role} style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }} aria-labelledby={titleId}>
       <div className="route__head">
-        <h3 className="route__title" id={titleId}>
-          <button type="button" className="route__select" onClick={onSelect} aria-pressed={selected}>
+        <p className="route__duration">{fmtDuration(route.duration)}</p>
+        <div>
+          <h3 className="route__title" id={titleId}>
             <RouteSwatch role={route.role} />
             {route.title}
-          </button>
-        </h3>
-        <p className="route__duration">{fmtDuration(route.duration)}</p>
+          </h3>
+          <p className="route__times">
+            {outcome.plan.mode === 'arrive' ? `Départ ${frTime(sched.departure)}` : `Arrivée ${frTime(sched.arrival)}`}
+            {nextDay ? ' (le lendemain)' : ''}, {fmtDist(route.length)}
+          </p>
+        </div>
       </div>
-      <p className="route__times">
-        {outcome.plan.mode === 'arrive' ? `Départ ${frTime(sched.departure)}` : `Arrivée ${frTime(sched.arrival)}`}
-        {nextDay ? ' (le lendemain)' : ''}, {fmtDist(route.length)}
-      </p>
-      <div className="route__marks">
-        <ComfortMark route={route} />
-        {route.warnings.length > 0 && (
+      {line && <p className="route__line">{line}</p>}
+      {relief && <p className="route__relief">{relief}</p>}
+      {route.warnings.length > 0 && (
+        <p className="route__marks">
           <span className="mark mark--warn">
             {plural(route.warnings.length, 'point')} à vérifier : {warningKinds(route.warnings)}
           </span>
-        )}
-      </div>
-      {relief && <p className="route__relief">{relief}</p>}
-      {line && <p className="route__line">{line}</p>}
-      {note && <p className="route__note">{note}</p>}
+        </p>
+      )}
       <div className="route__actions">
-        <a className={selected ? 'btn' : 'btn btn--quiet'} href={`#/guidage/${index}`} aria-describedby={titleId}>
-          Démarrer<span className="visually-hidden"> : {route.title}</span>
+        <a className="btn btn--go" href={`#/guidage/${index}`}>
+          Suivre le trajet
         </a>
-        <button type="button" className="btn btn--quiet" id={`route-${index}-details`} aria-expanded={detailsOpen} onClick={onDetails}>
-          {detailsOpen ? 'Masquer les détails' : 'Voir les détails'}
-          <span className="visually-hidden"> : {route.title}</span>
-        </button>
+        <a className="btn btn--quiet" href={`#/trajet/${index}`} aria-describedby={titleId}>
+          Détails
+        </a>
       </div>
-      {children}
-    </li>
+    </article>
   );
 }
 
@@ -300,96 +274,91 @@ function Comparator({ routes }: { routes: RouteSummary[] }) {
   );
 }
 
-function RouteDetails({
-  route,
-  index,
-  reasons,
-  outcome,
-  heading,
-  onClose,
-}: {
-  route: RouteSummary;
-  index: number;
-  reasons: string[];
-  outcome: Outcome;
-  heading: React.RefObject<HTMLHeadingElement | null>;
-  onClose: () => void;
-}) {
+/** Everything about one route, for its own screen (#/trajet/n). */
+export function RouteDetails({ route, index, reasons, outcome, onInspect }: { route: RouteSummary; index: number; reasons: string[]; outcome: Outcome; onInspect?: (fraction: number | null) => void }) {
   const { network } = useStore();
-  const inspect = useContext(InspectContext);
   const near = useMemo(() => (network ? nearbyAmenities(route.coordinates, network.pois) : null), [route, network]);
   const darkTrip = outcome.light.planned !== 'day';
   return (
-    <section className="details" aria-labelledby="details-title" style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }}>
-      {/* inside its card (UX-003): no second title and no second close button at the top (CRIT-4) */}
-      <h4 id="details-title" className="details__title" tabIndex={-1} ref={heading}>
-        Détails du trajet<span className="visually-hidden"> : {route.title}</span>
-      </h4>
-
+    <div className="details" style={{ ['--route-colour' as string]: ROUTE_COLOURS[route.role] }}>
       {reasons.length > 0 && (
-        <ul className="reasons" aria-label={route.role === 'best' ? 'Pourquoi ce trajet' : 'Différences avec le trajet recommandé'}>
-          {reasons.slice(0, 4).map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
+        <section aria-labelledby="d-why">
+          <h2 id="d-why">{route.role === 'best' ? 'Pourquoi ce trajet' : 'Différences avec le trajet le plus adapté'}</h2>
+          <ul className="reasons">
+            {reasons.slice(0, 4).map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      <dl className="facts">
-        <div>
-          <dt>Montée / descente</dt>
-          <dd>
-            {Math.round(route.climb)} m / {Math.round(route.descent)} m
-          </dd>
-        </div>
-        <div>
-          <dt>Pente la plus raide</dt>
-          <dd>
-            {route.steepestUp ? fmtPct(route.steepestUp.grade) : 'inconnue'}
-            {route.steepestUp && <span className="hint"> {route.steepestUp.source === 'measured' ? 'mesurée' : 'estimée'}</span>}
-            {route.steepestUp?.source === 'measured' && route.warnings.some((w) => w.kind === 'slope') && (
-              <span className="hint"> ; un passage plus raide est seulement estimé, voir les points à vérifier</span>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Marches</dt>
-          <dd>{stairsText(route)}</dd>
-        </div>
-        {darkTrip && (
-          <div className="facts__wide">
-            <dt>Éclairage public</dt>
-            <dd>{lightingText(route)}</dd>
+      <section aria-labelledby="d-relief">
+        <h2 id="d-relief">Relief et marches</h2>
+        <dl className="facts">
+          <div>
+            <dt>Montée / descente</dt>
+            <dd>
+              {Math.round(route.climb)} m / {Math.round(route.descent)} m
+            </dd>
           </div>
-        )}
-      </dl>
-
-      <Relief key={route.id} points={route.relief} climb={route.climb} descent={route.descent} onInspect={inspect} />
+          <div>
+            <dt>Pente la plus raide</dt>
+            <dd>
+              {route.steepestUp ? fmtPct(route.steepestUp.grade) : 'inconnue'}
+              {route.steepestUp && <span className="hint"> {route.steepestUp.source === 'measured' ? 'mesurée' : 'estimée'}</span>}
+              {route.steepestUp?.source === 'measured' && route.warnings.some((w) => w.kind === 'slope') && (
+                <span className="hint"> ; un passage plus raide est seulement estimé, voir les points à vérifier</span>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Marches</dt>
+            <dd>{stairsText(route)}</dd>
+          </div>
+          {darkTrip && (
+            <div className="facts__wide">
+              <dt>Éclairage public</dt>
+              <dd>{lightingText(route)}</dd>
+            </div>
+          )}
+        </dl>
+        <Relief key={route.id} points={route.relief} climb={route.climb} descent={route.descent} onInspect={onInspect} />
+      </section>
 
       {route.warnings.length > 0 && (
-        <ul className="warnings" aria-label="Points à vérifier">
-          {route.warnings.map((w) => (
-            <li key={w.text}>{w.text}</li>
-          ))}
-        </ul>
+        <section aria-labelledby="d-warn">
+          <h2 id="d-warn">À vérifier sur place</h2>
+          <ul className="warnings">
+            {route.warnings.map((w) => (
+              <li key={w.text}>{w.text}</li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      {near && (
-        <p className="nearby">
-          <span className="nearby__title">Depuis le chemin, à une rue au plus :</span> {amenitiesText(route.amenities, outcome.profile.mobility === 'wheelchair')}, {plural(near.benches, 'banc')} à moins de {NEARBY_METRES} m.{' '}
-          {(outcome.profile.extras.benches || outcome.context.needBreaks) && route.longestWithoutBench > 0 && <>Plus long passage sans banc : {fmtDist(route.longestWithoutBench)}. </>}
-          {outcome.profile.extras.toilets && route.amenities.toiletsOpen + route.amenities.toiletsHoursUnknown === 0 && <strong>Aucunes toilettes ouvertes à l’heure prévue sur ce chemin. </strong>}
-          <span className="hint">Fonctionnement non garanti : les fontaines sont déclarées d’eau potable par Eau du Grand Lyon, sans information sur leur mise en service.</span>
-        </p>
-      )}
-      {route.heritage.length > 0 && (
-        <p className="nearby">
-          <span className="nearby__title">Sur le chemin :</span> {route.heritage.slice(0, 5).map((h) => h.name).join(', ')}
-          {route.heritage.length > 5 ? ` et ${plural(route.heritage.length - 5, 'autre lieu', 'autres lieux')}` : ''}.
-        </p>
+      {(near || route.heritage.length > 0) && (
+        <section aria-labelledby="d-near">
+          <h2 id="d-near">Sur le chemin</h2>
+          {near && (
+            <p className="nearby">
+              À une rue au plus : {amenitiesText(route.amenities, outcome.profile.mobility === 'wheelchair')}, {plural(near.benches, 'banc')} à moins de {NEARBY_METRES} m.{' '}
+              {(outcome.profile.extras.benches || outcome.context.needBreaks) && route.longestWithoutBench > 0 && <>Plus long passage sans banc : {fmtDist(route.longestWithoutBench)}. </>}
+              {outcome.profile.extras.toilets && route.amenities.toiletsOpen + route.amenities.toiletsHoursUnknown === 0 && <strong>Aucunes toilettes ouvertes à l’heure prévue sur ce chemin. </strong>}
+              <span className="hint">Fonctionnement non garanti : les fontaines sont déclarées d’eau potable par Eau du Grand Lyon, sans information sur leur mise en service.</span>
+            </p>
+          )}
+          {route.heritage.length > 0 && (
+            <p className="nearby">
+              À voir : {route.heritage.slice(0, 5).map((h) => h.name).join(', ')}
+              {route.heritage.length > 5 ? ` et ${plural(route.heritage.length - 5, 'autre lieu', 'autres lieux')}` : ''}.
+            </p>
+          )}
+        </section>
       )}
 
       <details className="criteria-box">
         <summary>Confort, critère par critère</summary>
+        <ComfortMark route={route} />
         <Score route={route} />
       </details>
 
@@ -406,18 +375,14 @@ function RouteDetails({
       </details>
 
       <div className="route__actions">
-        <a className="btn" href={`#/guidage/${index}`}>
-          Démarrer<span className="visually-hidden"> : {route.title}</span>
+        <a className="btn btn--go" href={`#/guidage/${index}`}>
+          Suivre le trajet
         </a>
         <a className="btn btn--quiet" href={`#/pourquoi/${index}`}>
-          Pourquoi ce trajet ?<span className="visually-hidden"> ({route.title})</span>
+          Pourquoi ce trajet ?
         </a>
-        {/* at the end of a long panel, closing is here rather than back at the top */}
-        <button type="button" className="btn btn--quiet" onClick={onClose}>
-          Masquer les détails<span className="visually-hidden"> : {route.title}</span>
-        </button>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -482,10 +447,10 @@ function GapNote({ end, gap, moved }: { end: 'from' | 'to'; gap: number; moved: 
   if (gap > GAP_WARN)
     return (
       <p className="status status--warn">
-        {start ? `Le trajet commence à ${m} m du point demandé` : `Le trajet s’arrête à ${m} m du point demandé`} : cette portion n’est pas calculée, vérifiez-la avant de partir.
+        {start ? `Le trajet commence à ${m} m du point demandé` : `Le trajet s’arrête à ${m} m du point demandé`} : cette portion n’est pas calculée, vérifiez-la avant de partir.
       </p>
     );
   if (gap > GAP_SAID)
-    return <p className="status status--note">{start ? `Départ pris sur la rue la plus proche, à ${m} m du point demandé.` : `Arrivée prise sur la rue la plus proche, à ${m} m du point demandé.`}</p>;
+    return <p className="status status--note">{start ? `Départ pris sur la rue la plus proche, à ${m} m du point demandé.` : `Arrivée prise sur la rue la plus proche, à ${m} m du point demandé.`}</p>;
   return null;
 }

@@ -89,6 +89,7 @@ Corrigés (à revérifier) : ID…
 Régressions : aucune | ID
 Tests ajoutés : …   Contrôles : tsc, vitest n/n, e2e n passés
 Agents : n exécutions, jetons mesurés (token-usage.json)
+Skills utilisés : skill → ce qu'il a changé à l'écran (ex. impeccable polish → boutons sur une ligne) ; règle des captures non appliquée : laquelle et pourquoi
 Arrêt : raison   Suite : next_action
 ```
 
