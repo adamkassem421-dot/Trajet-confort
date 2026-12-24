@@ -2,7 +2,7 @@
   "_note": "File de travail priorisée (§14). « Continue » prend le premier élément dont blocked_by est vide. blocked_by = \"adam\" : attend sa décision, ne jamais le faire sans lui. Mise à jour à la fin de chaque lot.",
   "updated": "2026-12-24",
   "items": [
-    { "id": "Q-001", "title": "Nouvel essai des 13 correctifs du tour 3 de R-004 (vérificateur + personas concernés), sans retoucher le code avant", "issues": ["PERS-007", "PERS-009", "UX-023", "DES-011", "ACC-005", "ACC-006", "TRUST-008", "GUIDE-004", "ACC-007", "RTE-008", "PERS-010", "TRUST-009", "ACC-008", "UX-028", "TRUST-010"], "blocked_by": "" },
+    { "id":  "Q-001", "title":  "Nouvel essai des 17 correctifs de R-004 encore « à retester » (15 du tour 3 + RTE-007 et UX-022), sur la version de référence, sans retoucher le code avant ; puis DES-013", "issues":  ["PERS-007", "PERS-009", "UX-023", "DES-011", "ACC-005", "ACC-006", "TRUST-008", "GUIDE-004", "ACC-007", "RTE-008", "PERS-010", "TRUST-009", "ACC-008", "UX-028", "TRUST-010", "RTE-007", "UX-022"], "blocked_by":  "" },
     { "id": "Q-013", "title": "Vérifier les réponses d'Adam du 24/12 : nuit (rues fréquentées, passages évités) et poussette par forte chaleur (auditeur routage + persona nuit + persona chaleur)", "issues": ["RTE-014", "RTE-010", "RTE-013"], "blocked_by": "" },
     { "id": "Q-014", "title": "Escaliers évités : aucune préférence (ombre, chaleur, nuit) ne doit en faire prendre plus", "issues": ["RTE-015"], "blocked_by": "" },
     { "id": "Q-011", "title": "Guidage de nuit : dire « sans éclairage » ou « horaires inconnus » sur l'étape concernée ; relire l'étape à la reprise ; liens « Détails » au nom unique", "issues": ["GUIDE-006", "ACC-009", "ACC-010"], "blocked_by": "" },
@@ -13,6 +13,7 @@
     { "id": "Q-007", "title": "Poussette : avertir ou plafonner la pente (aucun seuil sourcé)", "issues": ["RTE-011"], "blocked_by": "adam" },
     { "id": "Q-015", "title": "Mode « je vois mal » à la première question, puis bouton « je suis bloqué » pendant le guidage (banc, arrêt accessible, recalcul)", "issues": ["PERS-012", "GUIDE-005"], "blocked_by": "" },
     { "id": "Q-016", "title": "Partager son heure d'arrivée ; eau et ombre sur la carte et dans les étapes", "issues": ["PERS-013", "UX-026"], "blocked_by": "" },
+    { "id": "Q-017", "title": "Chaîne de démarrage : les crochets du dépôt (status.mjs, garde de publication) et install-skills.mjs ne tournent pas dans les sessions cloud du projet ; choisir un script d'installation d'environnement ou un autre moyen", "issues": [], "blocked_by": "adam" },
     { "id": "Q-009", "title": "Idée à décider : enfants qui marchent (allure, pauses)", "issues": ["PERS-014"], "blocked_by": "adam" }
   ]
 }

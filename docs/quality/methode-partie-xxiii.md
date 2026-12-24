@@ -5,6 +5,8 @@ future, sans qu'il ait à la redemander. Elle complète `ttc-improve-cycle` (qui
 l'orchestrateur) et ne le remplace pas. Texte source hors dépôt :
 `/mnt/project-files/ttc/brief/Part_XXIII_et_section_14 (2026-12-24).txt` (§113–126).
 
+Complétée par `methode-partie-xxiv.md` (partir du problème vécu, contrôle des outils), consignes C-024 et C-025.
+
 ## Commandes courtes d'Adam
 « Continue », « Lance la prochaine itération », « Fais un tour », « On reprend » :
 lancer `node scripts/ttc/status.mjs`, prendre le premier élément de

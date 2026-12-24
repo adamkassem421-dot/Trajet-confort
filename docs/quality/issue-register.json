@@ -3465,6 +3465,42 @@
       "proposed_solution": "À voir.",
       "notes": "",
       "tests": []
+    },
+    {
+      "id": "DES-013",
+      "kind": "issue",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Message de confirmation",
+      "feature_areas": [
+        "onboarding",
+        "accessibility"
+      ],
+      "found_by": "démonstration partie XXIV (test Playwright, session principale)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "first_detected": "partie-xxiv",
+      "last_tested": "partie-xxiv",
+      "app_version": "main 539bc51 (build local identique à la version en ligne)",
+      "regression_history": [],
+      "problem": "À 320 px et texte 200 %, le message « Vos réponses sont gardées… » prend tout le premier écran (612 px) ; quand il disparaît (4,8 s), le contenu remonte de 629 px : le champ Départ que la personne regardait sort de l'écran. Le bouton « Trouver mon trajet » ne bouge pas et n'est jamais couvert.",
+      "evidence": "/mnt/project-files/ttc/evidence/partie-xxiv/demo/ (mesures.json, saut-du-contenu.json, comparaison-pendant-apres.png)",
+      "root_cause": "Correctif DES-011 du tour 3 : avec un grand texte, le message est placé dans le flux en haut de la page ; sa disparition retire 612 px de contenu au-dessus de la zone lue.",
+      "alternatives": [
+        "Réserver la place et la garder jusqu'au prochain changement de page",
+        "Message court en une ligne avec « Détails »",
+        "Laisser le message dans la page sans disparition automatique, avec un bouton Fermer"
+      ],
+      "acceptance_criterion": "À 320 px et 200 %, rien de ce que la personne lit ou remplit ne bouge quand le message apparaît ou disparaît (écart ≤ 2 px), et l'action principale n'est jamais couverte.",
+      "proposed_solution": "À décider au prochain lot (tour 2) ; règle reprise : « Content Jumping » (UI UX Pro Max, ux-guidelines, sévérité High).",
+      "notes": "Hypothèse sur l'impact (perte de repère, saisie interrompue) : non observée chez une vraie personne.",
+      "tests": [
+        "/tmp/demo/toast-jump2.cjs (à transformer en test e2e)"
+      ]
     }
   ]
 }
