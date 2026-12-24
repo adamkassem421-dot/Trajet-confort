@@ -36,7 +36,7 @@ Rules: one primary button per screen. No gradients as decoration. Colour never c
 
 ## Space, shape, depth, motion
 
-- Space on a 4 px grid: `--s-1` 4 px to `--s-7` 48 px.
+- Space on one Fibonacci scale (Adam 24/12): `--space-2` … `--space-89` (2, 3, 5, 8, 13, 21, 34, 55, 89 px); no other spacing value. Aliases `--s-1` 5, `--s-2` 8, `--s-3` 13, `--s-4` 13 on phones and 21 from 48rem, `--s-5` 21, `--s-6` 34, `--s-7` 55. Radii 8 / 13 / 21. Exceptions: em margins tied to text, geometric calc() positions.
 - Radii by hierarchy: controls 10 px, cards 16 px, phone sheet 20 px, pills for chips and option buttons.
 - Borders first; one soft shadow tinted with the ink colour, only for what floats (menus, sheet, main button).
 - Motion 150 to 260 ms. Opening animation (CSS only, about 1.3 s, skipped under `prefers-reduced-motion`): the start ring appears, the path draws, the pin drops with a small squash and settles, then the name rises. Chips press to 0.97. GSAP is not loaded: the CSS version weighs nothing.

@@ -118,7 +118,7 @@ export function ReportPage() {
             {locating ? 'Localisation…' : 'Utiliser ma position'}
           </button>
           <AddressField label="Ou l’adresse du problème" value={place} onChange={(p) => { setPlace(p); if (p) setAt(p.position); }} />
-          <p className="hint" style={{ marginTop: '0.4rem' }}>
+          <p className="hint" style={{ marginTop: 'var(--space-5)' }}>
             Ou touchez la carte à l’endroit exact.
             {at && ` Point choisi : ${at[1].toFixed(5)}, ${at[0].toFixed(5)}.`}
           </p>

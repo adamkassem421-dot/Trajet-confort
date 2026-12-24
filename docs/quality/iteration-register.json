@@ -802,6 +802,56 @@
           "note": "lien de 36 px, mot coupé à 320 px en grand texte, phrase fragment, texte « vos réglages » faux après « Passer » : tous corrigés ; nav « Mon profil » surlignée sur l'accueil : hors du correctif, à voir."
         }
       ]
+    },
+    {
+      "id": "iteration-013",
+      "date": "2026-12-24",
+      "status": "done",
+      "objective": "Demande d'Adam (vidéo Instagram) : espacements pris dans une seule échelle, celle de Fibonacci, pour un site plus net.",
+      "level": 2,
+      "level_note": "styles seulement, pas de routage",
+      "budget": {
+        "batch": "demande Adam 24/12 soir",
+        "max_cycles": 1,
+        "agent_runs_max": 2,
+        "plan": "mesure, correctif, designer indépendant, retouches, second contrôle"
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "DES-014",
+        "DES-015",
+        "DES-016"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "DES-014"
+      ],
+      "tests_added": [],
+      "regressions": [],
+      "checks": {
+        "tsc": "0 erreur",
+        "e2e": "127 réussis, 5 ignorés (après retouches)",
+        "mesure": "168 valeurs hors échelle avant ; 0 hors exceptions après"
+      },
+      "stop_reason": "Correctif fait et recontrôlé ; deux défauts préexistants notés (DES-015, DES-016).",
+      "next_action": "Mise en ligne seulement si Adam la choisit sur une carte.",
+      "agent_evaluation": [
+        {
+          "agent": "ttc-design-critic",
+          "run": 1,
+          "findings_confirmed": 4,
+          "findings_rejected": 0,
+          "note": "aplatissement 16/24 → 21, coupures à 320 ×2, raccourci, mentions : corrigés"
+        },
+        {
+          "agent": "ttc-design-critic",
+          "run": 2,
+          "findings_confirmed": 2,
+          "findings_rejected": 0,
+          "note": "recontrôle : 5 tenus, coupures en partie (préexistant) ; mentions illisibles ouvertes (préexistant)"
+        }
+      ]
     }
   ]
 }
