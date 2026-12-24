@@ -689,7 +689,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
               ))}
             </div>
             {when !== 'now' && (
-              <div className="field-row" style={{ marginTop: '0.6rem' }}>
+              <div className="field-row" style={{ marginTop: 'var(--space-8)' }}>
                 <div>
                   <label htmlFor="plan-date">Date</label>
                   <input

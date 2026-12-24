@@ -3382,6 +3382,89 @@
         "tests/e2e/app.spec.ts : a returning guest is greeted…",
         "tests/e2e/app.spec.ts : a returning guest who creates an account…"
       ]
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "related_user_stories": [],
+      "regression_history": [],
+      "app_version": "main 539bc51",
+      "first_detected": "iteration-013",
+      "last_tested": "iteration-013",
+      "id": "DES-014",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Espacements (tout le site)",
+      "feature_areas": [
+        "design"
+      ],
+      "found_by": "Adam (vidéo Instagram, 24/12)",
+      "problem": "47 valeurs d'espacement isolées (0,35 rem, 0,45 rem, 7 px…) en plus de l'échelle : rendu moins net sans raison visible.",
+      "evidence": "Mesure du 24/12 : 168 valeurs hors échelle dans styles.css ; /mnt/project-files/ttc/revue/R-006/",
+      "root_cause": "Valeurs ajoutées au fil des lots sans passer par les jetons.",
+      "alternatives": [
+        "Échelle de Fibonacci (2, 3, 5, 8, 13, 21, 34, 55, 89)",
+        "Garder la grille de 4 px et seulement ranger les valeurs isolées"
+      ],
+      "acceptance_criterion": "Toute marge, tout retrait et tout écart viennent de l'échelle (exceptions : marges en em liées au texte, positions géométriques) ; aucun débordement ni texte coupé nouveau à 320 px et 200 %.",
+      "proposed_solution": "Jetons --space-N ; --s-4 = 13 sur téléphone, 21 dès 48rem ; rayons 8/13/21.",
+      "notes": "Règle reprise d'une vidéo envoyée par Adam ; Impeccable (layout) dit aussi « une échelle documentée plutôt que des valeurs isolées ».",
+      "tests": [
+        "e2e 127 réussis",
+        "contrôle designer ×2"
+      ]
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "related_user_stories": [],
+      "regression_history": [],
+      "app_version": "main 539bc51",
+      "first_detected": "iteration-013",
+      "last_tested": "iteration-013",
+      "id": "DES-015",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Carte : mentions de sources",
+      "feature_areas": [
+        "map",
+        "accessibility"
+      ],
+      "found_by": "agent designer (contrôle R-006)",
+      "problem": "À 320 px et texte 200 %, les mentions de la carte ouvertes font 36 px de large : une lettre par ligne, illisible.",
+      "evidence": "/mnt/project-files/ttc/revue/R-006/critique/recheck/320-light-x2-credits-bascule.png",
+      "root_cause": "Non analysé (déjà présent sur main).",
+      "alternatives": [],
+      "acceptance_criterion": "Mentions lisibles à 320 px et 200 %.",
+      "proposed_solution": "À voir.",
+      "notes": "",
+      "tests": []
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "related_user_stories": [],
+      "regression_history": [],
+      "app_version": "main 539bc51",
+      "first_detected": "iteration-013",
+      "last_tested": "iteration-013",
+      "id": "DES-016",
+      "severity": "Medium",
+      "status": "New",
+      "component": "Résultat et résumé du trajet",
+      "feature_areas": [
+        "accessibility",
+        "results"
+      ],
+      "found_by": "agent designer (contrôle R-006)",
+      "problem": "À 320 px et texte 200 %, des mots sont coupés au milieu (« Bellecou/r », « destinatio/n »). Moins qu'avant le changement d'espacements, mais toujours présent.",
+      "evidence": "/mnt/project-files/ttc/revue/R-006/critique/recheck/cmp-320-x2.png",
+      "root_cause": "Non analysé (déjà présent sur main).",
+      "alternatives": [],
+      "acceptance_criterion": "Aucun mot coupé au milieu à 320 px et 200 %.",
+      "proposed_solution": "À voir.",
+      "notes": "",
+      "tests": []
     }
   ]
 }

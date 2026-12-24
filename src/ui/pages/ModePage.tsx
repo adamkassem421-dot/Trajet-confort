@@ -242,7 +242,7 @@ export function ModePage({ id }: { id: string }) {
             {status}
           </p>
         )}
-        <div className="route__actions" style={{ marginTop: '1rem' }}>
+        <div className="route__actions" style={{ marginTop: 'var(--space-21)' }}>
           <button type="submit" className="btn">
             Enregistrer le mode
           </button>
