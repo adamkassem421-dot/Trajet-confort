@@ -75,6 +75,12 @@ every standing instruction (and what it superseded); `work-queue.json` is the qu
 | « Lance la prochaine itération », « Fais un tour » | one batch of ≤ 3 rounds: discovery (independent agents), improvement + challenge, validation |
 | a new rule or a correction | classify it in consignes.json (mark what it supersedes), then apply |
 | « on fait le bilan du sprint » | /ttc-sprint-review (live Grill Me) |
+Part XXIV (Adam 24/12, C-024/C-025): `docs/quality/methode-partie-xxiv.md` adds "start from the lived
+problem" to every lot (success defined before code, neutral mission, one variable at a time, same task
+replayed on both versions). Tool state: `docs/quality/outils-etat.md`; at session start check only what
+changed. In project cloud sessions the repo hooks (status.mjs, guard.mjs) are NOT loaded (session starts
+outside the repo): run `node scripts/ttc/status.mjs` and `node scripts/ttc/install-skills.mjs` by hand and
+never rely on the guard; the release rule still holds.
 Batch limit is 3 rounds (was 5). Agent board stays visible in the thread. Scheduled rounds (C-023):
 Wednesday automatic, Saturday only after Adam says yes on a card.
 
