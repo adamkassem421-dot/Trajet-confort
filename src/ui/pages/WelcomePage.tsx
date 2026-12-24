@@ -4,7 +4,7 @@ import { seasonAt } from '../../core/season';
 import { NeedsFields } from '../components/NeedsFields';
 import { ProfileIcon } from '../components/ProfileIcon';
 import { SEASON_TOGGLES, SEASON_WORDS } from '../components/SeasonNote';
-import { load, save } from '../../services/storage';
+import { load, markWelcomed, save } from '../../services/storage';
 import { useStore } from '../store';
 import { constraintWords, stricterThanAsked } from '../needsWords';
 
@@ -96,6 +96,8 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
     const id = window.setTimeout(() => heading.current?.focus({ preventScroll: true }), 0);
     return () => window.clearTimeout(id);
   }, [step]);
+  // offered once per visit: a reload or a later return to the planner does not bring it back
+  useEffect(markWelcomed, []);
   // the browser would otherwise restore the old scroll position after scrollTo(0, 0)
   useEffect(() => {
     const before = history.scrollRestoration;
@@ -152,6 +154,11 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
     setSaid(`Sur tous vos trajets : ${w.length ? w.join(', ') : 'aucune limite stricte'}.`);
   }
 
+  function continueAsGuest() {
+    left.current = true;
+    clearDraft();
+    location.hash = '#/';
+  }
   function start(p: 'invite' | 'compte') {
     setPath(p);
     go('situation');
@@ -230,31 +237,55 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
 
   if (step === '') {
     const returning = load<{ pseudo: string } | null>('demoAccount', null);
+    // someone who has already answered or skipped the questions: their settings are kept
+    const back = store.personal.onboarding !== 'never';
+    // « Passer » keeps the default mode: say nothing about settings that were never made
+    const tuned = store.personal.onboarding !== 'skipped';
     return (
       <div className="page page--narrow welcome welcome--start">
         <h1 ref={heading} tabIndex={-1}>
-          Bienvenue sur Ton Trajet Confort
+          {back ? 'Bon retour sur Ton Trajet Confort' : 'Bienvenue sur Ton Trajet Confort'}
         </h1>
-        <p className="welcome__lead">Des trajets à pied, en fauteuil ou avec une poussette, adaptés à vous, à Lyon et Villeurbanne.</p>
-        <p className="hint">Quatre questions, moins d’une minute. Vous pourrez tout changer ensuite.</p>
+        <p className="welcome__lead">
+          {back
+            ? tuned
+              ? 'Vos réglages sont gardés sur cet appareil. Comment voulez-vous continuer ?'
+              : 'Content de vous revoir. Comment voulez-vous continuer ?'
+            : 'Des trajets à pied, en fauteuil ou avec une poussette, adaptés à vous, à Lyon et Villeurbanne.'}
+        </p>
+        {!back && <p className="hint">Quatre questions, moins d’une minute. Vous pourrez tout changer ensuite.</p>}
         <div className="welcome__choices">
-          <button type="button" className="btn btn--go welcome__choice" onClick={() => start('invite')}>
-            Continuer en invité
-            <small>Rien n’est envoyé, tout reste sur cet appareil.</small>
-          </button>
+          {back ? (
+            <button type="button" className="btn btn--go welcome__choice" onClick={continueAsGuest}>
+              Continuer en invité
+              <small>{tuned ? `Avec vos réglages actuels (${store.activeProfile.label}).` : `Avec le mode ${store.activeProfile.label}.`}</small>
+            </button>
+          ) : (
+            <button type="button" className="btn btn--go welcome__choice" onClick={() => start('invite')}>
+              Continuer en invité
+              <small>Rien n’est envoyé, tout reste sur cet appareil.</small>
+            </button>
+          )}
           <button type="button" className="btn btn--quiet welcome__choice" onClick={() => start('compte')}>
             Créer un compte
-            <small>Pour retrouver vos réglages. Démonstration pour l’instant.</small>
+            <small>{back ? 'Ensuite, quatre questions, une à la fois. Démonstration pour l’instant.' : 'Pour retrouver vos réglages. Démonstration pour l’instant.'}</small>
           </button>
         </div>
+        {back && (
+          <button type="button" className="link-btn welcome__skip" onClick={() => start('invite')}>
+            {tuned ? 'Refaire mes réglages' : 'Régler le site selon mes besoins'}
+          </button>
+        )}
         {returning && (
           <p className="hint">
             Vous avez déjà un compte de démonstration ({returning.pseudo}) : <a href="#/compte">l’ouvrir</a>.
           </p>
         )}
-        <button type="button" className="link-btn welcome__skip" onClick={skipAll}>
-          Chercher un trajet tout de suite
-        </button>
+        {!back && (
+          <button type="button" className="link-btn welcome__skip" onClick={skipAll}>
+            Chercher un trajet tout de suite
+          </button>
+        )}
       </div>
     );
   }

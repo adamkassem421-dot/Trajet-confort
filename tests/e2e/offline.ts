@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 
 /** Address search, weather and map tiles are answered locally so the tests run offline. */
-export async function offline(page: Page, { firstVisit = false }: { firstVisit?: boolean } = {}) {
+export async function offline(page: Page, { firstVisit = false, returningWelcome = false }: { firstVisit?: boolean; returningWelcome?: boolean } = {}) {
   // a first visit opens the quick questions; most tests start from the planner, as a returning visitor
   if (!firstVisit) await page.addInitScript("if (!localStorage.getItem('ttc:personal')) localStorage.setItem('ttc:personal', JSON.stringify({ onboarding: 'skipped' }))");
+  // the returning-guest welcome is tested on its own: other tests start from the planner
+  if (!firstVisit && !returningWelcome) await page.addInitScript("sessionStorage.setItem('ttc:welcomed', '1')");
   await page.route('https://data.geopf.fr/geocodage/**', (route) => {
     const text = new URL(route.request().url()).searchParams.get('text') ?? '';
     const places: Record<string, [number, number, string]> = {

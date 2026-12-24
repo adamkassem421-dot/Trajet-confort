@@ -370,6 +370,34 @@ async function firstVisit(page: Page) {
   await page.addInitScript("if (!sessionStorage.getItem('ttc-test-first')) { sessionStorage.setItem('ttc-test-first', '1'); localStorage.removeItem('ttc:personal'); }");
 }
 
+test('a returning guest is greeted with « Bon retour » and chooses: continue as a guest, create an account or redo the settings (Adam 24/12)', async ({ page }) => {
+  // offline() marks the welcome as seen; this visit is a new one
+  await page.addInitScript("if (!sessionStorage.getItem('ttc-test-rw')) { sessionStorage.setItem('ttc-test-rw', '1'); sessionStorage.removeItem('ttc:welcomed'); }");
+  await page.goto('/');
+  await expect(page.locator('#launch-greet')).toHaveText('Bon retour');
+  await expect(page).toHaveURL(/#\/bienvenue$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bon retour sur Ton Trajet Confort');
+  await expect(page.getByRole('button', { name: /^Créer un compte/ })).toBeVisible();
+  // the test visitor skipped the questions earlier: nothing claims settings that were never made
+  await expect(page.getByText('Content de vous revoir. Comment voulez-vous continuer ?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Régler le site selon mes besoins' })).toBeVisible();
+  await axe(page);
+  await page.getByRole('button', { name: /^Continuer en invité/ }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  // the planner, with the settings kept, and the welcome is not offered again during this visit
+  await page.goto('/#/');
+  await expect(page).toHaveURL(/#\/$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('ttc:welcomed'))).toBe('1');
+});
+
+test('a returning guest who creates an account is guided through the profile, one question at a time', async ({ page }) => {
+  await page.addInitScript("if (!sessionStorage.getItem('ttc-test-rw')) { sessionStorage.setItem('ttc-test-rw', '1'); sessionStorage.removeItem('ttc:welcomed'); }");
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Créer un compte/ }).click();
+  await expect(page).toHaveURL(/#\/bienvenue\/situation$/);
+  await expect(page.getByText(/Question 1 sur/)).toBeVisible();
+});
+
 test('PERS-006: a first visit greets, then asks one question per screen and shows what it deduces in the corner', async ({ page }) => {
   await firstVisit(page);
   await page.goto('/');
