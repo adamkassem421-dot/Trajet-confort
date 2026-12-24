@@ -37,3 +37,20 @@ export function clearAll(): void {
     /* nothing stored */
   }
 }
+
+/** The welcome choice is offered once per visit (this tab's session) to a returning guest. */
+const WELCOMED = PREFIX + 'welcomed';
+export function welcomedThisVisit(): boolean {
+  try {
+    return sessionStorage.getItem(WELCOMED) === '1';
+  } catch {
+    return true; // storage blocked: never trap the person on the welcome page
+  }
+}
+export function markWelcomed(): void {
+  try {
+    sessionStorage.setItem(WELCOMED, '1');
+  } catch {
+    /* private mode */
+  }
+}

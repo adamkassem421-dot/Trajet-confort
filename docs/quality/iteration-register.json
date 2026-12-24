@@ -759,6 +759,49 @@
           "note": "Réglage saison qui coupait la règle chaleur (corrigé) ; poussette +10,7 min par chaleur pour éviter un escalier possible (accepté, dit à Adam)."
         }
       ]
+    },
+    {
+      "id": "iteration-012",
+      "date": "2026-12-24",
+      "status": "done",
+      "objective": "Remarque d'Adam du 24/12 : montrer l'accueil (Continuer en invité / Créer un compte, profil guidé) aux visiteurs qui reviennent ; rapport PDF lisible du travail des agents.",
+      "level": 2,
+      "level_note": "écran d'accueil, pas de routage",
+      "budget": {
+        "batch": "remarque Adam 24/12",
+        "max_cycles": 1,
+        "agent_runs_max": 1,
+        "plan": "correctif par la session principale, contrôle visuel indépendant (ttc-design-critic)"
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "PERS-015"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "PERS-015"
+      ],
+      "tests_added": [
+        "tests/e2e/app.spec.ts : 2 tests visiteur qui revient"
+      ],
+      "regressions": [],
+      "checks": {
+        "tsc": "0 erreur",
+        "vitest": "225/225",
+        "e2e": "127 réussis, 5 ignorés, puis 14/14 sur l'accueil après les retouches du designer"
+      },
+      "stop_reason": "Correctif fait ; 4 retouches mineures du designer appliquées.",
+      "next_action": "Mise en ligne seulement si Adam la choisit sur une carte ; nouvel essai par une persona à la ronde de mercredi.",
+      "agent_evaluation": [
+        {
+          "agent": "ttc-design-critic",
+          "run": 1,
+          "findings_confirmed": 4,
+          "findings_rejected": 0,
+          "note": "lien de 36 px, mot coupé à 320 px en grand texte, phrase fragment, texte « vos réglages » faux après « Passer » : tous corrigés ; nav « Mon profil » surlignée sur l'accueil : hors du correctif, à voir."
+        }
+      ]
     }
   ]
 }

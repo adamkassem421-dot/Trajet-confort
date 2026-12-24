@@ -3347,6 +3347,41 @@
         "à écrire"
       ],
       "notes": "Non introduit par ce lot : identique à la version cdd4eb5."
+    },
+    {
+      "id": "PERS-015",
+      "kind": "issue",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Accueil",
+      "feature_areas": [
+        "onboarding",
+        "account"
+      ],
+      "found_by": "Adam (site en ligne, 24/12)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "affected_personas": [],
+      "first_detected": "iteration-012",
+      "last_tested": "iteration-012",
+      "app_version": "main 61a2f85 (en ligne)",
+      "regression_history": [],
+      "problem": "Un visiteur qui revient ne voit jamais « Créer un compte / Continuer en invité » : l'accueil guidé ne s'ouvrait qu'à la toute première visite.",
+      "evidence": "Message d'Adam 24/12 13:52 ; captures /mnt/project-files/ttc/revue/R-005/",
+      "root_cause": "App.tsx ouvrait #/bienvenue seulement si personal.onboarding === 'never'.",
+      "alternatives": [
+        "Ouvrir l'accueil une fois par visite (sessionStorage)",
+        "Bouton « Mon compte » permanent seulement",
+        "Laisser tel quel"
+      ],
+      "acceptance_criterion": "Un visiteur qui revient sans compte de démonstration voit « Bon retour » avec Continuer en invité, Créer un compte (puis profil guidé) et un lien de réglage, une fois par visite ; un compte de démonstration va directement au planificateur.",
+      "proposed_solution": "Accueil une fois par visite pour les invités qui reviennent ; textes neutres si les questions avaient été passées.",
+      "notes": "Pas de vraie connexion (compte de démonstration seulement) : l'écran ne propose pas « Se connecter ».",
+      "tests": [
+        "tests/e2e/app.spec.ts : a returning guest is greeted…",
+        "tests/e2e/app.spec.ts : a returning guest who creates an account…"
+      ]
     }
   ]
 }

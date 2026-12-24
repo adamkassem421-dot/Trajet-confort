@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useRoute, useStore } from './store';
+import { load, welcomedThisVisit } from '../services/storage';
 import { Planner } from './pages/Planner';
 import { Logo } from './components/Logo';
 import { avatarColour } from './avatars';
@@ -78,9 +79,13 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(hideLaunch, []);
-  // a first visit opens the three quick questions; « Passer » never brings them back (PERS-006)
+  // a first visit opens the quick questions; « Passer » never brings them back (PERS-006). A
+  // returning visitor without an account gets the welcome choice once per visit: continue as a
+  // guest, create an account, or redo the settings (Adam, 24/12)
   useEffect(() => {
-    if (page === '' && personal.onboarding === 'never') location.replace('#/bienvenue');
+    if (page !== '') return;
+    if (personal.onboarding === 'never') location.replace('#/bienvenue');
+    else if (!load('demoAccount', null) && !welcomedThisVisit()) location.replace('#/bienvenue');
     // only on arrival
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
