@@ -231,4 +231,10 @@ describe('stairs and the weather, for everyone (Adam 24/12)', () => {
   it('in the heat of the afternoon too', () => {
     expect(run('2026-07-16T13:00:00Z', 32)).toBe('ADEFC');
   });
+  it('a measured heat still counts with the season rules turned off', () => {
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(new Date('2026-07-16T13:00:00Z'), false, { ...presetById('quotidien'), seasonal: false }, 32));
+    if (!out.ok) throw new Error(out.message);
+    expect(path(g, out.routes[0]!.edges)).toBe('ADEFC');
+  });
 });

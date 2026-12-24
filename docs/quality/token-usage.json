@@ -310,6 +310,16 @@
       "tool_uses": 21,
       "duration_ms": 444182,
       "findings": "5 tenus, 2 en partie (escaliers à la chaleur, texte de nuit)"
+    },
+    {
+      "iteration": "iteration-011",
+      "agent": "ttc-routing-auditor",
+      "persona": null,
+      "mode": "escaliers et météo (3906f1a)",
+      "total_tokens": 90780,
+      "tool_uses": 12,
+      "duration_ms": 397665,
+      "findings": "2 Medium, 2 Low ; RTE-012 en partie"
     }
   ]
 }

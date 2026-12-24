@@ -423,7 +423,8 @@ export class CostModel {
     // stairs count a little more. Heat: climbing stairs is an intense effort (about 7 to 9 METs
     // against 3 to 4 for level walking, Compendium of Physical Activities), and health advice in a
     // heatwave is to avoid intense effort, above all from 12 h to 18 h (sante.fr)
-    if (stairs !== StairsInfo.None && this.season !== null) {
+    // measured temperatures apply even with the season rules off; the winter guess needs them on
+    if (stairs !== StairsInfo.None) {
       const cold = t !== null ? t <= COLD_APPARENT : this.season === 'winter';
       if (cold) soft += time * 0.4;
       if (light === 'day' && t !== null && t >= HOT_APPARENT) soft += time * (this.hour >= 12 && this.hour < 18 ? 0.8 : 0.4);

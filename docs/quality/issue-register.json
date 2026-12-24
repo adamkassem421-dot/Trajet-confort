@@ -2927,7 +2927,7 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "Banc : Hôtel de Ville → Croix-Rousse, Mon quotidien en hiver : trajet mis en avant 20 min, 1 escalier connu + 2 possibles au lieu de 4 connus (19 min), mais pente max 17,7 % au lieu de 13,7 %. Preuves : /mnt/project-files/ttc/evidence/iteration-011/escaliers-meteo-*.txt",
+      "notes": "Banc : Hôtel de Ville → Croix-Rousse, Mon quotidien en hiver : trajet mis en avant 20 min, 1 escalier connu + 2 possibles au lieu de 4 connus (19 min), mais pente max 17,7 % au lieu de 13,7 %. Preuves : /mnt/project-files/ttc/evidence/iteration-011/escaliers-meteo-*.txt Auditeur routage (iteration-011) : « en partie » ; contraintes intactes, « Le plus rapide » juste, 0,4 min de plus au plus pour Mon quotidien par froid ; la pente max du trajet d'hiver monte à 17,7 % (Montée Saint-Sébastien, déjà dans le trajet de beau temps), à montrer à Adam (pavé glissant possible). Le réglage « ne pas tenir compte de la saison » coupait la règle chaleur : corrigé (les températures mesurées comptent toujours).",
       "last_tested": "iteration-011",
       "status": "Ready for retest",
       "id": "RTE-012",

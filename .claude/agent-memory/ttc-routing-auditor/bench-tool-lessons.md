@@ -15,3 +15,5 @@ metadata:
 - Fixed trips (trial.ts, night comparison) miss rare breaks. Also fuzz about 250 seeded random pairs x all presets x day/heat/night, base vs head, and compare: verified and suspected stairs on the best route, `role: 'fastest'` time against the true fastest time, warning flags.
 - To claim "no gentler route exists", search with slopes over a threshold marked forbidden on the stored `maxUp` columns (patch a /tmp copy to export `dijkstra`); the router's own gentle search is not proof.
 - Attribute a changed route by ablating one rule at a time in a /tmp copy (global flags), and mutation-test new unit tests the same way.
+- To isolate one commit's rule, extract base with `git archive` and import both `findRoutes` in one /tmp script, feeding the same graph and inputs; compare best-route edges. Compare `overDetourLimit` on the best route, not "any route" (an alternative can already be flagged and hide it).
+- `detour` can be exceeded legitimately when the hard-penalty route (evaluate scale 0, cost minimum) is longer than the ratio cap; recompute it before reporting a cap breach.

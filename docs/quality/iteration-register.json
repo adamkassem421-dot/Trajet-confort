@@ -715,8 +715,9 @@
       ],
       "verified_resolved": [],
       "fixed": [
-        "RTE-013",
         "RTE-010",
+        "RTE-012",
+        "RTE-013",
         "RTE-014"
       ],
       "tests_added": [
@@ -728,9 +729,10 @@
       "regressions": [],
       "checks": {
         "tsc": "0 erreur",
-        "vitest": "221/221",
+        "vitest": "225/225",
         "bench_jour": "identique à cdd4eb5 (hors temps)",
-        "bench_nuit": "evidence/iteration-011/nuit/apres-correctifs.txt"
+        "bench_nuit": "evidence/iteration-011/nuit/apres-correctifs.txt",
+        "e2e": "123 réussis, 5 ignorés"
       },
       "stop_reason": "Corrections faites et vérifiées par deux agents indépendants ; RTE-015 (préexistant) laissé au prochain cycle.",
       "next_action": "Rapport à Adam, puis suite du Grill Me (règle d'hiver Q-010, nouvelles idées Q-009, planification proposée).",
@@ -748,6 +750,13 @@
           "findings_confirmed": 2,
           "findings_rejected": 0,
           "note": "Tenus : trajet doux 11,5 %, « Le plus rapide », avertissement détour, horaires, contrôles. En partie : escaliers à la chaleur (vient de la préférence d'ombre déjà présente, RTE-015) ; regex des lieux tardifs trop large (corrigée)."
+        },
+        {
+          "agent": "ttc-routing-auditor",
+          "run": 2,
+          "findings_confirmed": 2,
+          "findings_rejected": 0,
+          "note": "Réglage saison qui coupait la règle chaleur (corrigé) ; poussette +10,7 min par chaleur pour éviter un escalier possible (accepté, dit à Adam)."
         }
       ]
     }
