@@ -46,7 +46,11 @@ jobs:
         run: npm run data:fetch -- lyon-villeurbanne
       - name: Téléchargement quotidien (chantiers, arrêts TCL)
         if: steps.cache.outputs.cache-hit == 'true' && !inputs.full
-        run: npm run data:fetch -- lyon-villeurbanne gl-chantiers tcl-arrets
+        # sources added during the week are fetched once when the weekly cache does not have them yet
+        run: |
+          extra=""
+          for s in gl-commerces osm-sorties; do [ -f "data-raw/lyon-villeurbanne/$s.geojson" ] || extra="$extra $s"; done
+          npm run data:fetch -- lyon-villeurbanne gl-chantiers tcl-arrets $extra
       - name: Construction du réseau piéton
         run: npm run data:build -- lyon-villeurbanne
       - name: Tests

@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-24T09:56:03.273Z",
+ "updatedAt": "2026-12-24T10:46:32.943Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -55,12 +55,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-22T10:36:55.969Z",
-   "lastSuccess": "2026-12-22T10:36:55.969Z",
-   "lastChange": "2026-12-22T10:36:55.969Z",
+   "lastAttempt": "2026-12-24T10:46:26.062Z",
+   "lastSuccess": "2026-12-24T10:46:26.062Z",
+   "lastChange": "2026-12-24T10:46:26.062Z",
    "state": "ok",
-   "count": 162,
-   "hash": "455ff9aec381549d"
+   "count": 170,
+   "hash": "5600ac1aaaad09af"
   },
   {
    "id": "gl-bancs",
@@ -160,12 +160,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-22T10:36:57.102Z",
-   "lastSuccess": "2026-12-22T10:36:57.102Z",
-   "lastChange": "2026-12-22T10:36:57.102Z",
+   "lastAttempt": "2026-12-24T10:46:26.663Z",
+   "lastSuccess": "2026-12-24T10:46:26.663Z",
+   "lastChange": "2026-12-24T10:46:26.663Z",
    "state": "ok",
    "count": 2440,
-   "hash": "11c0ef55c3bd0ea1"
+   "hash": "bb0ef3cfcb5265c1"
   },
   {
    "id": "tcl-lignes-mf",
@@ -175,12 +175,11 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-22T22:39:38.846Z",
-   "lastSuccess": "2026-12-22T22:39:38.846Z",
-   "lastChange": "2026-12-22T22:39:38.846Z",
-   "state": "ok",
-   "count": 12,
-   "hash": "c695b6ed20c361cd"
+   "lastAttempt": null,
+   "lastSuccess": null,
+   "lastChange": null,
+   "state": "never",
+   "count": null
   },
   {
    "id": "tcl-lignes-tram",
@@ -190,12 +189,11 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-22T22:39:39.470Z",
-   "lastSuccess": "2026-12-22T22:39:39.470Z",
-   "lastChange": "2026-12-22T22:39:39.470Z",
-   "state": "ok",
-   "count": 16,
-   "hash": "f0112491057ff3b1"
+   "lastAttempt": null,
+   "lastSuccess": null,
+   "lastChange": null,
+   "state": "never",
+   "count": null
   },
   {
    "id": "tcl-lignes-bus",
@@ -205,12 +203,11 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-22T22:39:40.232Z",
-   "lastSuccess": "2026-12-22T22:39:40.232Z",
-   "lastChange": "2026-12-22T22:39:40.232Z",
-   "state": "ok",
-   "count": 625,
-   "hash": "46d54fb0a0acf72a"
+   "lastAttempt": null,
+   "lastSuccess": null,
+   "lastChange": null,
+   "state": "never",
+   "count": null
   },
   {
    "id": "gl-parcs",
@@ -226,21 +223,6 @@
    "state": "ok",
    "count": 498,
    "hash": "6f81e600c49d068c"
-  },
-  {
-   "id": "gl-commerces",
-   "label": "Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)",
-   "producer": "Métropole de Lyon",
-   "licence": "À vérifier (catalogue injoignable lors du contrôle)",
-   "url": "https://data.grandlyon.com",
-   "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
-   "refresh": "weekly",
-   "lastAttempt": "2026-12-24T09:52:19.296Z",
-   "lastSuccess": "2026-12-24T09:52:19.296Z",
-   "lastChange": "2026-12-24T09:52:19.296Z",
-   "state": "ok",
-   "count": 3627,
-   "hash": "e1be667fb98c4353"
   },
   {
    "id": "gl-lieux-tourisme",
@@ -286,6 +268,21 @@
    "state": "ok",
    "count": 46334,
    "hash": "a4b0966f51d9114f"
+  },
+  {
+   "id": "gl-commerces",
+   "label": "Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)",
+   "producer": "Métropole de Lyon",
+   "licence": "À vérifier (catalogue injoignable lors du contrôle)",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-24T09:52:19.296Z",
+   "lastSuccess": "2026-12-24T09:52:19.296Z",
+   "lastChange": "2026-12-24T09:52:19.296Z",
+   "state": "ok",
+   "count": 3627,
+   "hash": "e1be667fb98c4353"
   },
   {
    "id": "osm-sorties",
