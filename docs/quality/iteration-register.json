@@ -697,7 +697,7 @@
     {
       "id": "iteration-011",
       "date": "2026-12-24",
-      "status": "in_progress",
+      "status": "done",
       "objective": "Appliquer les réponses d'Adam au Grill Me du 24/12 : Q1 pente fauteuil 5 % gardée ; Q2 trajets moins fatigants par forte chaleur ; Q3 nuit, rues fréquentées à cette heure et passages évités.",
       "level": 3,
       "level_note": "règles de routage + nouvelles données",
@@ -710,7 +710,8 @@
       "personas": [],
       "issues_retested": [],
       "issues_new": [
-        "RTE-014"
+        "RTE-014",
+        "RTE-015"
       ],
       "verified_resolved": [],
       "fixed": [
@@ -731,8 +732,8 @@
         "bench_jour": "identique à cdd4eb5 (hors temps)",
         "bench_nuit": "evidence/iteration-011/nuit/apres-correctifs.txt"
       },
-      "stop_reason": "",
-      "next_action": "Vérification indépendante, puis rapport à Adam et suite du Grill Me (règle d'hiver, nouvelles idées, planification).",
+      "stop_reason": "Corrections faites et vérifiées par deux agents indépendants ; RTE-015 (préexistant) laissé au prochain cycle.",
+      "next_action": "Rapport à Adam, puis suite du Grill Me (règle d'hiver Q-010, nouvelles idées Q-009, planification proposée).",
       "agent_evaluation": [
         {
           "agent": "ttc-routing-auditor",
@@ -740,6 +741,13 @@
           "findings_confirmed": 5,
           "findings_rejected": 0,
           "note": "5 constats High confirmés et corrigés (trajet doux manqué, escaliers la nuit/chaleur, faux « Le plus rapide », horaires ignorés, lieux tardifs) ; 4 Medium : attribution corrigée, avertissement détour corrigé, tests ajoutés ; passage par nom qui écarte des grands axes laissé (règle d'Adam)."
+        },
+        {
+          "agent": "ttc-verifier",
+          "run": 1,
+          "findings_confirmed": 2,
+          "findings_rejected": 0,
+          "note": "Tenus : trajet doux 11,5 %, « Le plus rapide », avertissement détour, horaires, contrôles. En partie : escaliers à la chaleur (vient de la préférence d'ombre déjà présente, RTE-015) ; regex des lieux tardifs trop large (corrigée)."
         }
       ]
     }

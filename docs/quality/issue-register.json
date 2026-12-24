@@ -3308,6 +3308,42 @@
       ],
       "fixed_by": "main session (orchestrator)",
       "notes": "Limites dites : les zones PLU-H sont des rez-de-chaussée autorisés au commerce, pas des commerces ouverts ; 2 369 lieux OSM sur 3 712 ont des horaires. Les signalements « rue sombre » des personnes restent à faire (comptes). Auditeur (1er passage) : « en partie ». Corrigé : les lieux dont les horaires disent qu'ils ferment avant 20 h ne comptent plus la nuit ; les lieux ouverts tard comptent dès 17 h ; texte du site plus juste (« ouvrent en général », Métropole et OpenStreetMap, sans le jour de la semaine) ; les escaliers évités ne sont plus « achetés » par la nuit ou la chaleur (pénalité escaliers ×2 la nuit, × facteur chaleur) ; l'étiquette « Le plus rapide » n'est plus donnée à un trajet plus lent ; l'avertissement « vos contraintes imposent un détour » ne vient plus des préférences."
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-011",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée) ; existait déjà sur le site publié",
+      "regression_history": [],
+      "last_tested": "iteration-011",
+      "id": "RTE-015",
+      "severity": "High",
+      "status": "New",
+      "component": "Escaliers évités contre préférence d'ombre",
+      "feature_areas": [
+        "routing",
+        "accessibility"
+      ],
+      "found_by": "ttc-verifier (iteration-011)",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "related_user_stories": [
+        "US-003"
+      ],
+      "problem": "Effort physique limité (escaliers « à éviter ») : de [4.819633,45.763182] à [4.815853,45.77264] par jour, l'été même à 18 °C, le trajet mis en avant prend 5 escaliers connus (37 min) au lieu d'1 (41 min) en hiver : la préférence d'ombre l'emporte sur l'évitement des escaliers.",
+      "evidence": "Rapport ttc-verifier iteration-011 ; reproduit par la session principale (5 escaliers en juillet à 18 °C, 1 en décembre).",
+      "root_cause": "Hypothèse : la pénalité « éviter les escaliers » est fixe alors que les préférences (ombre en été) peuvent la dépasser.",
+      "alternatives": [
+        "Mettre l'évitement des escaliers hors d'atteinte des préférences (classement en deux temps)",
+        "Augmenter la pénalité selon le poids total des préférences",
+        "Le dire sur la carte du trajet"
+      ],
+      "acceptance_criterion": "Étant donné un profil qui évite les escaliers, quand une préférence (ombre, chaleur, nuit) change, alors le trajet mis en avant ne prend jamais plus d'escaliers connus que sans cette préférence, sauf s'il n'y a rien d'autre dans la limite de détour.",
+      "proposed_solution": "À traiter au prochain cycle (règle de routage, à montrer à Adam). Un premier pas est fait : pénalité ×2 la nuit et par forte chaleur.",
+      "tests": [
+        "à écrire"
+      ],
+      "notes": "Non introduit par ce lot : identique à la version cdd4eb5."
     }
   ]
 }

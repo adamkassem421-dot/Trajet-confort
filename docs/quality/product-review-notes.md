@@ -15,7 +15,8 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 - Version : branche `ttc-accueil-guide`, PR 16, non fusionnée
 - Cycles : 3 sur 3 (iteration-010 close le 2026-12-24 : 15 lancements d'agents, 1 330 145 jetons mesurés)
 - État : ronde terminée, rapport consolidé envoyé ; entretien Grill Me en cours
-- Question ouverte : pente par défaut en fauteuil (5 % ou 8 %), poussette et chaleur (RTE-013), passages de nuit, règle d'hiver, nouvelles idées (file Q-006 à Q-012)
+- Réponses du 24/12 (1er tour) : 5 % gardé (C-018) ; trajets moins fatigants par la chaleur (C-019) ; nuit = rues fréquentées à cette heure, passages évités, indices visibles et signalements seulement (C-020). Appliqué dans iteration-011, vérifié par deux agents.
+- Question ouverte : règle d'hiver (Q-010), nouvelles idées (Q-009), escaliers contre préférence d'ombre (RTE-015), proposition de planification
 - Prédictions (écrites le 2026-12-24 avant la ronde, non montrées aux agents) :
   1. Adam trouvera l'ouverture de 2,7 s bien, mais voudra que « Bon retour » mène à quelque
      chose d'utile (dernier trajet, lieux enregistrés) plutôt qu'à l'accueil seul.

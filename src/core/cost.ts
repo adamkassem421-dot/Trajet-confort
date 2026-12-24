@@ -258,7 +258,9 @@ export class CostModel {
     // that avoids stairs never takes more of them at night or in the heat (auditeur routage, RTE-014)
     const lightNow = conditions.light ?? (conditions.night ? 'night' : 'day');
     const heatEffort = heatEffortFactor(conditions.weather?.apparentTemperature ?? null, lightNow === 'day');
-    const stairsScale = heatEffort * (lightNow === 'night' ? 2 : lightNow === 'twilight' ? 1.5 : 1);
+    // by day in the heat the shade preference grows (×4), so stairs must weigh more as well
+    const hotDay = lightNow === 'day' && (conditions.weather?.apparentTemperature ?? -99) >= HOT_APPARENT;
+    const stairsScale = heatEffort * (lightNow === 'night' ? 2 : lightNow === 'twilight' ? 1.5 : hotDay ? 2 : 1);
     if (stairs === StairsInfo.Verified) {
       if (c.stairs === 'forbid') forbidden = true;
       else if (c.stairs === 'avoid') hard += (time * PENALTY.avoidStairs + 60) * stairsScale;

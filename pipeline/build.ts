@@ -307,7 +307,7 @@ async function main() {
     });
 
   // places that keep a street busy in the evening and at night (OpenStreetMap amenities)
-  const LATE = /-0[2-7]:\d\d|-01:[3-5]\d|24\/7|00:00-24:00/;
+  const LATE = /-0[2-5]:\d\d|-01:[3-5]\d|24\/7|00:00-24:00/;
   // opening hours that say a place closes by 20 h every day it opens: it keeps no street busy after dark
   const closesEarly = (hours: string) => {
     const ranges = [...hours.matchAll(/(\d\d):(\d\d)-(\d\d):(\d\d)/g)].map((m) => [Number(m[1]) + Number(m[2]) / 60, Number(m[3]) + Number(m[4]) / 60] as const);

@@ -300,6 +300,16 @@
       "tool_uses": 28,
       "duration_ms": 1710988,
       "findings": "5 High, 4 Medium, 1 Low ; RTE-010 et RTE-014 en partie, RTE-013 non vérifié"
+    },
+    {
+      "iteration": "iteration-011",
+      "agent": "ttc-verifier",
+      "persona": null,
+      "mode": "vérification des correctifs (3519185)",
+      "total_tokens": 62924,
+      "tool_uses": 21,
+      "duration_ms": 444182,
+      "findings": "5 tenus, 2 en partie (escaliers à la chaleur, texte de nuit)"
     }
   ]
 }
