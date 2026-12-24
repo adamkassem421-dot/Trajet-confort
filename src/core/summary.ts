@@ -239,6 +239,10 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   const darkStreets = { documented: new Map<string, { len: number; at: LonLat; fromStart: number }>(), estimated: new Map<string, { len: number; at: LonLat; fromStart: number }>() };
   /** the steepest estimated piece left out of the headline figure as too short to be reliable */
   let shortSteep: { grade: number; length: number; at: LonLat } | null = null;
+  // the same for a short descent (verifier, RTE-008 tour 3: a short steep descent vanished in silence)
+  let shortSteepDown: { grade: number; length: number; at: LonLat } | null = null;
+  // unnamed dark pieces are grouped only while they follow each other, never added up across the trip
+  let unnamedRun = '';
   let openSpaceUnknown = 0; // park paths and squares: no sidewalk to measure
   let accessOk = 0; // metres meeting all accessibility constraints with documented data
   const warnings: Warning[] = [];
@@ -294,6 +298,8 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       const upSource = measured && up === docUp ? 'measured' : 'estimated';
       const downSource = measured && down === docDown ? 'measured' : 'estimated';
       if (kind !== EdgeKind.Stairs && !modelTrustUp && (!measured || modelUp > up) && modelUp > (shortSteep?.grade ?? 0)) shortSteep = { grade: modelUp, length: len, at: mid };
+      if (kind !== EdgeKind.Stairs && !modelTrustDown && (!measured || modelDown > down) && modelDown > (shortSteepDown?.grade ?? 0))
+        shortSteepDown = { grade: modelDown, length: len, at: mid };
       if (kind !== EdgeKind.Stairs) {
         if (trustUp && (!steepestUp || up > steepestUp.grade))
           steepestUp = { grade: up, source: upSource, at: mid, fromStart: length - len / 2, length: len, street: E.name[e] ? g.net.names[E.name[e]!] || undefined : undefined };
@@ -330,10 +336,13 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     if (cls === 'unlit') {
       const bucket = darkStreets[documented ? 'documented' : 'estimated'];
       const name = (E.name[e] ? g.net.names[E.name[e]!] : '') || '';
-      const seen = bucket.get(name);
+      if (!name && !unnamedRun) unnamedRun = `#${e}`;
+      const key = name || unnamedRun;
+      const seen = bucket.get(key);
       if (seen) seen.len += len;
-      else bucket.set(name, { len, at: mid, fromStart: length - len / 2 });
-    }
+      else bucket.set(key, { len, at: mid, fromStart: length - len / 2 });
+      if (name) unnamedRun = '';
+    } else unnamedRun = '';
     benches += E.benches[e]!;
     if (E.benches[e]! > 0) runWithoutBench = 0;
     else longestWithoutBench = Math.max(longestWithoutBench, (runWithoutBench += len));
@@ -380,9 +389,16 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
 
   // a short piece read steeper than the headline is not hidden: it is shown as uncertain
   const limit = profile.constraints.maxSlope ?? 8;
+  const limitDown = profile.constraints.maxDown ?? limit;
+  // a warning already placed at the same spot is enough; one elsewhere does not hide this one
+  const nearSlopeWarning = (at: LonLat) => warnings.some((w) => w.kind === 'slope' && w.at && haversine(w.at, at) < 40);
+  const shortLen = (m: number) => (m < 5 ? 'quelques mètres' : fmtDist(m));
   const short = shortSteep as { grade: number; length: number; at: LonLat } | null; // set inside the loop
-  if (short && short.grade > Math.max(limit, (steepestUp as RouteSummary['steepestUp'])?.grade ?? 0) && !warnings.some((w) => w.kind === 'slope'))
-    warnings.push({ kind: 'slope', text: `Pente estimée à ${fmtPct(short.grade)} sur un court passage (${fmtDist(short.length)}), donnée peu fiable : à vérifier`, at: short.at });
+  if (short && short.grade > Math.max(limit, (steepestUp as RouteSummary['steepestUp'])?.grade ?? 0) && !nearSlopeWarning(short.at))
+    warnings.push({ kind: 'slope', text: `Pente estimée à ${fmtPct(short.grade)} sur un court passage (${shortLen(short.length)}), donnée peu fiable : à vérifier`, at: short.at });
+  const shortDown = shortSteepDown as { grade: number; length: number; at: LonLat } | null;
+  if (shortDown && shortDown.grade > Math.max(limitDown, (steepestDown as RouteSummary['steepestDown'])?.grade ?? 0) && !nearSlopeWarning(shortDown.at))
+    warnings.push({ kind: 'slope', text: `Descente estimée à ${fmtPct(shortDown.grade)} sur un court passage (${shortLen(shortDown.length)}), donnée peu fiable : à vérifier`, at: shortDown.at });
 
   // group repeated "width to verify" into one warning with total length
   const widthUnknownLen = length - widthKnown - openSpaceUnknown;
@@ -395,20 +411,24 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   const heritage = heritageAlong(g, coords);
   // the total stays first (one named street must not suggest the rest is lit), then the longest
   // dark street with its distance from the start, and a point on the map
-  const darkWhere = (bucket: Map<string, { len: number; at: LonLat; fromStart: number }>) => {
+  const darkWhere = (bucket: Map<string, { len: number; at: LonLat; fromStart: number }>, total: number) => {
     const named = [...bucket.entries()].filter(([n]) => n).sort((a, b) => b[1].len - a[1].len)[0];
     const any = named ?? [...bucket.entries()].sort((a, b) => b[1].len - a[1].len)[0];
     if (!any) return { words: '', at: undefined as LonLat | undefined };
-    const [name, v] = any;
+    const [key, v] = any;
+    const name = key.startsWith('#') ? '' : key;
     const where = `à environ ${fmtDist(v.fromStart)} du départ`;
-    return { words: name ? `, dont ${fmtDist(v.len)} ${name}, ${where}` : `, la plus longue portion ${where}`, at: v.at };
+    // the whole dark length on one street is said once (night persona: « 70 m …, dont 70 m »)
+    const all = fmtDist(v.len) === fmtDist(total);
+    if (name) return { words: all ? ` : ${name}, ${where}` : `, dont ${fmtDist(v.len)} ${name}, ${where}`, at: v.at };
+    return { words: all ? `, sur une voie sans nom ${where}` : `, dont ${fmtDist(v.len)} sur une voie sans nom ${where}`, at: v.at };
   };
   if (dark && lighting.documentedUnlit > 30) {
-    const w = darkWhere(darkStreets.documented);
+    const w = darkWhere(darkStreets.documented, lighting.documentedUnlit);
     warnings.push({ kind: 'night', text: `${fmtDist(lighting.documentedUnlit)} sans éclairage public selon OpenStreetMap${w.words}`, at: w.at });
   }
   if (dark && lighting.estimatedUnlit > 30) {
-    const w = darkWhere(darkStreets.estimated);
+    const w = darkWhere(darkStreets.estimated, lighting.estimatedUnlit);
     warnings.push({ kind: 'night', text: `${fmtDist(lighting.estimatedUnlit)} probablement peu éclairés (estimation d’après le type de voie)${w.words}`, at: w.at });
   }
   if (dark && passages.size > 0) {

@@ -88,12 +88,16 @@ export function App() {
   // Each view gets its own document title; focus moves to the main region on navigation.
   useEffect(() => {
     setMenuOpen(false);
-    document.title = `${TITLES[page] ?? 'Page introuvable'} · Ton Trajet Confort`;
+    // the welcome page names its own question (« Question 2 sur 4 »); this effect runs after it (ACC-005)
+    if (page !== 'bienvenue') document.title = `${TITLES[page] ?? 'Page introuvable'} · Ton Trajet Confort`;
     if (first.current) {
       first.current = false;
       return;
     }
-    main.current?.focus();
+    // a plain focus() centres a tall page: with large text the home opened halfway down, past the
+    // form and the confirmation (found while fixing DES-011). Each view starts at its top instead.
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [page, param]);
 
   let view;
@@ -183,12 +187,13 @@ export function App() {
           </nav>
         </div>
       </header>
-      <main id="contenu" ref={main} tabIndex={-1} className={page === '' ? 'main main--planner' : 'main'}>
-        <Suspense fallback={<p className="page hint">Chargement…</p>}>{view}</Suspense>
-      </main>
+      {/* before the main region, so with large text it can sit in the page flow (DES-011) */}
       <div role="status" aria-live="polite" className={toast ? 'toast' : 'visually-hidden'}>
         {toast}
       </div>
+      <main id="contenu" ref={main} tabIndex={-1} className={page === '' ? 'main main--planner' : 'main'}>
+        <Suspense fallback={<p className="page hint">Chargement…</p>}>{view}</Suspense>
+      </main>
     </>
   );
 }

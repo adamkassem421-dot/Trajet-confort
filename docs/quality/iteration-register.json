@@ -460,7 +460,7 @@
     {
       "id": "iteration-010",
       "date": "2026-12-24",
-      "status": "in progress",
+      "status": "done",
       "objective": "Revue R-004 : accueil guidé (ouverture, une question par écran, invité ou compte), saison, et préparation de la ronde d’agents.",
       "level": 3,
       "level_note": "accueil visible + règle de routage",
@@ -471,32 +471,228 @@
         "plan": "tour 1 découverte (6 personas + designer + accessibilité, indépendants) ; tour 2 correction et contradiction (éclaireur d'idées, critique, personas concernés) ; tour 3 validation (vérificateur, re-tests)"
       },
       "personas": [
-        "PERSONA-NIGHT-TEEN-01",
-        "PERSONA-PARENT-HEAT-01",
-        "PERSONA-WHEELCHAIR-MANUAL-01",
         "PERSONA-BLIND-01",
         "PERSONA-ELDERLY-01",
-        "PERSONA-FRESH-01"
+        "PERSONA-FRESH-01",
+        "PERSONA-NIGHT-TEEN-01",
+        "PERSONA-PARENT-HEAT-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01"
       ],
-      "issues_retested": [],
+      "issues_retested": [
+        "PERS-007",
+        "PERS-008",
+        "ACC-004",
+        "PERS-009",
+        "UX-023",
+        "DES-011",
+        "ACC-005",
+        "ACC-006",
+        "TRUST-005",
+        "TRUST-006",
+        "TRUST-007",
+        "UX-024",
+        "TRUST-008",
+        "GUIDE-004",
+        "ACC-007",
+        "PERS-010",
+        "PERS-011",
+        "RTE-008"
+      ],
       "issues_new": [
+        "ACC-004",
+        "ACC-005",
+        "ACC-006",
+        "ACC-007",
+        "ACC-008",
+        "ACC-009",
+        "ACC-010",
+        "DES-011",
+        "DES-012",
+        "GUIDE-004",
+        "GUIDE-005",
+        "GUIDE-006",
+        "PERS-007",
+        "PERS-008",
+        "PERS-009",
+        "PERS-010",
+        "PERS-011",
+        "PERS-012",
+        "PERS-013",
+        "PERS-014",
+        "RTE-007",
+        "RTE-008",
+        "RTE-009",
+        "RTE-010",
+        "RTE-011",
+        "RTE-012",
+        "RTE-013",
+        "TRUST-005",
+        "TRUST-006",
+        "TRUST-007",
+        "TRUST-008",
+        "TRUST-009",
+        "TRUST-010",
         "UX-022",
-        "RTE-007"
+        "UX-023",
+        "UX-024",
+        "UX-025",
+        "UX-026",
+        "UX-027",
+        "UX-028",
+        "UX-029"
       ],
-      "verified_resolved": [],
+      "verified_resolved": [
+        "PERS-008",
+        "ACC-004",
+        "TRUST-005",
+        "TRUST-006",
+        "TRUST-007",
+        "UX-024",
+        "PERS-011"
+      ],
       "fixed": [
+        "ACC-004",
+        "ACC-005",
+        "ACC-006",
+        "ACC-007",
+        "ACC-008",
+        "DES-011",
+        "GUIDE-004",
+        "PERS-007",
+        "PERS-008",
+        "PERS-009",
+        "PERS-010",
+        "PERS-011",
+        "RTE-007",
+        "RTE-008",
+        "TRUST-005",
+        "TRUST-006",
+        "TRUST-007",
+        "TRUST-008",
+        "TRUST-009",
+        "TRUST-010",
         "UX-022",
-        "RTE-007"
+        "UX-023",
+        "UX-024",
+        "UX-028"
       ],
       "tests_added": [
         "tests/season.test.ts",
         "tests/router.test.ts (saison)",
-        "e2e accueil ×5"
+        "e2e accueil ×5",
+        "tests/methodology.test.ts (8)",
+        "tests/storage.test.ts (2)",
+        "tests/lines, compare, trip (+4)",
+        "e2e R-004 ×8 (Passer, rechargement, pente, guidage, été, logo, limite appliquée, message à 200 %)"
       ],
       "regressions": [],
-      "checks": "tsc OK ; vitest 188/188 ; playwright 109 passés, 3 ignorés ; registres OK ; banc trial.ts : 3 trajets changent (hiver : l’ombre des arbres n’est plus recherchée), expliqué.",
-      "stop_reason": "",
-      "next_action": "Feu vert d’Adam sur les rôles, puis ronde de tests par les agents (au plus 3 tours)."
+      "checks": "tsc OK ; vitest 204/204 ; playwright 125 passés, 3 ignorés ; registres OK ; banc : 1afa5bb → 1c5edef aucune durée ni ordre changé (vérificateur).",
+      "stop_reason": "Limite de 3 tours atteinte (décision d'Adam). Tout n'est pas vérifié : 13 correctifs attendent un nouvel essai, 2 points attendent une décision d'Adam (RTE-013, valeurs par défaut).",
+      "next_action": "Entretien Grill Me avec Adam (Q-006 à Q-010 + RTE-013), puis lot suivant : retester les 13 « Ready for retest », GUIDE-006, ACC-009, ACC-010.",
+      "rounds": [
+        {
+          "round": 1,
+          "kind": "découverte, agents indépendants",
+          "agents": 8,
+          "result": "56 constats triés (tri-tour1.md) ; 1 Critical : « Passer » perdait le fauteuil."
+        },
+        {
+          "round": 2,
+          "kind": "amélioration et contradiction",
+          "agents": 2,
+          "result": "éclaireur d'idées (options, 6 contradictions) et auditeur routage (25 % artefact, été sans effet, passages, hiver) ; 18 correctifs (commit 1c5edef)."
+        },
+        {
+          "round": 3,
+          "kind": "validation",
+          "agents": 5,
+          "result": "7 correctifs confirmés par deux agents indépendants, 11 partiels ou non tenus, 9 nouveaux constats ; 15 corrections de la session principale, à retester au prochain lot."
+        }
+      ],
+      "agent_evaluation": [
+        {
+          "agent": "ttc-verifier",
+          "tokens": 107066,
+          "findings": "18 verdicts + 3 régressions",
+          "confirmed": "effacement incomplet, étape héritée d'un autre trajet, descente courte, voies sans nom : tous confirmés dans le code",
+          "false_positives": 0,
+          "missed": "UX-023 dit tenu ; le designer a vu le défilement restauré au retour",
+          "value": "élevée"
+        },
+        {
+          "agent": "PERSONA-WHEELCHAIR-MANUAL-01",
+          "tokens": "91008 + 67559",
+          "findings": "tour 1 : le Critical ; tour 3 : 2 High (sortie par le logo, 8 % affiché)",
+          "confirmed": "tous",
+          "false_positives": "0 (virgule en locale C signalée elle-même comme artefact)",
+          "value": "élevée"
+        },
+        {
+          "agent": "PERSONA-BLIND-01",
+          "tokens": "76319 + 68031",
+          "findings": "titre d'onglet écrasé (cause exacte), annonce périmée, focus de reprise, liens « Détails »",
+          "confirmed": "tous ; note de confort : hypothèse",
+          "false_positives": 0,
+          "value": "élevée"
+        },
+        {
+          "agent": "PERSONA-PARENT-HEAT-01 + PERSONA-NIGHT-TEEN-01",
+          "tokens": "72423 + 62932 + 91600",
+          "findings": "tour 3 : DES-011 non tenu, TCL de nuit, trajet plus raide à la chaleur, « 0 m », guidage de nuit muet",
+          "confirmed": "tous ; RTE-013 reste une hypothèse de cause",
+          "false_positives": 0,
+          "value": "élevée"
+        },
+        {
+          "agent": "PERSONA-ELDERLY-01",
+          "tokens": 77272,
+          "findings": "grand texte, message sur le bouton",
+          "confirmed": "oui",
+          "false_positives": 0,
+          "value": "moyenne (pas de retest au tour 3)"
+        },
+        {
+          "agent": "ttc-fresh-reviewer",
+          "tokens": 43668,
+          "findings": "première visite",
+          "confirmed": "recoupe les autres",
+          "false_positives": 0,
+          "value": "moyenne, la moins chère"
+        },
+        {
+          "agent": "ttc-design-critic",
+          "tokens": "83138 + 76351",
+          "findings": "défilement, message, 200 %, contraste sombre",
+          "confirmed": "tous ; a montré que mon test elementFromPoint ne prouvait rien (pointer-events: none)",
+          "false_positives": "1 au tour 1 (compteur « 0/100 », artefact d'horloge figée)",
+          "value": "élevée"
+        },
+        {
+          "agent": "ttc-accessibility-checker",
+          "tokens": 126008,
+          "findings": "clavier, régions live, contraste",
+          "confirmed": "oui",
+          "false_positives": 0,
+          "value": "moyenne : le plus cher du tour 1, recoupe beaucoup la persona aveugle"
+        },
+        {
+          "agent": "ttc-ideas-scout",
+          "tokens": 116234,
+          "findings": "options par correctif, 6 contradictions",
+          "confirmed": "10 choix suivis",
+          "false_positives": "n/a",
+          "value": "moyenne"
+        },
+        {
+          "agent": "ttc-routing-auditor",
+          "tokens": 170536,
+          "findings": "25 % artefact, été sans effet, passages, ascenseurs, règle d'hiver",
+          "confirmed": "oui (banc rejoué par le vérificateur)",
+          "false_positives": 0,
+          "value": "élevée mais le plus cher"
+        }
+      ],
+      "agent_evaluation_notes": "Doublon : DES-011 signalé par 3 agents au tour 3. Aucune recherche web possible (sites refusés par le proxy) : la base de connaissances n'a pas grandi. Coût mesuré des 15 lancements : 1 330 145 jetons ; la conversation principale n'est pas mesurable ici."
     }
   ]
 }

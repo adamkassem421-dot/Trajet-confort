@@ -13,9 +13,9 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 ## Revue en cours
 - Revue : R-004, accueil guidé + ronde d'agents (Partie XXIII), demandée le 2026-12-24
 - Version : branche `ttc-accueil-guide`, PR 16, non fusionnée
-- Cycles : 0 sur 3 (iteration-010 en cours)
-- État : ronde d'agents en cours
-- Question ouverte : aucune pour l'instant (entretien Grill Me prévu à la fin de la ronde)
+- Cycles : 3 sur 3 (iteration-010 close le 2026-12-24 : 15 lancements d'agents, 1 330 145 jetons mesurés)
+- État : ronde terminée, rapport consolidé envoyé ; entretien Grill Me en cours
+- Question ouverte : pente par défaut en fauteuil (5 % ou 8 %), poussette et chaleur (RTE-013), passages de nuit, règle d'hiver, nouvelles idées (file Q-006 à Q-012)
 - Prédictions (écrites le 2026-12-24 avant la ronde, non montrées aux agents) :
   1. Adam trouvera l'ouverture de 2,7 s bien, mais voudra que « Bon retour » mène à quelque
      chose d'utile (dernier trajet, lieux enregistrés) plutôt qu'à l'accueil seul.

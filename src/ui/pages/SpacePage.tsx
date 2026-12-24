@@ -1,6 +1,7 @@
 import { PersonGlyph } from '../components/PersonGlyph';
 import { useEffect, useState } from 'react';
-import type { Identity, Personal } from '../../core/profiles';
+import { effectiveProfile, type Identity, type Personal } from '../../core/profiles';
+import { stricterThanAsked } from '../needsWords';
 import { accountsAvailable } from '../../services/community';
 import { clearAll } from '../../services/storage';
 import { NeedsFields } from '../components/NeedsFields';
@@ -267,8 +268,10 @@ function ModesSection() {
 }
 
 function NeedsSection() {
-  const { personal, setPersonal, notify } = useStore();
+  const { personal, setPersonal, notify, activeProfile } = useStore();
   const [draft, setDraft] = useState<Personal>(personal);
+  // a typed limit looser than the current mode's is said, never shown as if it applied (PERS-009)
+  const stricter = stricterThanAsked(draft, effectiveProfile(activeProfile, draft).constraints);
   useEffect(() => setDraft(personal), [personal]);
   const changed = JSON.stringify(draft) !== JSON.stringify(personal);
   function submit(e: React.FormEvent) {
@@ -308,6 +311,11 @@ function NeedsSection() {
         <h3>Besoins permanents</h3>
         <p className="hint">Ces besoins deviennent des contraintes strictes, appliquées à tous vos trajets quel que soit le mode. Ils ne changent qu’ici, quand vous enregistrez.</p>
         <NeedsFields value={draft} onChange={setDraft} />
+        {stricter && (
+          <p className="hint">
+            En mode « {activeProfile.label} », le mode choisi en ce moment, le calcul applique {stricter} : quand deux réglages diffèrent, le plus prudent l’emporte.
+          </p>
+        )}
         <div className="ask__actions">
           <button type="submit" className="btn" disabled={!changed} aria-describedby={changed ? undefined : 'needs-unchanged'}>
             Enregistrer mes besoins

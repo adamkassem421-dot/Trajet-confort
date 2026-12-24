@@ -26,3 +26,17 @@ own slope 8 % shown but 5 % routed; typing in slope field gives 15 %, summary st
 no "blocked here" in guidance, step lost on leaving; TCL option has no guidance, direction or walk-leg detail.
 Hypotheses: winter ice/cold matters for hands on push rims; backup plan (other line, paratransit) needed at a broken lift.
 Not tested: live lift status, real GPS, sunlight, gloves, web sources (proxy refused).
+
+## iteration-010 (tour 3, after fixes)
+Synthetic AI-assisted evaluation. 390x844, touch, light, winter night, guest first visit, FR keyboard.
+Journeys: welcome 4 Q + exits (keep, logo, hash, back), slope/width edit, Mon profil, planner line,
+Bellecour -> Croix-Rousse (TCL C13 / metro C, relax), -> Terreaux (details, guidance reload).
+Working: keep-answers button + message (PERS-007 main path); erase 5 type 8 (ACC-004, comma ok in FR);
+welcome says 5 % wins (PERS-009); no walking route with stairs; per-trip relax + undo, profile unchanged;
+metro C lift warning + tcl.fr link (new); guidance resume at step 2 after reload.
+Open: PERS-009 partial: planner "Toujours appliqué ... pente de 8 % au plus" while chair mode routes at 5 %;
+Mon profil no notice either. PERS-007 partial: back to welcome then "Chercher un trajet tout de suite"
+saves no-limit profile silently; logo/hash exit drops chair, route with 5 stair passages, no notice.
+PERS-006 partial: chair deduces 5 % not 8 % (Adam's open choice).
+Hypotheses: TCL still lacks direction and walk-leg detail (not retested as defect).
+Not tested: live lift status, real GPS, sunlight, gloves, 1280 px this round.

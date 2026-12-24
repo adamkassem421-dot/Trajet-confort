@@ -19,7 +19,10 @@ export const SHOW_MAP_EVENT = 'ttc:show-map';
  * walking and for rolling alike (UX-020). A rail option close in time is offered beside a bus (RTE-006).
  */
 export function TransitPanel({ transit, title, intro }: { transit: TransitView; title: string; intro?: string }) {
-  const { transitPick, setTransitPick, transitFocus, setTransitFocus, network } = useStore();
+  const { transitPick, setTransitPick, transitFocus, setTransitFocus, network, outcome } = useStore();
+  // late at night a line may have stopped: the site has no real timetable, so it says so (night persona, tour 3)
+  const hour = Number(outcome?.plan.time?.slice(0, 2));
+  const late = Number.isFinite(hour) && (hour >= 22 || hour < 5);
   const [lines, setLines] = useState<LinesFile | null>(null);
   useEffect(() => {
     let live = true;
@@ -111,6 +114,14 @@ export function TransitPanel({ transit, title, intro }: { transit: TransitView; 
         Arrêts déclarés accessibles par SYTRAL Mobilités{legs.some((l) => l.mode === 'métro' || l.mode === 'funiculaire') ? ', avec ascenseur pour le métro et le funiculaire' : ''}
         {stopsDate ? ` (données du ${frDate(stopsDate.slice(0, 10))})` : ''}. Le temps à bord est une estimation, sans les horaires réels.
       </p>
+      {late && (
+        <p className="status status--warn">
+          Tard le soir et la nuit, certaines lignes ne circulent plus : vérifiez que celle-ci passe encore à cette heure.{' '}
+          <a href="https://www.tcl.fr" target="_blank" rel="noreferrer">
+            Horaires sur tcl.fr
+          </a>
+        </p>
+      )}
       {t.startGap > GAP_SAID && (
         <p className="status status--warn">Le trajet praticable commence à {Math.round(t.startGap)} m du point de départ demandé : le passage entre les deux n’est pas documenté comme praticable avec vos réglages.</p>
       )}

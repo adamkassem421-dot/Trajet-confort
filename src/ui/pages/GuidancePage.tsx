@@ -12,7 +12,7 @@ import { ROUTE_COLOURS } from '../components/Results';
 import { RouteSwatch } from '../components/RouteSwatch';
 import { runPlan } from '../plan';
 import { nowPlan, useStore } from '../store';
-import { GUIDE_KEY, LAST_KEY, readSession, writeSession, type GuideResume, type LastTrip } from '../lastTrip';
+import { GUIDE_KEY, LAST_KEY, readSession, tripId, writeSession, type GuideResume, type LastTrip } from '../lastTrip';
 
 /**
  * check: the questions asked before GPS guidance (time, position)
@@ -35,7 +35,8 @@ export function GuidancePage({ index }: { index: number }) {
     // after a reload the trip is gone from memory, but this tab still knows it: offer to resume
     const last = readSession<LastTrip>(LAST_KEY);
     if (last?.plan.from && last.plan.to) {
-      const resume = readSession<GuideResume>(GUIDE_KEY);
+      const saved = readSession<GuideResume>(GUIDE_KEY);
+      const resume = saved?.trip === tripId(last.plan) ? saved : null;
       return (
         <div className="page">
           <h1>Guidage</h1>
@@ -49,7 +50,7 @@ export function GuidancePage({ index }: { index: number }) {
               type="button"
               className="btn btn--go"
               onClick={() => {
-                writeSession(GUIDE_KEY, { index, step: resume?.index === index ? resume.step : 0, pending: true } satisfies GuideResume);
+                writeSession(GUIDE_KEY, { index, step: resume?.index === index ? resume.step : 0, pending: true, trip: tripId(last.plan) } satisfies GuideResume);
                 location.hash = '#/';
               }}
             >
@@ -87,7 +88,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   // restarted on their own
   const [resumed] = useState(() => {
     const r = readSession<GuideResume>(GUIDE_KEY);
-    return r?.pending && r.index === index ? Math.min(r.step, route.steps.length - 1) : null;
+    return r?.pending && r.index === index && r.trip === tripId(store.outcome?.plan) ? Math.min(r.step, route.steps.length - 1) : null;
   });
   const [phase, setPhase] = useState<Phase>(resumed !== null ? 'steps' : 'ready');
   const [end, setEnd] = useState<TripEnd | null>(null);
@@ -105,7 +106,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
     if (resumed !== null) store.notify('Trajet recalculé : vérifiez que l’étape en cours correspond à l’endroit où vous êtes.');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (phase === 'steps') writeSession(GUIDE_KEY, { index, step: manualStep } satisfies GuideResume);
+    if (phase === 'steps') writeSession(GUIDE_KEY, { index, step: manualStep, trip: tripId(store.outcome?.plan) } satisfies GuideResume);
     else if (phase === 'done') writeSession(GUIDE_KEY, null);
   }, [phase, manualStep, index]);
   /** a passing GPS problem (timeout, no signal): guidance keeps waiting for the next fix */
@@ -377,7 +378,7 @@ function Guide({ route, index }: { route: RouteSummary; index: number }) {
   // with GPS too, the step being walked is kept, so a reload can resume there (without GPS)
   const walkingStep = phase === 'running' ? Math.max(0, next - 1) : -1;
   useEffect(() => {
-    if (walkingStep >= 0) writeSession(GUIDE_KEY, { index, step: walkingStep } satisfies GuideResume);
+    if (walkingStep >= 0) writeSession(GUIDE_KEY, { index, step: walkingStep, trip: tripId(store.outcome?.plan) } satisfies GuideResume);
   }, [walkingStep, index]);
   const remaining = Math.max(0, tracker.length - along);
   const remainingTime = (route.duration * remaining) / Math.max(1, tracker.length);

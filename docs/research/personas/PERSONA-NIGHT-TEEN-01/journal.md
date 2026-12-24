@@ -16,3 +16,11 @@ Ouverts (pas encore d'id, voir rapport iteration-010) :
 Hypothèses : passages/traboules fermés la nuit ; rechargement hors ligne non concluant.
 Non couvert : guidage avec GPS, lecteur d'écran, réseau lent, axe.
 Recherche web : bloquée par le proxy (403) ; seule base KB-001/004/005 utilisée.
+
+## iteration-010 (R-004 tour 3, returning, évaluation simulée)
+Conditions : 26/12 0 h 30, sombre, une main, 390×844 (+320 et texte 200 % pour le message), météo simulée. Preuves : evidence/iteration-010/PERSONA-NIGHT-TEEN-01/tour3/.
+Parcours : bienvenue, invité, 4 questions, Passer, réglages du jour, Bellecour→Croix-Rousse avec/sans options, détails, Pourquoi, guidage sans GPS, rechargement, Signaler, axe (0 violation sur résultats).
+Tenu : TRUST-006, TRUST-008 (détails), PERS-010, GUIDE-004 (N1, N2, N4, N6 réglés pour ce que j'ai vu ; N3 en partie).
+Non tenu : DES-011 à 200 % (message sur « Trouver mon trajet »).
+Ouverts : guidage muet sur portion sombre et passages (nouveau) ; TCL proposé à 0 h 30 sans dire si le métro circule (nouveau) ; carte résultat muette sur les passages ; N5 ; N7.
+Hypothèses : passages fermés la nuit ; métro arrêté à cette heure (non vérifié).

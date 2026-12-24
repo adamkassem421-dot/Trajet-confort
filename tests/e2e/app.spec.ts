@@ -450,6 +450,47 @@ test('R-004: a slope limit can be erased and typed again, and a stricter mode sa
   await expect(page.getByRole('complementary', { name: 'Ce que nous avons compris' })).toContainText('le plus prudent l’emporte');
 });
 
+test('R-004 tour 3: leaving the welcome by the logo keeps a wheelchair chosen at question 1', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await expect(page).toHaveTitle(/^Question 2 sur 4/);
+  await page.locator('a.wordmark').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Vos réponses sont gardées' })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}'));
+  expect(saved.rolling).toBe(true);
+  expect(saved.constraints.stairs).toBe('forbid');
+});
+
+test('R-004 tour 3: the home says the stricter slope that applies, not the one typed', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Modifier ces limites' }).click();
+  const slope = page.getByLabel('Pente maximale en %, montée et descente');
+  await slope.fill('8');
+  await slope.press('Tab');
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  await expect(page.locator('.trip-needs')).toContainText('applique une pente de 5\u00a0% au plus, plus prudent');
+});
+
+test('R-004 tour 3: with large text on a small phone the confirmation never covers the search button', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await firstVisit(page);
+  await page.addInitScript(() => localStorage.setItem('ttc:textScale', '2'));
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  const toast = page.locator('.toast');
+  await expect(toast).toBeVisible();
+  for (const y of [0, 300]) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    const a = await toast.boundingBox();
+    const b = await page.getByRole('button', { name: 'Trouver mon trajet' }).boundingBox();
+    expect(a && b && (a.y + a.height <= b.y || b.y + b.height <= a.y)).toBeTruthy();
+  }
+});
+
 test('R-004: a reload during step-by-step guidance offers to resume at the same step', async ({ page }) => {
   await plan(page, 'Bellecour', 'Terreaux');
   await page.locator('.route').first().getByRole('link', { name: 'Suivre le trajet' }).click();

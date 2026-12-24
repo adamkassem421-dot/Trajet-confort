@@ -19,12 +19,20 @@ export function save<T>(key: string, value: T): boolean {
   }
 }
 
-/** Removes everything this site stored on the device. */
+/** Removes everything this site stored on the device, this tab's copies included. */
 export function clearAll(): void {
   try {
     Object.keys(localStorage)
       .filter((k) => k.startsWith(PREFIX))
       .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* nothing stored */
+  }
+  // the tab's own copies too: last trip, guidance step, welcome draft (verifier, R-004 tour 3)
+  try {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith(PREFIX))
+      .forEach((k) => sessionStorage.removeItem(k));
   } catch {
     /* nothing stored */
   }

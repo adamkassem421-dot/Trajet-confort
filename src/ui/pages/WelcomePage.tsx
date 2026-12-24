@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { effectiveProfile, rollingConstraints, type Constraints, type PaceHabit, type Personal } from '../../core/profiles';
+import { effectiveProfile, rollingConstraints, type PaceHabit, type Personal } from '../../core/profiles';
 import { seasonAt } from '../../core/season';
 import { NeedsFields } from '../components/NeedsFields';
 import { ProfileIcon } from '../components/ProfileIcon';
 import { SEASON_TOGGLES, SEASON_WORDS } from '../components/SeasonNote';
 import { load, save } from '../../services/storage';
 import { useStore } from '../store';
+import { constraintWords, stricterThanAsked } from '../needsWords';
+
+export { constraintWords, stricterThanAsked };
 
 /**
  * A first visit, one question per screen (Adam, 24/12): welcome, situation, what would help,
@@ -36,32 +39,6 @@ const WAYS: { id: string; mode: string; label: string; hint: string; apply: (p: 
 
 const PACE_STEPS: PaceHabit[] = ['slow', 'usual', 'fast'];
 const PACE_WORDS: Record<PaceHabit, string> = { slow: 'Je prends mon temps', usual: 'Rythme habituel', fast: 'Souvent pressé', varies: 'Rythme habituel' };
-
-/**
- * When the mode is stricter than what the person typed (strictest wins, never relaxed in silence),
- * the applied value in words, so the screen never shows a limit that does not apply (fauteuil F2).
- */
-export function stricterThanAsked(p: Personal, applied: Constraints): string | null {
-  const asked = p.constraints;
-  const out: string[] = [];
-  if (asked.maxSlope !== null && applied.maxSlope !== null && applied.maxSlope < asked.maxSlope)
-    out.push(`une pente de ${applied.maxSlope.toLocaleString('fr-FR')}\u00a0% au plus`);
-  if (asked.minSidewalk !== null && applied.minSidewalk !== null && applied.minSidewalk > asked.minSidewalk)
-    out.push(`des trottoirs d’au moins ${applied.minSidewalk.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}\u00a0m`);
-  return out.length ? out.join(' et ') : null;
-}
-
-/** The strict limits in plain words, as the router will apply them. */
-export function constraintWords(c: Constraints, rolling: boolean, breaks: boolean): string[] {
-  const out: string[] = [];
-  if (c.stairs === 'forbid') out.push(rolling ? 'aucune marche ni escalier' : 'pas d’escaliers');
-  if (c.stairs === 'avoid') out.push('escaliers évités si possible');
-  if (c.maxSlope !== null) out.push(`pente de ${c.maxSlope.toLocaleString('fr-FR')}\u00a0% au plus${rolling ? ', en montée comme en descente' : ''}`);
-  if (c.minSidewalk !== null) out.push(`trottoirs d’au moins ${c.minSidewalk.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}\u00a0m`);
-  if (c.avoidRough) out.push('pavés évités');
-  if (breaks) out.push('des bancs sur le chemin');
-  return out;
-}
 
 const go = (step: WelcomeStep) => {
   location.hash = step ? `#/bienvenue/${step}` : '#/bienvenue';
@@ -101,19 +78,32 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // the steps visited in this tab, so « Retour » goes back in the browser history instead of adding to it
   const trail = useRef<WelcomeStep[]>([]);
+  // set once the page is left by « Passer » or the last button, which apply the answers themselves
+  const left = useRef(false);
   useEffect(() => {
     const t = trail.current;
     if (t.length >= 2 && t[t.length - 2] === step) t.pop();
     else if (t[t.length - 1] !== step) t.push(step);
     const i = QUESTIONS.indexOf(step);
     document.title = `${i >= 0 ? `Question ${i + 1} sur ${QUESTIONS.length} · ` : ''}Bienvenue · Ton Trajet Confort`;
-    // each question starts at the top: the progress and « Passer » stay in view (designer I2)
+    // each question starts at the top, also after « Retour » or the browser's back button: the
+    // progress and « Passer » stay in view (designer I2, UX-023 tour 3)
     window.scrollTo(0, 0);
+    // an announcement belongs to the screen it was made on (blind persona, ACC-006 tour 3)
+    setSaid('');
     // after the app's own focus move to the main region, which runs once this effect has
     // (on the first screen too, so every arrival lands on the page title, a11y P5)
     const id = window.setTimeout(() => heading.current?.focus({ preventScroll: true }), 0);
     return () => window.clearTimeout(id);
   }, [step]);
+  // the browser would otherwise restore the old scroll position after scrollTo(0, 0)
+  useEffect(() => {
+    const before = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    return () => {
+      history.scrollRestoration = before;
+    };
+  }, []);
   useEffect(() => {
     if (step === '') return;
     try {
@@ -133,6 +123,28 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
   const index = QUESTIONS.indexOf(step);
 
   /** Every change of an answer is said once, politely, for people who do not see the side panel change. */
+  // Leaving by the logo, a menu link or a typed address keeps the answers too: a wheelchair chosen
+  // at question 1 must never turn into a route with steps without a word (wheelchair persona, F2).
+  const latest = useRef({ chosen, personal, modeId, label: mode.label, store });
+  latest.current = { chosen, personal, modeId, label: mode.label, store };
+  useEffect(
+    () => () => {
+      // still on the welcome address: not an exit (a development double mount, for instance)
+      if (left.current || location.hash.startsWith('#/bienvenue')) return;
+      const l = latest.current;
+      const st = l.store;
+      if (!l.chosen) return;
+      clearDraft();
+      st.setPersonal({ ...l.personal, onboarding: st.personal.onboarding === 'done' ? 'done' : 'skipped' });
+      st.setActiveProfileId(l.modeId);
+      if (!st.shownModes.includes(l.modeId)) st.setShownModes([l.modeId, ...st.shownModes]);
+      st.notify(`Vos réponses sont gardées\u00a0: mode « ${l.label} ». Vous pouvez tout changer dans Mon profil.`);
+    },
+    // only when the page goes away
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   function setPersonal(next: Personal) {
     setPersonalState(next);
     const r = effectiveProfile(mode, next);
@@ -149,6 +161,7 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
     // start again from the stored needs, so changing one's mind undoes the previous deduction
     setPersonalState(w.apply({ ...store.personal, rolling: false, breaks: false, seasonal: personal.seasonal }));
     setWay(id);
+    setSaid('');
     go('besoins');
   }
   function toggle(key: 'breaks' | 'stairs' | 'rough', locked: boolean) {
@@ -159,15 +172,16 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
     if (key === 'rough') setPersonal({ ...personal, constraints: { ...c, avoidRough: !c.avoidRough } });
   }
   function skipAll() {
+    left.current = true;
     clearDraft();
     const keepDone = store.personal.onboarding === 'done';
-    if (step !== '' && chosen) {
+    if (chosen) {
       // the answers already given are applied, never dropped in silence (PERS-006: a wheelchair
       // chosen at question 1 must not become a route with stairs)
       store.setPersonal({ ...personal, onboarding: keepDone ? 'done' : 'skipped' });
       store.setActiveProfileId(modeId);
       if (!store.shownModes.includes(modeId)) store.setShownModes([modeId, ...store.shownModes]);
-      store.notify(`Vos réponses sont gardées : mode « ${mode.label} ». Vous pouvez tout changer dans Mon profil.`);
+      store.notify(`Vos réponses sont gardées\u00a0: mode « ${mode.label} ». Vous pouvez tout changer dans Mon profil.`);
     } else {
       store.setPersonal({ ...(step !== '' ? personal : store.personal), onboarding: keepDone ? 'done' : 'skipped' });
     }
@@ -191,6 +205,7 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
       save('demoAccount', { pseudo: chosenPseudo, createdAt: new Date().toISOString() });
       greet = greet || chosenPseudo;
     }
+    left.current = true;
     clearDraft();
     store.setIdentity({ ...store.identity, name: greet });
     store.setPersonal({ ...personal, onboarding: 'done' });
@@ -208,7 +223,7 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
     // aria-disabled rather than disabled: a keyboard or screen-reader user still meets what is already applied
     <button type="button" className="option-chip" aria-pressed={on || locked} aria-disabled={locked || undefined} onClick={() => toggle(key, locked)}>
       <span className="option-chip__tick" aria-hidden="true" />
-      {label}
+      <span className="option-chip__label">{label}</span>
       {locked && <small className="option-chip__note">déjà compris</small>}
     </button>
   );
@@ -433,7 +448,15 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
               <dd>
                 {personal.seasonal !== false || !SEASON_TOGGLES[season] ? seasonWords : 'La saison n’est pas prise en compte.'}
                 {SEASON_TOGGLES[season] && (
-                  <button type="button" className="link-btn" onClick={() => setPersonal({ ...personal, seasonal: personal.seasonal === false })}>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      const on = personal.seasonal === false;
+                      setPersonalState({ ...personal, seasonal: on });
+                      setSaid(on ? 'La saison est de nouveau prise en compte.' : 'La saison n’est pas prise en compte.');
+                    }}
+                  >
                     {personal.seasonal !== false ? 'Ne pas en tenir compte' : 'En tenir compte'}
                   </button>
                 )}

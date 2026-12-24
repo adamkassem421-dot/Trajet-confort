@@ -19,8 +19,9 @@ import { SeasonNote } from '../components/SeasonNote';
 import { resolvedTheme } from '../theme';
 import { nowPlan, useStore, type Plan, type When } from '../store';
 
-import { GUIDE_KEY, LAST_KEY, readSession, type GuideResume, type LastTrip } from '../lastTrip';
+import { GUIDE_KEY, LAST_KEY, readSession, tripId, writeSession, type GuideResume, type LastTrip } from '../lastTrip';
 import type { TripContext } from '../../core/profiles';
+import { stricterThanAsked } from '../needsWords';
 
 type Run = (p: Plan, w: When) => void;
 
@@ -213,7 +214,7 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
           </svg>
           {phase === 'night'
             ? 'Il fait nuit : les rues éclairées comptent davantage dans le calcul, sans rien à activer. L’éclairage vient d’OpenStreetMap et peut manquer.'
-            : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage, sans rien à activer.'}
+            : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage, sans rien à activer. L’éclairage vient d’OpenStreetMap et peut manquer.'}
         </p>
       )}
       <SeasonNote />
@@ -453,7 +454,10 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     void go(last.plan, last.when, false, last.context).then((ok) => {
       // « Reprendre le guidage » after a reload: the trip is back, so is the guidance
       const resume = readSession<GuideResume>(GUIDE_KEY);
-      if (ok && resume?.pending) location.hash = `#/guidage/${resume.index}`;
+      if (!resume?.pending) return;
+      if (ok && resume.trip === tripId(last.plan)) location.hash = `#/guidage/${resume.index}`;
+      // the trip could not be recalculated: no guidance opens later by surprise (verifier, GUIDE-004)
+      else writeSession(GUIDE_KEY, { ...resume, pending: false });
     });
   }, [network]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -500,6 +504,9 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
         if (p.from && p.to) addRecent({ at: new Date().toISOString(), from: p.from, to: p.to, modeId: activeProfile.id });
         try {
           sessionStorage.setItem(LAST_KEY, JSON.stringify({ plan: p, when: w, context: ctx } satisfies LastTrip));
+          // a saved guidance step belongs to one trip only
+          const g = readSession<GuideResume>(GUIDE_KEY);
+          if (g && g.trip !== tripId(p)) writeSession(GUIDE_KEY, null);
         } catch {
           /* private mode: the trip just won't survive a reload */
         }
@@ -569,6 +576,8 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
   const needModes = profiles.filter((p) => MOVING_NEEDS.includes(p.id));
   const todayCount = [context.tired, context.needBreaks, context.livelyStreets, context.avoidSteps].filter(Boolean).length;
   const needs = needsText(personal);
+  // the line never shows a limit that is not the one applied (wheelchair persona F1, PERS-009)
+  const stricter = stricterThanAsked(personal, effective.constraints);
 
   if (compact && outcome) {
     const kept = !!outcome.plan.to && places.some((p) => p.place.label === outcome.plan.to!.label);
@@ -792,7 +801,8 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
       )}
       {needs && (
         <p className="hint trip-needs">
-          Toujours appliqué : {needs}. <a href="#/profil">Mon profil</a>
+          Toujours appliqué : {needs}.
+          {stricter && ` Le mode « ${activeProfile.label} » applique ${stricter}, plus prudent.`} <a href="#/profil">Mon profil</a>
         </p>
       )}
 

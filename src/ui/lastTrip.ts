@@ -20,6 +20,13 @@ export interface GuideResume {
   step: number;
   /** set by « Reprendre le guidage »: the home recalculates the trip, then comes back here */
   pending?: boolean;
+  /** which trip the step belongs to, so another trip never inherits it (verifier, GUIDE-004 tour 3) */
+  trip?: string;
+}
+
+/** A trip's identity for this tab: its two place names. */
+export function tripId(plan: Pick<Plan, 'from' | 'to'> | null | undefined): string {
+  return plan?.from && plan.to ? `${plan.from.label} → ${plan.to.label}` : '';
 }
 
 export function readSession<T>(key: string): T | null {
