@@ -205,7 +205,8 @@ export class CostModel {
    * 24/12: visible clues, never a list of districts). Main roads keep some traffic; streets lined with
    * shops (PLU-H frontage) are busy while shops open, 7 h-20 h; restaurants and cafés until 23 h;
    * bars until 1 h (closing time of the arrêté préfectoral du Rhône 2022-02-17-00002); places
-   * open later until 4 h. Model choice, in the Excel « Paramètres et méthodes ».
+   * open later from 17 h until 4 h. Places whose opening hours say they close by 20 h are left
+   * out at build time; the day of the week is not taken into account. Model choice, in the Excel « Paramètres et méthodes ».
    */
   presence(e: number): number {
     const E = this.g.net.edges;
@@ -218,7 +219,7 @@ export class CostModel {
     const late = E.lateVenues?.[e] ?? 0;
     if (venues > 0 && h >= 11 && h < 23) p += Math.min(0.5, 0.25 * venues);
     if (bars > 0 && (h >= 17 || h < 1)) p += Math.min(0.5, 0.25 * bars);
-    if (late > 0 && (h >= 22 || h < 4)) p += Math.min(0.6, 0.3 * late);
+    if (late > 0 && (h >= 17 || h < 4)) p += Math.min(0.6, 0.3 * late);
     return Math.min(1, p);
   }
 
@@ -253,15 +254,20 @@ export class CostModel {
     let soft = 0; // seconds added by preferences
 
     // ---- 1. stairs
+    // heat and darkness make every other street weigh more; stairs weigh more too, so a profile
+    // that avoids stairs never takes more of them at night or in the heat (auditeur routage, RTE-014)
+    const lightNow = conditions.light ?? (conditions.night ? 'night' : 'day');
+    const heatEffort = heatEffortFactor(conditions.weather?.apparentTemperature ?? null, lightNow === 'day');
+    const stairsScale = heatEffort * (lightNow === 'night' ? 2 : lightNow === 'twilight' ? 1.5 : 1);
     if (stairs === StairsInfo.Verified) {
       if (c.stairs === 'forbid') forbidden = true;
-      else if (c.stairs === 'avoid') hard += time * PENALTY.avoidStairs + 60;
+      else if (c.stairs === 'avoid') hard += (time * PENALTY.avoidStairs + 60) * stairsScale;
     } else if (stairs === StairsInfo.Suspected) {
       if (c.stairs === 'forbid') {
-        hard += time * PENALTY.suspectedStairsForbid + 180;
+        hard += (time * PENALTY.suspectedStairsForbid + 180) * stairsScale;
         flags |= Flag.StairsToVerify;
       } else if (c.stairs === 'avoid') {
-        hard += time * PENALTY.toVerify + PENALTY.toVerifyFixed;
+        hard += (time * PENALTY.toVerify + PENALTY.toVerifyFixed) * stairsScale;
         flags |= Flag.StairsToVerify;
       }
     }
@@ -353,9 +359,7 @@ export class CostModel {
 
     // ---- 6. preferences
     const crit = profile.criteria;
-    const lightNow = conditions.light ?? (conditions.night ? 'night' : 'day');
     // in the heat a climb tires more, so shade cannot buy a steeper street (persona chaleur, RTE-013)
-    const heatEffort = heatEffortFactor(conditions.weather?.apparentTemperature ?? null, lightNow === 'day');
     const effortWeight = W(crit.effort) * (context.tired ? 2 : 1) * heatEffort;
     if (effortWeight > 0 && len > 0) {
       const effort = (profile.mobility === 'wheelchair' ? (fwd ? E.wheelAB[e]! : E.wheelBA[e]!) : fwd ? E.walkAB[e]! : E.walkBA[e]!) / 10;

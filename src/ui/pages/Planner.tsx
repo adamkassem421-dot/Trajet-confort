@@ -213,7 +213,7 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
             <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
           </svg>
           {phase === 'night'
-            ? 'Il fait nuit : le calcul préfère les rues éclairées, les grands axes et les rues où des bars ou des restaurants sont encore ouverts à cette heure, et évite les passages. Ces indices viennent d’OpenStreetMap et peuvent manquer.'
+            ? 'Il fait nuit : le calcul préfère les rues éclairées, les grands axes et les rues où des bars ou des restaurants ouvrent en général à cette heure, et évite les passages. Ces indices viennent de la Métropole de Lyon et d’OpenStreetMap, sans le jour de la semaine, et peuvent manquer.'
             : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage, sans rien à activer. L’éclairage vient d’OpenStreetMap et peut manquer.'}
         </p>
       )}

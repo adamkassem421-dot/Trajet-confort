@@ -307,15 +307,21 @@ async function main() {
     });
 
   // places that keep a street busy in the evening and at night (OpenStreetMap amenities)
-  const LATE = /-0[2-5]:\d\d|-01:[3-5]\d|24\/7/;
+  const LATE = /-0[2-7]:\d\d|-01:[3-5]\d|24\/7|00:00-24:00/;
+  // opening hours that say a place closes by 20 h every day it opens: it keeps no street busy after dark
+  const closesEarly = (hours: string) => {
+    const ranges = [...hours.matchAll(/(\d\d):(\d\d)-(\d\d):(\d\d)/g)].map((m) => [Number(m[1]) + Number(m[2]) / 60, Number(m[3]) + Number(m[4]) / 60] as const);
+    return ranges.length > 0 && ranges.every(([open, close]) => close > open && close <= 20);
+  };
   const outingPts = (outings.features as Feature<Point>[])
     .filter((f) => f.geometry)
     .map((f) => {
       const amenity = String(f.properties?.amenity ?? '');
       const hours = String(f.properties?.opening_hours ?? '');
-      const kind = amenity === 'nightclub' || LATE.test(hours) ? 2 : amenity === 'bar' || amenity === 'pub' || amenity === 'biergarten' ? 1 : 0;
+      const kind = amenity === 'nightclub' || LATE.test(hours) ? 2 : closesEarly(hours) ? -1 : amenity === 'bar' || amenity === 'pub' || amenity === 'biergarten' ? 1 : 0;
       return { xy: P(f.geometry.coordinates), kind };
-    });
+    })
+    .filter((o) => o.kind >= 0);
   const outingIdx = new Flatbush(Math.max(1, outingPts.length));
   for (const o of outingPts) outingIdx.add(o.xy[0], o.xy[1], o.xy[0], o.xy[1]);
   if (outingPts.length === 0) outingIdx.add(0, 0, 0, 0);

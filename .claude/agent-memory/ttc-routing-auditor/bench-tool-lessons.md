@@ -12,3 +12,6 @@ metadata:
 - Base run without touching `.git`: `git archive <ref> src scripts public/data package.json tsconfig.json | tar -x -C /tmp/...`, then symlink `node_modules`.
 - To simulate a cost option without editing sources, wrap `CostModel.prototype.evaluate` in the /tmp script.
 - `overpass-api.de` was unreachable through the proxy; do not count on live OSM tag checks.
+- Fixed trips (trial.ts, night comparison) miss rare breaks. Also fuzz about 250 seeded random pairs x all presets x day/heat/night, base vs head, and compare: verified and suspected stairs on the best route, `role: 'fastest'` time against the true fastest time, warning flags.
+- To claim "no gentler route exists", search with slopes over a threshold marked forbidden on the stored `maxUp` columns (patch a /tmp copy to export `dijkstra`); the router's own gentle search is not proof.
+- Attribute a changed route by ablating one rule at a time in a /tmp copy (global flags), and mutation-test new unit tests the same way.

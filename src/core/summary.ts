@@ -301,8 +301,9 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
       if (kind !== EdgeKind.Stairs && !modelTrustDown && (!measured || modelDown > down) && modelDown > (shortSteepDown?.grade ?? 0))
         shortSteepDown = { grade: modelDown, length: len, at: mid };
       if (kind !== EdgeKind.Stairs) {
-        if (trustUp && (!steepestUp || up > steepestUp.grade))
-          steepestUp = { grade: up, source: upSource, at: mid, fromStart: length - len / 2, length: len, street: E.name[e] ? g.net.names[E.name[e]!] || undefined : undefined };
+        const head = headlineUp(g.net, e, fwd);
+        if (head && (!steepestUp || head.grade > steepestUp.grade))
+          steepestUp = { grade: head.grade, source: head.source, at: mid, fromStart: length - len / 2, length: len, street: E.name[e] ? g.net.names[E.name[e]!] || undefined : undefined };
         if (trustDown && (!steepestDown || down > steepestDown.grade)) steepestDown = { grade: down, source: downSource, at: mid };
       }
     }
@@ -832,4 +833,27 @@ export function reliefLine(r: Pick<RouteSummary, 'climb' | 'steepestUp' | 'stair
   if (r.stairsVerified > 0) parts.push(r.stairsVerified === 1 ? '1 passage avec marches' : `${r.stairsVerified} passages avec marches`);
   if (r.stairsSuspected > 0) parts.push(r.stairsSuspected === 1 ? '1 passage avec marches possibles' : `${r.stairsSuspected} passages avec marches possibles`);
   return parts.length ? `${parts.join(' · ')}.` : null;
+}
+
+/**
+ * The climbing slope of one street as the route card shows it (« pente max »), in %, or null when
+ * the figure is not trustworthy enough to show (a short piece or a rise within the altitude
+ * model's error). Shared by the summary and the gentlest-route search, so both judge a street by
+ * the same figure (auditeur routage, RTE-013).
+ */
+export function headlineUp(net: Graph['net'], e: number, fwd: boolean): { grade: number; source: 'measured' | 'estimated' } | null {
+  const E = net.edges;
+  const src = E.slopeSource[e]!;
+  if (src === SlopeSource.None || E.kind[e] === EdgeKind.Stairs) return null;
+  const len = E.length[e]! / 10;
+  const measured = src === SlopeSource.GrandLyonMeasured;
+  const doc = E.slopeDocumented[e]! / 10;
+  const rise = (fwd ? E.climbAB[e]! : E.climbBA[e]!) / 10;
+  const fall = (fwd ? E.climbBA[e]! : E.climbAB[e]!) / 10;
+  const modelUp = (fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 10;
+  const modelTrust = len >= ESTIMATE_MIN_LENGTH && rise >= ESTIMATE_MIN_RISE;
+  const docUp = measured && rise > fall ? doc : 0;
+  const up = Math.max(docUp, measured && !modelTrust ? 0 : modelUp);
+  if (!(measured || modelTrust)) return null;
+  return { grade: up, source: measured && up === docUp ? 'measured' : 'estimated' };
 }

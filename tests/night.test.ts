@@ -17,7 +17,7 @@ const POS: Record<string, [number, number]> = {
   A: [4.83, 45.76], B: [4.8313, 45.76], C: [4.8326, 45.76],
   D: [4.83, 45.7591], E: [4.8313, 45.7591], F: [4.8326, 45.7591],
 };
-interface Spec { a: string; b: string; len?: number; traffic?: number; shops?: number; venues?: number; bars?: number; late?: number; name?: number }
+interface Spec { a: string; b: string; len?: number; traffic?: number; shops?: number; venues?: number; bars?: number; late?: number; name?: number; stairs?: StairsInfo; kind?: EdgeKind; climb?: number }
 
 function town(specs: Spec[], names: string[] = ['']): NetworkFile {
   const ids = Object.keys(POS);
@@ -32,11 +32,11 @@ function town(specs: Spec[], names: string[] = ['']): NetworkFile {
       a: col((s) => ids.indexOf(s.a)), b: col((s) => ids.indexOf(s.b)),
       geomStart: [0, ...specs.map((_, i) => i + 1)],
       geom: specs.flatMap((s) => POS[s.b]!.map((v) => Math.round(v * 1e6))),
-      length: col(len), kind: col(() => EdgeKind.Street), name: col((s) => s.name ?? 0),
-      walkAB: col(len), walkBA: col(len), wheelAB: col(len), wheelBA: col(len),
-      climbAB: col(() => 0), climbBA: col(() => 0), maxUpAB: col(() => 0), maxUpBA: col(() => 0),
+      length: col(len), kind: col((s) => s.kind ?? (s.stairs === StairsInfo.Verified ? EdgeKind.Stairs : EdgeKind.Street)), name: col((s) => s.name ?? 0),
+      walkAB: col((s) => len(s) * (1 + (s.climb ?? 0) / 10)), walkBA: col(len), wheelAB: col((s) => len(s) * (1 + (s.climb ?? 0) / 5)), wheelBA: col(len),
+      climbAB: col((s) => (s.climb ?? 0) * 10), climbBA: col(() => 0), maxUpAB: col(() => 0), maxUpBA: col(() => 0),
       slopeSource: col(() => SlopeSource.GrandLyonMeasured), slopeDocumented: col(() => 0),
-      stairs: col(() => StairsInfo.None), sidewalkMax: col(() => 20), sidewalkMin: col(() => 20),
+      stairs: col((s) => s.stairs ?? StairsInfo.None), sidewalkMax: col(() => 20), sidewalkMin: col(() => 20),
       surface: col(() => SurfaceClass.Smooth), speed: col(() => 30),
       traffic: col((s) => s.traffic ?? 0), shade: col(() => 0), heat: col(() => 2), benches: col(() => 0),
       lit: col(() => 1), accessPlan: col(() => 0), park: col(() => 0),
@@ -48,10 +48,10 @@ function town(specs: Spec[], names: string[] = ['']): NetworkFile {
 
 // Lyon local times in winter (UTC+1)
 const at = (hhmm: string) => new Date(`2026-12-20T${hhmm}:00+01:00`);
-const inputs = (when: Date, night: boolean) => ({
-  profile: presetById('quotidien'),
+const inputs = (when: Date, night: boolean, profile = presetById('quotidien'), apparent: number | null = null) => ({
+  profile,
   context: NO_CONTEXT,
-  conditions: { when, night, light: night ? ('night' as const) : ('day' as const), weather: null as WeatherAtTime | null },
+  conditions: { when, night, light: night ? ('night' as const) : ('day' as const), weather: (apparent === null ? null : { apparentTemperature: apparent }) as WeatherAtTime | null },
   works: [],
   reports: [],
 });
@@ -147,5 +147,61 @@ describe('passages after dark', () => {
   it('are still used at night when nothing else goes there', () => {
     const only = town([{ a: 'A', b: 'B', name: 1 }, { a: 'B', b: 'C', name: 1 }], names);
     expect(run(at('22:00'), true, only)).toBe('ABC');
+  });
+});
+
+describe('footpaths after dark', () => {
+  const net = town([
+    { a: 'A', b: 'B', kind: EdgeKind.Path },
+    { a: 'B', b: 'C', kind: EdgeKind.Path },
+    { a: 'A', b: 'D', len: 55 },
+    { a: 'D', b: 'E', len: 55 },
+    { a: 'E', b: 'F', len: 55 },
+    { a: 'F', b: 'C', len: 55 },
+  ]);
+  const run = (when: Date, night: boolean) => {
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(when, night));
+    if (!out.ok) throw new Error(out.message);
+    return path(g, out.routes[0]!.edges);
+  };
+  it('a footpath is taken by day and a street a little longer at night', () => {
+    expect(run(at('15:00'), false)).toBe('ABC');
+    expect(run(at('22:00'), true)).toBe('ADEFC');
+  });
+});
+
+describe('night and heat never buy more stairs for a profile that avoids them', () => {
+  // direct way: a verified staircase on a busy street with bars; way round: longer and empty
+  const LEN = 140; // long enough that the day avoids the stairs only just
+  const net = town([
+    { a: 'A', b: 'B', stairs: StairsInfo.Verified, traffic: 2, bars: 2 },
+    { a: 'B', b: 'C', traffic: 2, bars: 2 },
+    { a: 'A', b: 'D', len: LEN },
+    { a: 'D', b: 'E', len: LEN },
+    { a: 'E', b: 'F', len: LEN },
+    { a: 'F', b: 'C', len: LEN },
+  ]);
+  const profile = presetById('effort-limite');
+  const run = (when: Date, night: boolean, apparent: number | null = null) => {
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(when, night, profile, apparent));
+    if (!out.ok) throw new Error(out.message);
+    return path(g, out.routes[0]!.edges);
+  };
+  it('the stairs avoided by day stay avoided at night and in the heat', () => {
+    expect(run(at('15:00'), false)).toBe('ADEFC');
+    expect(run(at('23:00'), true)).toBe('ADEFC');
+    expect(run(at('15:00'), false, 34)).toBe('ADEFC');
+  });
+});
+
+describe('heat makes a climb weigh more', () => {
+  const net = town([{ a: 'A', b: 'B', climb: 8 }, { a: 'B', b: 'C' }]);
+  const g = new Graph(net);
+  const cost = (apparent: number) => new CostModel(g, inputs(at('14:00'), false, presetById('poussette'), apparent)).evaluate(0, true).cost;
+  it('the same climbing street costs more at 32 °C than at 18 °C, by day', () => {
+    expect(cost(32)).toBeGreaterThan(cost(18));
+    expect(cost(24)).toBeCloseTo(cost(18));
   });
 });

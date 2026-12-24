@@ -147,7 +147,7 @@ describe('planTrip', () => {
     const others = trip.walk.routes.filter((r) => r !== best);
     // the best route's steepest piece is gentler than the quicker route's
     for (const r of others) expect(best.steepestUp?.grade ?? 0).toBeLessThan(r.steepestUp?.grade ?? 100);
-    expect(best.steepestUp?.grade ?? 100).toBeLessThan(15);
+    expect(best.steepestUp?.grade ?? 100).toBeLessThan(12);
   });
 
   it('with a stroller in 32 °C heat, the way up stays as gentle as at 18 °C (RTE-013, Adam 24/12)', async () => {
@@ -164,6 +164,13 @@ describe('planTrip', () => {
     expect(gentlest(hot.walk.routes)).toBeLessThanOrEqual(gentlest(mild.walk.routes) + 0.5);
     const best = hot.walk.routes.find((r) => r.role === 'best')!;
     expect(best.steepestUp?.grade ?? 0).toBeLessThanOrEqual(gentlest(mild.walk.routes) + 0.5);
+  });
+
+  it('a route labelled « Le plus rapide » is never slower than another route shown (auditeur routage, iteration-011)', async () => {
+    const trip = await planTrip(network, request({ from: [4.824918, 45.747628], to: [4.84845, 45.759619], instant: '2026-12-16T22:30:00Z' }), fixed());
+    if (!trip.walk.ok) throw new Error('no route');
+    const fastest = trip.walk.routes.find((r) => r.role === 'fastest');
+    if (fastest) for (const r of trip.walk.routes) expect(fastest.duration).toBeLessThanOrEqual(r.duration);
   });
 
   it('a slope the Métropole measured is never replaced by a short altitude-model reading labelled « mesurée » (R-004)', async () => {

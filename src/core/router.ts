@@ -6,6 +6,7 @@ import { CostModel, type CostInputs, type EdgeEval } from './cost';
 import { edgeId, type Graph } from './graph';
 import type { LonLat } from './geo';
 import { haversine } from './geo';
+import { headlineUp } from './summary';
 
 export type RouteRole = 'best' | 'fastest' | 'alternative';
 
@@ -329,7 +330,10 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
   // to a shadier or quicker one; on a hill the total climb hardly changes, the steepness does)
   if (inputs.profile.criteria.effort > 0) {
     const climbOf = (e: number, fwd: boolean) => (fwd ? g.net.edges.climbAB[e]! : g.net.edges.climbBA[e]!) / 10;
-    const gradeOf = (e: number, fwd: boolean) => climbOf(e, fwd) / Math.max(g.net.edges.length[e]! / 10, 1);
+    // steepness of a street: its average grade, or its steepest stretch when that is known and
+    // steeper (what the route card shows as « pente max »; auditeur routage, RTE-013)
+    const gradeOf = (e: number, fwd: boolean) =>
+      Math.max(climbOf(e, fwd) / Math.max(g.net.edges.length[e]! / 10, 1), (headlineUp(g.net, e, fwd)?.grade ?? 0) / 100);
     const steepest = (edges: number[]) =>
       edges.reduce((m, s) => (g.net.edges.length[edgeId(s)]! / 10 >= GENTLE_MIN_PIECE_M ? Math.max(m, gradeOf(edgeId(s), s >= 0)) : m), 0);
     const totalClimb = (edges: number[]) => edges.reduce((sum, s) => sum + climbOf(edgeId(s), s >= 0), 0);
@@ -350,7 +354,8 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
       const strong = inputs.profile.criteria.effort >= 2;
       if (gentlerThanAll && gentle.time <= limit + (strong ? GENTLE_EXTRA_SECONDS : 0)) {
         const twin = twins.find((i) => routes[i]!.role !== 'best') ?? (strong ? twins[0] : undefined);
-        if (twin !== undefined) routes[twin] = { role: routes[twin]!.role, edges: gentleEdges, ...gentle, overDetourLimit: false };
+        // a slower gentle route never keeps the « fastest » label it replaces
+        if (twin !== undefined) routes[twin] = { role: routes[twin]!.role === 'fastest' ? 'alternative' : routes[twin]!.role, edges: gentleEdges, ...gentle, overDetourLimit: false };
         else if (!twins.length) {
           const entry: RawRoute = { role: 'alternative', edges: gentleEdges, ...gentle, overDetourLimit: false };
           const slot = routes.findIndex((r) => r.role === 'alternative');
@@ -368,7 +373,10 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
   };
   const freeEdges = dijkstra(g, fromNode, toNode, free);
   const referenceTime = Math.min(fastestTime, freeEdges ? measure(g, freeEdges, free).time : fastestTime);
-  for (const r of routes) r.overDetourLimit = r.time > Math.min(referenceTime * maxRatio, referenceTime + maxExtraMinutes * 60);
+  // said only when the constraints themselves force it: a gentler or busier way chosen by
+  // preference is not « imposed by your constraints » (auditeur routage, iteration-011)
+  const referenceCap = Math.min(referenceTime * maxRatio, referenceTime + maxExtraMinutes * 60);
+  for (const r of routes) r.overDetourLimit = r.time > referenceCap && hardTime > referenceCap;
 
   const snapFrom = haversine(req.from, g.nodeLonLat(fromNode));
   const snapTo = haversine(req.to, g.nodeLonLat(toNode));

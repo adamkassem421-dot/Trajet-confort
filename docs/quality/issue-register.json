@@ -2589,7 +2589,7 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "",
+      "notes": "Auditeur (1er passage) : « en partie » ; c'est un poids, pas une interdiction : le trajet mis en avant garde un passage dans 12/250 trajets de nuit tirés au hasard (6 avec une option sans passage). Règle sur les sentiers maintenant testée.",
       "last_tested": "iteration-011",
       "status": "Ready for retest",
       "id": "RTE-010",
@@ -2611,10 +2611,11 @@
         "Télécharger access/opening_hours d'OSM",
         "Garder + avertissement (fait, TRUST-008)"
       ],
-      "acceptance_criterion": "À définir avec Adam ; tout seuil reste une proposition.",
+      "acceptance_criterion": "Étant donné un trajet de nuit, quand un passage, une traboule, une cour ou une impasse peut être contourné par une rue dans la limite de détour, alors le trajet mis en avant le contourne ; s'il n'y a rien d'autre, il est utilisé et signalé.",
       "proposed_solution": "Décision d'Adam 24/12 (« les éviter sauf si c'est impossible ») : la nuit, passages, traboules, cours et impasses coûtent nettement plus (comme un parc la nuit) ; sentiers et chemins un peu plus. Toujours utilisés s'il n'y a rien d'autre.",
       "tests": [
-        "tests/night.test.ts : passages après la tombée de la nuit (3 cas)"
+        "tests/night.test.ts : passages après la tombée de la nuit (3 cas)",
+        "tests/night.test.ts : sentier de jour, rue la nuit"
       ],
       "fixed_by": "main session (orchestrator)"
     },
@@ -3130,9 +3131,10 @@
       "tests": [
         "tests/trip.test.ts : poussette 18 °C / 32 °C (RTE-013)",
         "tests/trip.test.ts : poussette, montée la plus douce",
-        "tests/season.test.ts : heatEffortFactor"
+        "tests/season.test.ts : heatEffortFactor",
+        "tests/night.test.ts : chaleur, même rue plus coûteuse à 32 °C"
       ],
-      "notes": "Résultat mesuré Terreaux → Croix-Rousse poussette : trajet mis en avant 32 min, pente max 14,1 %, 86 m de montée, à 18 °C comme à 32 °C (avant : 15,6 % à 32 °C). Reste au-dessus de 12 % : aucun trajet plus doux n'existe dans le réseau sur ce parcours (à vérifier par l'auditeur).",
+      "notes": "Auditeur routage (iteration-011, 1er passage) : « non vérifié » ; la recherche du trajet doux jugeait la pente moyenne et manquait un trajet plus doux, et la note « aucun trajet plus doux » était fausse. Corrigé : la recherche juge chaque rue avec la même pente que la carte (« pente max », headlineUp). Mesuré ensuite : Terreaux → Croix-Rousse poussette, trajet mis en avant 32 min, 11,5 %, 85 m, à 18 °C comme à 32 °C (avant : 14,1 %). Un test unitaire prouve maintenant l'effet de la chaleur sur le coût (tests/night.test.ts).",
       "fixed_by": "main session (orchestrator)"
     },
     {
@@ -3300,10 +3302,12 @@
       "acceptance_criterion": "Étant donné un trajet de nuit, quand une rue avec des lieux ouverts à cette heure ou un grand axe fait un petit détour, alors elle est préférée à une rue vide ; après la fermeture, le détour n'est plus pris ; le jour, rien ne change.",
       "proposed_solution": "Indice de fréquentation par tronçon et par heure : grands axes, linéaires commerciaux du PLU-H (7 h–20 h), restaurants et cafés OpenStreetMap (11 h–23 h), bars (17 h–1 h, arrêté préfectoral du Rhône), lieux ouverts tard (22 h–4 h). Une rue vide pèse plus la nuit. Formules dans l'Excel.",
       "tests": [
-        "tests/night.test.ts : 7 cas (heures d'ouverture, préférence la nuit, rien le jour)"
+        "tests/night.test.ts : 7 cas (heures d'ouverture, préférence la nuit, rien le jour)",
+        "tests/night.test.ts : escaliers évités de jour restent évités la nuit et à 34 °C",
+        "tests/trip.test.ts : « Le plus rapide » jamais plus lent"
       ],
       "fixed_by": "main session (orchestrator)",
-      "notes": "Limites dites : les zones PLU-H sont des rez-de-chaussée autorisés au commerce, pas des commerces ouverts ; 2 369 lieux OSM sur 3 712 ont des horaires. Les signalements « rue sombre » des personnes restent à faire (comptes)."
+      "notes": "Limites dites : les zones PLU-H sont des rez-de-chaussée autorisés au commerce, pas des commerces ouverts ; 2 369 lieux OSM sur 3 712 ont des horaires. Les signalements « rue sombre » des personnes restent à faire (comptes). Auditeur (1er passage) : « en partie ». Corrigé : les lieux dont les horaires disent qu'ils ferment avant 20 h ne comptent plus la nuit ; les lieux ouverts tard comptent dès 17 h ; texte du site plus juste (« ouvrent en général », Métropole et OpenStreetMap, sans le jour de la semaine) ; les escaliers évités ne sont plus « achetés » par la nuit ou la chaleur (pénalité escaliers ×2 la nuit, × facteur chaleur) ; l'étiquette « Le plus rapide » n'est plus donnée à un trajet plus lent ; l'avertissement « vos contraintes imposent un détour » ne vient plus des préférences."
     }
   ]
 }

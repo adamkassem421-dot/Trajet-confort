@@ -290,6 +290,16 @@
       "tool_uses": 17,
       "duration_ms": 460902,
       "findings": "1 tenu, 2 partiels, 1 non tenu, contraste sombre"
+    },
+    {
+      "iteration": "iteration-011",
+      "agent": "ttc-routing-auditor",
+      "persona": null,
+      "mode": "audit nuit, chaleur, trajet doux (f3cd101)",
+      "total_tokens": 141583,
+      "tool_uses": 28,
+      "duration_ms": 1710988,
+      "findings": "5 High, 4 Medium, 1 Low ; RTE-010 et RTE-014 en partie, RTE-013 non vérifié"
     }
   ]
 }
