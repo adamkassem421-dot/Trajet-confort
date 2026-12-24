@@ -16,6 +16,11 @@ automatique** → **re-test par quelqu'un d'autre que le correcteur** → **regi
 | `token-usage.json` | consommation **mesurée** de chaque agent (rapport de l'outil Agent) ; `null` quand l'environnement ne donne rien |
 | `coverage-matrix.json` | parcours × {tests auto, persona, humain} et conditions testées ; « none » = trou connu |
 | `impact-map.json` | fichiers → zones fonctionnelles → tests, niveau |
+| `methode-partie-xxiii.md` | **méthode permanente** (partie XXIII, 24/12) : commandes courtes, lot de 3 tours, étapes, carte des compétences, contrôles |
+| `consignes.json` | registre des consignes d'Adam : type, où elles sont appliquées, ce qu'elles remplacent |
+| `work-queue.json` | file de travail priorisée ; « Continue » prend le premier élément non bloqué |
+| `methode-historique.md` | historique des changements de méthode |
+| `../research/knowledge-base.json` | base de connaissances sourcée des personas (date, limite, confiance) |
 | `brief-coverage.md` | index des 112 sections du prompt maître : où c'est, ce qui a été vérifié, statut, manque, suite |
 | `methode-revue-adam.md` | méthode de revue d'Adam (§97–105) et entretien de fin de sprint (§107–111) |
 | `product-review-notes.md` | revue en cours (état, question ouverte), prédictions, leçons tirées des retours d'Adam |

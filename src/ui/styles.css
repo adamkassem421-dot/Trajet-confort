@@ -252,7 +252,9 @@ b {
 .skip-link {
   position: absolute;
   left: var(--s-2);
-  top: -4rem;
+  top: 0;
+  /* moved out of view by its own height, whatever the text size (it showed at 200 %) */
+  transform: translateY(calc(-100% - var(--s-2)));
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
@@ -261,7 +263,7 @@ b {
   z-index: 100;
 }
 .skip-link:focus {
-  top: var(--s-2);
+  transform: translateY(var(--s-2));
 }
 
 .hint {
@@ -1684,18 +1686,23 @@ th {
 .report-list p {
   margin: var(--s-1) 0 0;
 }
+/* The confirmation sits above the sticky search button, as wide as the screen allows (it used to be
+   squeezed into half the width, five lines tall, over « Trouver mon trajet »), and never takes a tap. */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: var(--s-5);
-  transform: translateX(-50%);
+  left: var(--s-4);
+  right: var(--s-4);
+  bottom: calc(54px + 2 * var(--s-4) + var(--s-2));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(40rem, calc(100% - 2 * var(--s-4)));
   background: var(--brand-deep);
   color: #fff;
   padding: 0.75rem 1.1rem;
   border-radius: var(--r-control);
   box-shadow: var(--shadow-2);
   z-index: 70;
-  max-width: calc(100% - 2rem);
+  pointer-events: none;
 }
 
 /* ================= home: a real welcome, the map on demand ================= */
@@ -3570,10 +3577,10 @@ h3 {
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
-.option-chip:hover:not(:disabled) {
+.option-chip:hover:not([aria-disabled="true"]) {
   border-color: var(--brand);
 }
-.option-chip:active:not(:disabled) {
+.option-chip:active:not([aria-disabled="true"]) {
   transform: scale(0.97);
 }
 .option-chip__tick {
@@ -3602,7 +3609,7 @@ h3 {
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg);
 }
-.option-chip:disabled {
+.option-chip[aria-disabled="true"] {
   cursor: default;
   opacity: 0.85;
 }
@@ -3624,7 +3631,7 @@ h3 {
   font-size: var(--step--1);
   font-weight: 600;
 }
-.option-chip[aria-pressed='true']:hover:not(:disabled) {
+.option-chip[aria-pressed="true"]:hover:not([aria-disabled="true"]) {
   background: var(--brand-tint);
 }
 .option-chip__note {
@@ -3780,9 +3787,31 @@ h3 {
 .way:active {
   transform: scale(0.99);
 }
-.way[aria-pressed='true'] {
+.way--chosen {
   border-color: var(--brand);
   background: var(--brand-tint);
+}
+.way small.way__current {
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+/* large text on a narrow screen: the pictogram goes above the words, so words keep their width */
+@media (max-width: 30rem) {
+  :root[data-text-scale='1.5'] .way,
+  :root[data-text-scale='2'] .way {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--s-3);
+  }
+  :root[data-text-scale='1.5'] .option-chips,
+  :root[data-text-scale='2'] .option-chips {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :root[data-text-scale='1.5'] .option-chip,
+  :root[data-text-scale='2'] .option-chip {
+    border-radius: var(--r-control);
+  }
 }
 .way:focus-visible {
   outline: 3px solid var(--focus);
@@ -3816,4 +3845,44 @@ h3 {
 :root[data-text-scale='1.5'] .welcome__aside,
 :root[data-text-scale='2'] .welcome__aside {
   position: static;
+}
+
+/* large text on a narrow screen (R-004, contrôle accessibilité P1): one column for the trip card,
+   fixed side margins, so the fields keep a usable width instead of 67 px */
+@media (max-width: 30rem) {
+  :root[data-text-scale='1.5'] .home,
+  :root[data-text-scale='2'] .home {
+    padding-inline: 12px;
+  }
+  :root[data-text-scale='1.5'] .trip-card,
+  :root[data-text-scale='2'] .trip-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 12px 4px;
+  }
+  :root[data-text-scale='1.5'] .trip-card > .field,
+  :root[data-text-scale='2'] .trip-card > .field {
+    grid-column: 1;
+  }
+  :root[data-text-scale='1.5'] .trip-card > .field::before,
+  :root[data-text-scale='1.5'] .trip-card > .field::after,
+  :root[data-text-scale='2'] .trip-card > .field::before,
+  :root[data-text-scale='2'] .trip-card > .field::after {
+    display: none;
+  }
+  :root[data-text-scale='1.5'] .trip-card .swap-btn,
+  :root[data-text-scale='2'] .trip-card .swap-btn {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+    margin: 0 0 8px;
+  }
+  :root[data-text-scale='1.5'] .trip-card input,
+  :root[data-text-scale='2'] .trip-card input {
+    padding-inline: 10px;
+  }
+  :root[data-text-scale='1.5'] .submit-bar,
+  :root[data-text-scale='2'] .submit-bar {
+    padding-inline: 12px;
+    margin-inline: -12px;
+  }
 }

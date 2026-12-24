@@ -14,3 +14,15 @@ Conditions: touch phone, light, keyboard Enter to search; map tiles blank in off
 Working: RTE-003 text path: no walking route, F2 offered (11 min), two sentences name the unknown stretches (25 m at start, 47 m at end) without relaxing; "Plus fatigué" is per-trip ("1 réglage pour ce trajet"), 11->12 min, profile unchanged; trip kept after relax click (same screen, URL #/).
 Open: RTE-003 (acceptance met by text; map side not judgeable offline, route line not visible); new: relax button writes profile maxSlope 5->8 permanently, no confirmation/announcement, result unchanged, then offers 11 %; map legend covered by "Revenir à la liste"/"Fond" buttons at 390 px.
 Hypotheses: tired flag gives no stated change in results; ttc:personal written lazily (only after a change).
+
+## iteration-010
+Returning user, new device (empty storage), guest, "En fauteuil roulant"; winter 28/12 10 h; 1280x800 + 390x844, light.
+Journeys: welcome 4 Q, corner edit, skip, Bellecour/Terreaux -> Croix-Rousse (Terreaux stands for Hôtel de Ville), TCL card,
+per-trip relax, lift report, guidance Bellecour -> Terreaux (steps + simulated GPS), return "Bon retour".
+Working: 4 questions, limits shown and editable; no walking route with stairs once saved; per-trip relax keeps profile and has undo
+(iteration-004 open item not reproduced); "Bon retour"; winter note; off-route "Recalculer depuis ma position".
+Open: PERS-006 not fixed. New (report): skip after "fauteuil" drops all limits -> route with stairs, 18 %;
+own slope 8 % shown but 5 % routed; typing in slope field gives 15 %, summary stays 5 %; reported broken lift ignored by TCL;
+no "blocked here" in guidance, step lost on leaving; TCL option has no guidance, direction or walk-leg detail.
+Hypotheses: winter ice/cold matters for hands on push rims; backup plan (other line, paratransit) needed at a broken lift.
+Not tested: live lift status, real GPS, sunlight, gloves, web sources (proxy refused).

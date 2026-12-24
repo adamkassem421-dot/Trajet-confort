@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import { Flag, workAccess } from '../src/core/cost';
 import { Graph, edgeId } from '../src/core/graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass, type NetworkFile } from '../src/core/network';
@@ -604,3 +605,48 @@ describe('UX-006: « adapté à vous » only when something was personalised', (
   });
 });
 
+/*
+ * Property-based tests (Part XXIII §6, fast-check): random towns and random preferences must never
+ * break a strict constraint. A failure prints the smallest town that breaks it.
+ */
+describe('properties: strict constraints hold for any town and any preferences', () => {
+  const edge = (a: string, b: string) =>
+    fc.record({
+      stairs: fc.constantFrom(StairsInfo.None, StairsInfo.Verified),
+      len: fc.integer({ min: 20, max: 400 }),
+      lit: fc.integer({ min: 0, max: 4 }),
+      shade: fc.integer({ min: 0, max: 100 }),
+      traffic: fc.integer({ min: 0, max: 3 }),
+    }).map((e) => ({ a, b, ...e }));
+  const towns = fc.tuple(edge('A', 'B'), edge('B', 'C'), edge('A', 'D'), edge('D', 'E'), edge('E', 'F'), edge('F', 'C'));
+  const weight = fc.constantFrom(0, 1, 2, 3) as fc.Arbitrary<0 | 1 | 2 | 3>;
+  const criteria = fc.record({ effort: weight, accessibility: weight, safety: weight, environment: weight, time: weight, green: weight, discovery: weight, calm: weight });
+
+  it('a wheelchair route never takes verified stairs, whatever the weights or the season', () => {
+    fc.assert(
+      fc.property(towns, criteria, fc.boolean(), (specs, crit, seasonal) => {
+        const net = town(specs);
+        const { g, out } = route(net, { ...presetById('fauteuil'), criteria: crit, seasonal });
+        if (!out.ok) return true; // saying « no compatible route » is allowed; a stair is not
+        for (const r of out.routes) for (const e of r.edges) expect(g.net.edges.stairs[e]).not.toBe(StairsInfo.Verified);
+        return true;
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it('every route starts at the start and ends at the destination', () => {
+    fc.assert(
+      fc.property(towns, criteria, (specs, crit) => {
+        const { g, out } = route(town(specs), { ...presetById('quotidien'), criteria: crit });
+        if (!out.ok) return true;
+        for (const r of out.routes) {
+          const path = nodesOf(g, r.edges);
+          expect(path.startsWith('A') && path.endsWith('C')).toBe(true);
+        }
+        return true;
+      }),
+      { numRuns: 150 },
+    );
+  });
+});

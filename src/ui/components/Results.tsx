@@ -173,7 +173,7 @@ function ComfortMark({ route }: { route: RouteSummary }) {
       <span className="mark__score">
         <b>{route.globalScore}</b>/100
       </span>
-      <span className="visually-hidden">, données {mix}. Le détail est dans « Voir les détails ».</span>
+      <span className="visually-hidden">, données {mix}. Le détail est dans « Détails ».</span>
     </span>
   );
 }
@@ -325,16 +325,18 @@ export function RouteDetails({ route, index, reasons, outcome, onInspect }: { ro
         <Relief key={route.id} points={route.relief} climb={route.climb} descent={route.descent} onInspect={onInspect} />
       </section>
 
-      {route.warnings.length > 0 && (
-        <section aria-labelledby="d-warn">
-          <h2 id="d-warn">À vérifier sur place</h2>
+      <section aria-labelledby="d-warn">
+        <h2 id="d-warn">À vérifier sur place</h2>
+        {route.warnings.length > 0 && (
           <ul className="warnings">
             {route.warnings.map((w) => (
               <li key={w.text}>{w.text}</li>
             ))}
           </ul>
-        </section>
-      )}
+        )}
+        {/* said once per trip, beside « 100 % documenté », so no one reads the crossings as checked (persona aveugle F3) */}
+        <p className="hint">Ce que nous ne connaissons pas : les passages piétons et leurs feux, les feux sonores et les bandes d’éveil au sol.</p>
+      </section>
 
       {(near || route.heritage.length > 0) && (
         <section aria-labelledby="d-near">
@@ -418,7 +420,7 @@ function amenitiesText(a: RouteSummary['amenities'], wheelchair: boolean): strin
     const closed = a.toilets - a.toiletsOpen - a.toiletsHoursUnknown;
     if (closed > 0) hours.push(`fermées à l’heure prévue : ${closed}`);
     if (hours.length) detail.push(hours.join(', '));
-    parts.push(`${plural(a.toilets, 'toilettes publiques', 'toilettes publiques')} (${detail.join(' ; ')})`);
+    parts.push(`${a.toilets === 1 ? 'des toilettes publiques' : `${a.toilets} toilettes publiques`} (${detail.join(' ; ')})`);
   } else parts.push('aucunes toilettes publiques');
   parts.push(a.fountains > 0 ? plural(a.fountains, 'point d’eau potable', 'points d’eau potable') : 'aucun point d’eau potable');
   return parts.join(', ');

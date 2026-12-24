@@ -386,7 +386,7 @@ test('PERS-006: a first visit greets, then asks one question per screen and show
   await expect(corner).toContainText('En fauteuil roulant');
   await expect(corner).toContainText('aucune marche');
   await expect(corner).toContainText('5 % au plus');
-  await expect(page.getByRole('button', { name: /Éviter les escaliers/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Éviter les escaliers/ })).toHaveAttribute('aria-disabled', 'true');
   await axe(page);
   const benches = page.getByRole('button', { name: 'Des bancs pour faire une pause' });
   await benches.click();
@@ -407,7 +407,58 @@ test('PERS-006: the browser back button goes back one question', async ({ page }
   await expect(page).toHaveURL(/besoins$/);
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quelle est votre situation ?');
-  await expect(page.getByRole('button', { name: /^Je me fatigue vite/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: /^Je me fatigue vite/ })).toContainText('Votre réponse actuelle');
+});
+
+test('R-004: « Passer » after choosing a wheelchair keeps the limits and says so', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Vos réponses sont gardées' })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}'));
+  expect(saved.rolling).toBe(true);
+  expect(saved.constraints.stairs).toBe('forbid');
+  await expect(page.getByText(/Toujours appliqué : en fauteuil roulant/)).toBeVisible();
+});
+
+test('R-004: a reload in the middle of the welcome keeps the answers given', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await expect(page).toHaveURL(/besoins$/);
+  await page.reload();
+  const corner = page.getByRole('complementary', { name: 'Ce que nous avons compris' });
+  await expect(corner).toContainText('En fauteuil roulant');
+  await expect(corner).toContainText('aucune marche');
+  // still nothing saved for good before the last button (the test harness itself marks a reload as a returning visit)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}').rolling)).toBeFalsy();
+});
+
+test('R-004: a slope limit can be erased and typed again, and a stricter mode says it wins', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Modifier ces limites' }).click();
+  const slope = page.getByLabel('Pente maximale en %, montée et descente');
+  await slope.click();
+  await slope.press('End');
+  await slope.press('Backspace');
+  await slope.pressSequentially('8');
+  await slope.press('Tab');
+  await expect(slope).toHaveValue('8');
+  await expect(page.getByRole('complementary', { name: 'Ce que nous avons compris' })).toContainText('le plus prudent l’emporte');
+});
+
+test('R-004: a reload during step-by-step guidance offers to resume at the same step', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
+  await page.locator('.route').first().getByRole('link', { name: 'Suivre le trajet' }).click();
+  await page.getByRole('button', { name: /sans GPS|étapes/i }).first().click();
+  await page.getByRole('button', { name: 'Étape suivante' }).click();
+  await expect(page.getByText(/^Étape 2 sur/)).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Reprendre le guidage' }).click();
+  await expect(page.getByText(/^Étape 2 sur/)).toBeVisible({ timeout: 30_000 });
 });
 
 test('the account path ends with a demonstration account, and the next visit says « Bon retour »', async ({ page }) => {
@@ -449,6 +500,14 @@ test('the season assumption is said beside the form and can be turned off', asyn
   await note.getByRole('button', { name: 'Ne pas tenir compte de la saison' }).click();
   await expect(note).toContainText('ne tiennent pas compte de la saison');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}').seasonal)).toBe(false);
+});
+
+test('R-004: in summer the season note says how shade weighs, with no button that would change nothing', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-07-15T15:00:00+02:00'));
+  await page.goto('/');
+  const note = page.getByRole('group', { name: 'Saison' });
+  await expect(note).toContainText('l’ombre des arbres pèse davantage');
+  await expect(note.getByRole('button')).toHaveCount(0);
 });
 
 test('a demonstration account stays on the device and says so', async ({ page }) => {

@@ -8,7 +8,7 @@ Où chaque user story se trouve dans la version 1, et ce qui reste à faire.
 | US | Besoin | État | Où dans le site |
 |---|---|---|---|
 | US-002 | Limiter l’effort physique | ✅ | Effort de Minetti (2002) tronçon par tronçon, pente la plus raide, relief coloré dans chaque carte de trajet |
-| US-017 | Sécurité la nuit | 🟡 | De nuit (aube et crépuscule civils), passages probablement peu éclairés évités et signalés ; l’éclairage public n’existe pas en données ouvertes, il est estimé et dit comme tel. Foule : option « rues fréquentées et éclairées ». Travaux : pris en compte |
+| US-017 | Sécurité la nuit | 🟡 | De nuit (aube et crépuscule civils), passages probablement peu éclairés évités et signalés ; l’éclairage public n’existe pas en données ouvertes, il est estimé et dit comme tel. Foule : non mesurée ; option « rues ouvertes à la circulation, plutôt que passages et sentiers » (type de rue). Portion sombre nommée avec sa distance du départ ; passages signalés la nuit (horaires inconnus). Travaux : pris en compte |
 | US-039 | Mes propres critères | ✅ | Mon profil : 5 critères (effort, accessibilité, sécurité, conditions, temps) sur 4 niveaux, limites obligatoires, « Voir plus » pour les critères secondaires |
 | US-042 | Profils enregistrés | ✅ | 6 profils sur l’appareil, message de confirmation à l’enregistrement, synchronisés avec un compte |
 | US-007 | Fauteuil : éviter l’inaccessible | ✅ | Escaliers exclus, pente 5 % et trottoir 1,40 m par défaut (arrêté de 2007), « à vérifier » quand la donnée manque ; sinon TCL accessible avec ascenseurs (une correspondance au plus) et lien vers l’état des ascenseurs |

@@ -129,6 +129,23 @@ describe('planTrip', () => {
     expect(trip.transit).toBeNull();
   });
 
+  it('at night, a dark part is placed: its street and distance from the start, and a point on the map (R-004, persona nuit N2)', async () => {
+    const trip = await planTrip(network, request({ from: [...PLACES.bellecour], to: [...PLACES.croixRousse], instant: '2026-12-25T23:30:00Z' }), fixed());
+    if (!trip.walk.ok) throw new Error('no route');
+    const dark = trip.walk.routes.flatMap((r) => r.warnings).filter((w) => w.kind === 'night' && /éclair/.test(w.text));
+    expect(dark.length).toBeGreaterThan(0);
+    for (const w of dark) {
+      expect(w.text).toMatch(/à environ .+ du départ/);
+      expect(w.at).toBeDefined();
+    }
+  });
+
+  it('a slope the Métropole measured is never replaced by a short altitude-model reading labelled « mesurée » (R-004)', async () => {
+    const trip = await planTrip(network, request({ from: [4.8335, 45.7676], to: [...PLACES.croixRousse], profile: presetById('poussette') }), fixed());
+    if (!trip.walk.ok) throw new Error('no route');
+    for (const r of trip.walk.routes) if (r.steepestUp?.source === 'measured') expect(r.steepestUp.grade).toBeLessThan(20);
+  });
+
   it('a short estimated slope on flat Place Bellecour is not shown as the steepest slope', async () => {
     const trip = await planTrip(network, request({ from: [4.831662, 45.757597], to: [4.833417, 45.767449] }), fixed());
     if (!trip.walk.ok) throw new Error('no route');

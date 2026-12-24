@@ -407,7 +407,7 @@ export function isUntouchedDefault(profile: Profile, context: TripContext): bool
 const TODAY_LABELS: [keyof TripContext, string][] = [
   ['tired', 'plus fatigué'],
   ['needBreaks', 'besoin de pauses'],
-  ['livelyStreets', 'rues fréquentées et éclairées'],
+  ['livelyStreets', 'rues ouvertes à la circulation'],
   ['avoidSteps', 'sans marches ni pavés'],
 ];
 

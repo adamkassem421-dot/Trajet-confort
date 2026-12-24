@@ -1,4 +1,48 @@
+import { useEffect, useState } from 'react';
 import { LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK, rollingConstraints, type Personal, type StairsRule } from '../../core/profiles';
+
+/**
+ * A number typed freely and bounded only when the person leaves the field: bounding on every key
+ * turned « 5 », erase, « 8 » into 15 (persona fauteuil F3). A value out of range is kept on screen
+ * until blur, then brought back inside the bounds.
+ */
+function NumberField({ id, min, max, step, value, fallback, onCommit, describedBy }: {
+  id: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  fallback: number;
+  onCommit: (n: number) => void;
+  describedBy?: string;
+}) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const bound = (n: number) => Math.min(max, Math.max(min, n));
+  return (
+    <input
+      id={id}
+      type="number"
+      inputMode="decimal"
+      min={min}
+      max={max}
+      step={step}
+      value={text}
+      aria-describedby={describedBy}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value.replace(',', '.'));
+        if (e.target.value !== '' && Number.isFinite(n) && n >= min && n <= max) onCommit(n);
+      }}
+      onBlur={() => {
+        const n = Number(text.replace(',', '.'));
+        const next = text === '' || !Number.isFinite(n) ? fallback : bound(n);
+        setText(String(next));
+        if (next !== value) onCommit(next);
+      }}
+    />
+  );
+}
 
 const STAIRS: [StairsRule, string][] = [
   ['allow', 'Pas de problème'],
@@ -50,18 +94,9 @@ export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Pe
       {c.maxSlope !== null && (
         <div className="field field--indent">
           <label htmlFor={`${idPrefix}-slope`}>{value.rolling ? 'Pente maximale en %, montée et descente' : 'Montée la plus raide acceptée, en %'}</label>
-          <input
-            id={`${idPrefix}-slope`}
-            type="number"
-            min={2}
-            max={15}
-            step={0.5}
-            value={c.maxSlope}
-            onChange={(e) => setC({ maxSlope: Math.min(15, Math.max(2, Number(e.target.value) || LEGAL_MAX_SLOPE)) })}
-            aria-describedby={`${idPrefix}-slope-hint`}
-          />
+          <NumberField id={`${idPrefix}-slope`} min={2} max={15} step={0.5} value={c.maxSlope} fallback={LEGAL_MAX_SLOPE} onCommit={(n) => setC({ maxSlope: n })} describedBy={`${idPrefix}-slope-hint`} />
           <p id={`${idPrefix}-slope-hint`} className="hint">
-            La norme de la voirie accessible est {LEGAL_MAX_SLOPE} %.
+            La norme de la voirie accessible est {LEGAL_MAX_SLOPE} %. Entre 2 et 15.
           </p>
         </div>
       )}
@@ -77,15 +112,7 @@ export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Pe
           {c.maxDown != null && (
             <div className="field field--indent">
               <label htmlFor={`${idPrefix}-down`}>Descente la plus raide acceptée, en %</label>
-              <input
-                id={`${idPrefix}-down`}
-                type="number"
-                min={2}
-                max={15}
-                step={0.5}
-                value={c.maxDown}
-                onChange={(e) => setC({ maxDown: Math.min(15, Math.max(2, Number(e.target.value) || LEGAL_MAX_SLOPE)) })}
-              />
+              <NumberField id={`${idPrefix}-down`} min={2} max={15} step={0.5} value={c.maxDown} fallback={LEGAL_MAX_SLOPE} onCommit={(n) => setC({ maxDown: n })} />
             </div>
           )}
         </>
@@ -97,18 +124,9 @@ export function NeedsFields({ value, onChange, idPrefix = 'needs' }: { value: Pe
       {c.minSidewalk !== null && (
         <div className="field field--indent">
           <label htmlFor={`${idPrefix}-width`}>Largeur minimale en mètres</label>
-          <input
-            id={`${idPrefix}-width`}
-            type="number"
-            min={0.8}
-            max={3}
-            step={0.1}
-            value={c.minSidewalk}
-            onChange={(e) => setC({ minSidewalk: Math.min(3, Math.max(0.8, Number(e.target.value) || LEGAL_MIN_SIDEWALK)) })}
-            aria-describedby={`${idPrefix}-width-hint`}
-          />
+          <NumberField id={`${idPrefix}-width`} min={0.8} max={3} step={0.1} value={c.minSidewalk} fallback={LEGAL_MIN_SIDEWALK} onCommit={(n) => setC({ minSidewalk: n })} describedBy={`${idPrefix}-width-hint`} />
           <p id={`${idPrefix}-width-hint`} className="hint">
-            La norme est {LEGAL_MIN_SIDEWALK.toLocaleString('fr-FR')} m libres d’obstacle.
+            La norme est {LEGAL_MIN_SIDEWALK.toLocaleString('fr-FR')} m libres d’obstacle. Entre 0,8 et 3.
           </p>
         </div>
       )}

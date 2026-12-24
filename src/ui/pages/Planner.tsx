@@ -19,12 +19,8 @@ import { SeasonNote } from '../components/SeasonNote';
 import { resolvedTheme } from '../theme';
 import { nowPlan, useStore, type Plan, type When } from '../store';
 
-/** The last search, kept for this tab only so a reload shows the same trip again. */
-const LAST_KEY = 'ttc:last-trip';
-interface LastTrip {
-  plan: Plan;
-  when: When;
-}
+import { GUIDE_KEY, LAST_KEY, readSession, type GuideResume, type LastTrip } from '../lastTrip';
+import type { TripContext } from '../../core/profiles';
 
 type Run = (p: Plan, w: When) => void;
 
@@ -215,7 +211,9 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
           </svg>
-          {phase === 'night' ? 'Il fait nuit : les rues éclairées comptent davantage dans le calcul.' : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage.'}
+          {phase === 'night'
+            ? 'Il fait nuit : les rues éclairées comptent davantage dans le calcul, sans rien à activer. L’éclairage vient d’OpenStreetMap et peut manquer.'
+            : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage, sans rien à activer.'}
         </p>
       )}
       <SeasonNote />
@@ -443,6 +441,7 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
       restored.current = last;
       setPlan(last.plan);
       setWhen(last.when);
+      if (last.context) setContext(last.context);
     } catch {
       /* ignore a damaged entry */
     }
@@ -451,7 +450,11 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
     if (!network || !restored.current) return;
     const last = restored.current;
     restored.current = null;
-    void go(last.plan, last.when, false);
+    void go(last.plan, last.when, false, last.context).then((ok) => {
+      // « Reprendre le guidage » after a reload: the trip is back, so is the guidance
+      const resume = readSession<GuideResume>(GUIDE_KEY);
+      if (ok && resume?.pending) location.hash = `#/guidage/${resume.index}`;
+    });
   }, [network]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // results follow the mode, the person's needs and this trip's settings: no stale routes after a change
@@ -477,40 +480,42 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
   }
 
   const runId = useRef(0);
-  async function go(p: Plan, w: When, moveFocus: boolean) {
+  async function go(p: Plan, w: When, moveFocus: boolean, ctxOverride?: TripContext): Promise<boolean> {
     const id = ++runId.current;
     setError(null);
     setBusy(true);
     try {
       // a limit loosened for one trip never carries over to another (review R-002)
-      let ctx = context;
+      let ctx = ctxOverride ?? context;
       if (ctx.relax && ctx.relax.trip !== tripKey(p)) {
         ctx = { ...ctx, relax: undefined };
         setContext(ctx);
       }
       const res = await runPlan(effectivePlan(p, w), activeProfile, effective, ctx, reports);
-      if (id !== runId.current) return; // a newer search has started: its answer wins
+      if (id !== runId.current) return false; // a newer search has started: its answer wins
       if (res.ok) {
         setOutcome({ ...res.outcome, when: w });
         // a re-run after a setting change keeps the form open, so a second box can be ticked straight after
         if (moveFocus) setEditing(false);
         if (p.from && p.to) addRecent({ at: new Date().toISOString(), from: p.from, to: p.to, modeId: activeProfile.id });
         try {
-          sessionStorage.setItem(LAST_KEY, JSON.stringify({ plan: p, when: w } satisfies LastTrip));
+          sessionStorage.setItem(LAST_KEY, JSON.stringify({ plan: p, when: w, context: ctx } satisfies LastTrip));
         } catch {
           /* private mode: the trip just won't survive a reload */
         }
+        return true;
       } else {
         setError({ message: res.message, field: res.field, code: res.code });
         if (res.field === 'time') setPickWhen(true);
         if (moveFocus) focusField(res.field);
       }
     } catch (err) {
-      if (id !== runId.current) return;
+      if (id !== runId.current) return false;
       setError({ message: `Le calcul a échoué : ${(err as Error).message}. Rechargez la page puis réessayez.` });
     } finally {
       if (id === runId.current) setBusy(false);
     }
+    return false;
   }
 
   function focusField(field?: string) {
@@ -772,9 +777,13 @@ function PlannerForm({ runRef }: { runRef: MutableRefObject<Run | null> }) {
             <span>Besoin de pauses : des bancs sur le chemin</span>
           </label>
           <label className="check">
-            <input type="checkbox" checked={context.livelyStreets} onChange={(e) => setContext({ ...context, livelyStreets: e.target.checked })} />
-            <span>Préférer des rues fréquentées et éclairées</span>
+            <input type="checkbox" checked={context.livelyStreets} onChange={(e) => setContext({ ...context, livelyStreets: e.target.checked })} aria-describedby="lively-hint" />
+            <span>Préférer les rues ouvertes à la circulation, plutôt que passages et sentiers</span>
           </label>
+          {/* the number of passers-by is not measured: only the kind of street is known (persona nuit N1) */}
+          <p id="lively-hint" className="hint field--indent">
+            Le nombre de passants n’est pas mesuré : nous nous fondons sur le type de rue.
+          </p>
           <label className="check">
             <input type="checkbox" checked={!!context.avoidSteps} onChange={(e) => setContext({ ...context, avoidSteps: e.target.checked })} />
             <span>Éviter les marches et les pavés aujourd’hui</span>

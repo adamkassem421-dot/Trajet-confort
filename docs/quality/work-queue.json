@@ -1,0 +1,16 @@
+{
+  "_note": "File de travail priorisée (§14). « Continue » prend le premier élément dont blocked_by est vide. blocked_by = \"adam\" : attend sa décision, ne jamais le faire sans lui. Mise à jour à la fin de chaque lot.",
+  "updated": "2026-12-24",
+  "items": [
+    { "id": "Q-001", "title": "Tour 3 de R-004 : vérificateur indépendant et nouveaux essais des personas touchés", "issues": ["PERS-007", "PERS-008", "ACC-004", "PERS-009", "GUIDE-004", "TRUST-005", "TRUST-008", "ACC-007", "DES-011"], "blocked_by": "" },
+    { "id": "Q-002", "title": "Ascenseur signalé en panne : le dire sur la carte transport, éviter la station si confirmé", "issues": ["RTE-009"], "blocked_by": "" },
+    { "id": "Q-003", "title": "Geste retour depuis les résultats sans quitter le site", "issues": ["UX-025"], "blocked_by": "" },
+    { "id": "Q-004", "title": "Repli transports : distance et pente par tronçon, contrainte nommée", "issues": ["UX-027"], "blocked_by": "" },
+    { "id": "Q-005", "title": "Image de partage à la nouvelle identité", "issues": ["DES-012"], "blocked_by": "" },
+    { "id": "Q-006", "title": "Limite fauteuil par défaut : 5 % (norme) ou 8 %", "issues": ["PERS-009"], "blocked_by": "adam" },
+    { "id": "Q-007", "title": "Poussette : avertir ou plafonner la pente (aucun seuil sourcé)", "issues": ["RTE-011"], "blocked_by": "adam" },
+    { "id": "Q-008", "title": "Nuit : pénaliser passages et sentiers, ou seulement avertir (fait)", "issues": ["RTE-010"], "blocked_by": "adam" },
+    { "id": "Q-009", "title": "Nouvelles idées à décider : « je vois mal », heure d'arrivée partagée, « je suis bloqué », eau et ombre sur la carte, enfants qui marchent, durée de l'ouverture au retour", "issues": ["PERS-012", "PERS-013", "GUIDE-005", "UX-026", "PERS-014"], "blocked_by": "adam" },
+    { "id": "Q-010", "title": "Règle d'hiver : un trajet à 4 escaliers passe devant pour Mon quotidien (Hôtel de Ville → Croix-Rousse)", "issues": ["RTE-012"], "blocked_by": "adam" }
+  ]
+}

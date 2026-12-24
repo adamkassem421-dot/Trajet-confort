@@ -233,6 +233,10 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   let trafficKnown = 0;
   let litKnown = 0;
   const lighting = { documentedLit: 0, documentedUnlit: 0, estimatedLit: 0, estimatedUnlit: 0, unknown: 0 };
+  /** named passages walked: their night opening hours are not in the data (auditeur routage R1) */
+  const passages = new Set<string>();
+  /** unlit metres per street, so the warning can say where the dark part is (persona nuit N2) */
+  const darkStreets = { documented: new Map<string, { len: number; at: LonLat; fromStart: number }>(), estimated: new Map<string, { len: number; at: LonLat; fromStart: number }>() };
   /** the steepest estimated piece left out of the headline figure as too short to be reliable */
   let shortSteep: { grade: number; length: number; at: LonLat } | null = null;
   let openSpaceUnknown = 0; // park paths and squares: no sidewalk to measure
@@ -268,21 +272,32 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
         slopeEstimated += len;
         slopeKnown += len * (len >= ESTIMATE_MIN_LENGTH ? CONFIDENCE.modelled : CONFIDENCE.estimated);
       }
-      const source = src === SlopeSource.GrandLyonMeasured ? 'measured' : 'estimated';
+      const measured = src === SlopeSource.GrandLyonMeasured;
       const doc = E.slopeDocumented[e]! / 10;
-      const up = Math.max((fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 10, src === SlopeSource.GrandLyonMeasured && (fwd ? E.climbAB[e]! : E.climbBA[e]!) > (fwd ? E.climbBA[e]! : E.climbAB[e]!) ? doc : 0);
-      const down = Math.max((fwd ? E.maxUpBA[e]! : E.maxUpAB[e]!) / 10, src === SlopeSource.GrandLyonMeasured && (fwd ? E.climbBA[e]! : E.climbAB[e]!) > (fwd ? E.climbAB[e]! : E.climbBA[e]!) ? doc : 0);
-      // an estimated slope on a short piece or a rise smaller than the altitude model's error is
-      // noise (22 % on a flat square): it still counts in the routing, not in the headline figure
+      // an altitude-model slope on a short piece or a rise smaller than the model's error is noise
+      // (22 % on a flat square): it still counts in the routing, not in the headline figure. On a
+      // street the Métropole measured, the headline is its figure; the altitude model only adds a
+      // steeper value where it is trustworthy, and that value is labelled estimated, never
+      // "measured" (auditeur routage R-004 : 25 % « mesurée » where the Métropole says 7 %).
       const rise = (fwd ? E.climbAB[e]! : E.climbBA[e]!) / 10;
       const fall = (fwd ? E.climbBA[e]! : E.climbAB[e]!) / 10;
-      const trustUp = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && rise >= ESTIMATE_MIN_RISE);
-      const trustDown = source === 'measured' || (len >= ESTIMATE_MIN_LENGTH && fall >= ESTIMATE_MIN_RISE);
-      if (kind !== EdgeKind.Stairs && !trustUp && up > (shortSteep?.grade ?? 0)) shortSteep = { grade: up, length: len, at: mid };
+      const modelUp = (fwd ? E.maxUpAB[e]! : E.maxUpBA[e]!) / 10;
+      const modelDown = (fwd ? E.maxUpBA[e]! : E.maxUpAB[e]!) / 10;
+      const modelTrustUp = len >= ESTIMATE_MIN_LENGTH && rise >= ESTIMATE_MIN_RISE;
+      const modelTrustDown = len >= ESTIMATE_MIN_LENGTH && fall >= ESTIMATE_MIN_RISE;
+      const docUp = measured && rise > fall ? doc : 0;
+      const docDown = measured && fall > rise ? doc : 0;
+      const up = Math.max(docUp, measured && !modelTrustUp ? 0 : modelUp);
+      const down = Math.max(docDown, measured && !modelTrustDown ? 0 : modelDown);
+      const trustUp = measured || modelTrustUp;
+      const trustDown = measured || modelTrustDown;
+      const upSource = measured && up === docUp ? 'measured' : 'estimated';
+      const downSource = measured && down === docDown ? 'measured' : 'estimated';
+      if (kind !== EdgeKind.Stairs && !modelTrustUp && (!measured || modelUp > up) && modelUp > (shortSteep?.grade ?? 0)) shortSteep = { grade: modelUp, length: len, at: mid };
       if (kind !== EdgeKind.Stairs) {
         if (trustUp && (!steepestUp || up > steepestUp.grade))
-          steepestUp = { grade: up, source, at: mid, fromStart: length - len / 2, length: len, street: E.name[e] ? g.net.names[E.name[e]!] || undefined : undefined };
-        if (trustDown && (!steepestDown || down > steepestDown.grade)) steepestDown = { grade: down, source, at: mid };
+          steepestUp = { grade: up, source: upSource, at: mid, fromStart: length - len / 2, length: len, street: E.name[e] ? g.net.names[E.name[e]!] || undefined : undefined };
+        if (trustDown && (!steepestDown || down > steepestDown.grade)) steepestDown = { grade: down, source: downSource, at: mid };
       }
     }
     const stairs = E.stairs[e]!;
@@ -310,6 +325,15 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     if (cls === 'unknown') lighting.unknown += len;
     else if (documented) lighting[cls === 'lit' ? 'documentedLit' : 'documentedUnlit'] += len;
     else lighting[cls === 'lit' ? 'estimatedLit' : 'estimatedUnlit'] += len;
+    const streetName = (E.name[e] ? g.net.names[E.name[e]!] : '') || '';
+    if (/^(Passage|Traboule|Cour) /i.test(streetName)) passages.add(streetName);
+    if (cls === 'unlit') {
+      const bucket = darkStreets[documented ? 'documented' : 'estimated'];
+      const name = (E.name[e] ? g.net.names[E.name[e]!] : '') || '';
+      const seen = bucket.get(name);
+      if (seen) seen.len += len;
+      else bucket.set(name, { len, at: mid, fromStart: length - len / 2 });
+    }
     benches += E.benches[e]!;
     if (E.benches[e]! > 0) runWithoutBench = 0;
     else longestWithoutBench = Math.max(longestWithoutBench, (runWithoutBench += len));
@@ -369,8 +393,28 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
   const dark = conditions.night || conditions.light === 'twilight';
   if (parkAtNight > 20) warnings.push({ kind: 'park', text: `${fmtDist(parkAtNight)} dans un parc ou un jardin : vérifiez qu’il est encore ouvert à cette heure` });
   const heritage = heritageAlong(g, coords);
-  if (dark && lighting.documentedUnlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(lighting.documentedUnlit)} sans éclairage public selon OpenStreetMap` });
-  if (dark && lighting.estimatedUnlit > 30) warnings.push({ kind: 'night', text: `${fmtDist(lighting.estimatedUnlit)} probablement peu éclairés (estimation d’après le type de voie)` });
+  // the total stays first (one named street must not suggest the rest is lit), then the longest
+  // dark street with its distance from the start, and a point on the map
+  const darkWhere = (bucket: Map<string, { len: number; at: LonLat; fromStart: number }>) => {
+    const named = [...bucket.entries()].filter(([n]) => n).sort((a, b) => b[1].len - a[1].len)[0];
+    const any = named ?? [...bucket.entries()].sort((a, b) => b[1].len - a[1].len)[0];
+    if (!any) return { words: '', at: undefined as LonLat | undefined };
+    const [name, v] = any;
+    const where = `à environ ${fmtDist(v.fromStart)} du départ`;
+    return { words: name ? `, dont ${fmtDist(v.len)} ${name}, ${where}` : `, la plus longue portion ${where}`, at: v.at };
+  };
+  if (dark && lighting.documentedUnlit > 30) {
+    const w = darkWhere(darkStreets.documented);
+    warnings.push({ kind: 'night', text: `${fmtDist(lighting.documentedUnlit)} sans éclairage public selon OpenStreetMap${w.words}`, at: w.at });
+  }
+  if (dark && lighting.estimatedUnlit > 30) {
+    const w = darkWhere(darkStreets.estimated);
+    warnings.push({ kind: 'night', text: `${fmtDist(lighting.estimatedUnlit)} probablement peu éclairés (estimation d’après le type de voie)${w.words}`, at: w.at });
+  }
+  if (dark && passages.size > 0) {
+    const list = [...passages].slice(0, 3).join(', ');
+    warnings.push({ kind: 'night', text: `${list}${passages.size > 3 ? ' et d’autres passages' : ''} : horaires d’ouverture la nuit inconnus, certains passages ferment` });
+  }
   if (raw.overDetourLimit)
     warnings.push({ kind: 'detour', text: 'Vos contraintes obligatoires imposent un détour plus long que votre limite habituelle.' });
 

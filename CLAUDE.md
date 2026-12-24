@@ -66,6 +66,18 @@ Registers (validate with `node scripts/ttc/check-registers.mjs`; the push hook r
 `issue-register.json` (stable ids `ACC-001`, `RTE-004`…), `iteration-register.json`,
 `token-usage.json` (measured only), `coverage-matrix.json`, `impact-map.json`.
 
+## Permanent method (Part XXIII + §14, Adam 24/12)
+`docs/quality/methode-partie-xxiii.md` is the single source; `consignes.json` traces
+every standing instruction (and what it superseded); `work-queue.json` is the queue.
+| Adam says | Do |
+|---|---|
+| « Continue », « On reprend » | status.mjs (drift check included), first unblocked work-queue item, the stages |
+| « Lance la prochaine itération », « Fais un tour » | one batch of ≤ 3 rounds: discovery (independent agents), improvement + challenge, validation |
+| a new rule or a correction | classify it in consignes.json (mark what it supersedes), then apply |
+| « on fait le bilan du sprint » | /ttc-sprint-review (live Grill Me) |
+Batch limit is 3 rounds (was 5). Agent board stays visible in the thread. Scheduling is
+proposed, never activated without Adam.
+
 ## Master brief (§1–112) and Adam's reviews
 - Adam's consolidated master prompt (Parts I–XXII) stays outside the public repo
   (`/mnt/project-files/ttc/brief/`). Index and status of every section:

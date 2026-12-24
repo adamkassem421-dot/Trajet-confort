@@ -467,9 +467,17 @@
       "budget": {
         "batch": "R-004",
         "max_cycles": 3,
-        "agent_runs_max": 10
+        "agent_runs_max": 16,
+        "plan": "tour 1 découverte (6 personas + designer + accessibilité, indépendants) ; tour 2 correction et contradiction (éclaireur d'idées, critique, personas concernés) ; tour 3 validation (vérificateur, re-tests)"
       },
-      "personas": [],
+      "personas": [
+        "PERSONA-NIGHT-TEEN-01",
+        "PERSONA-PARENT-HEAT-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-BLIND-01",
+        "PERSONA-ELDERLY-01",
+        "PERSONA-FRESH-01"
+      ],
       "issues_retested": [],
       "issues_new": [
         "UX-022",
