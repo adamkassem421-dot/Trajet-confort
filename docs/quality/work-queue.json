@@ -11,7 +11,8 @@
     { "id": "Q-004", "title": "Repli transports : distance et pente par tronçon, contrainte nommée", "issues": ["UX-027"], "blocked_by": "" },
     { "id": "Q-005", "title": "Image de partage à la nouvelle identité", "issues": ["DES-012"], "blocked_by": "" },
     { "id": "Q-007", "title": "Poussette : avertir ou plafonner la pente (aucun seuil sourcé)", "issues": ["RTE-011"], "blocked_by": "adam" },
-    { "id": "Q-009", "title": "Nouvelles idées à décider : « je vois mal », heure d'arrivée partagée, « je suis bloqué », eau et ombre sur la carte, enfants qui marchent, durée de l'ouverture au retour", "issues": ["PERS-012", "PERS-013", "GUIDE-005", "UX-026", "PERS-014"], "blocked_by": "adam" },
-    { "id": "Q-010", "title": "Règle d'hiver : un trajet à 4 escaliers passe devant pour Mon quotidien (Hôtel de Ville → Croix-Rousse)", "issues": ["RTE-012"], "blocked_by": "adam" }
+    { "id": "Q-015", "title": "Mode « je vois mal » à la première question, puis bouton « je suis bloqué » pendant le guidage (banc, arrêt accessible, recalcul)", "issues": ["PERS-012", "GUIDE-005"], "blocked_by": "" },
+    { "id": "Q-016", "title": "Partager son heure d'arrivée ; eau et ombre sur la carte et dans les étapes", "issues": ["PERS-013", "UX-026"], "blocked_by": "" },
+    { "id": "Q-009", "title": "Idée à décider : enfants qui marchent (allure, pauses)", "issues": ["PERS-014"], "blocked_by": "adam" }
   ]
 }

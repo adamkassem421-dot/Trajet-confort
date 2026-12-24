@@ -205,3 +205,30 @@ describe('heat makes a climb weigh more', () => {
     expect(cost(24)).toBeCloseTo(cost(18));
   });
 });
+
+describe('stairs and the weather, for everyone (Adam 24/12)', () => {
+  const LEN = 80; // the way round is 60 % longer: mild weather keeps the stairs
+  const net = town([
+    { a: 'A', b: 'B', stairs: StairsInfo.Verified },
+    { a: 'B', b: 'C' },
+    { a: 'A', b: 'D', len: LEN },
+    { a: 'D', b: 'E', len: LEN },
+    { a: 'E', b: 'F', len: LEN },
+    { a: 'F', b: 'C', len: LEN },
+  ]);
+  const run = (iso: string, apparent: number | null) => {
+    const g = new Graph(net);
+    const out = findRoutes(g, { from: POS.A!, to: POS.C! }, inputs(new Date(iso), false, presetById('quotidien'), apparent));
+    if (!out.ok) throw new Error(out.message);
+    return path(g, out.routes[0]!.edges);
+  };
+  it('a mild day keeps the short way with stairs', () => {
+    expect(run('2026-05-12T09:00:00Z', 18)).toBe('ABC');
+  });
+  it('in the cold the stairs count a little more', () => {
+    expect(run('2026-12-16T09:00:00Z', 2)).toBe('ADEFC');
+  });
+  it('in the heat of the afternoon too', () => {
+    expect(run('2026-07-16T13:00:00Z', 32)).toBe('ADEFC');
+  });
+});

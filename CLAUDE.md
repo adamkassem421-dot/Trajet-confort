@@ -75,8 +75,8 @@ every standing instruction (and what it superseded); `work-queue.json` is the qu
 | « Lance la prochaine itération », « Fais un tour » | one batch of ≤ 3 rounds: discovery (independent agents), improvement + challenge, validation |
 | a new rule or a correction | classify it in consignes.json (mark what it supersedes), then apply |
 | « on fait le bilan du sprint » | /ttc-sprint-review (live Grill Me) |
-Batch limit is 3 rounds (was 5). Agent board stays visible in the thread. Scheduling is
-proposed, never activated without Adam.
+Batch limit is 3 rounds (was 5). Agent board stays visible in the thread. Scheduled rounds (C-023):
+Wednesday automatic, Saturday only after Adam says yes on a card.
 
 ## Master brief (§1–112) and Adam's reviews
 - Adam's consolidated master prompt (Parts I–XXII) stays outside the public repo

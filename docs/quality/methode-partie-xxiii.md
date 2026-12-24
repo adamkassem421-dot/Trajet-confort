@@ -88,3 +88,11 @@ une proposition tant qu'Adam ne l'a pas validé.
 ## Planification (§12)
 Étudiée, proposée, jamais activée sans l'accord d'Adam. Ne jamais fabriquer du travail
 pour occuper une exécution planifiée.
+
+Activée le 24/12 avec l'accord d'Adam (C-023) :
+- **mercredi 9 h 33 (Paris)** : ronde automatique, un lot de 3 tours au plus sur les premiers
+  éléments non bloqués de `work-queue.json` ; un seul tour si la dernière ronde a beaucoup coûté ;
+- **samedi 9 h 58 (Paris)** : une carte demande d'abord à Adam s'il veut la ronde ; rien ne se
+  lance sans son choix.
+Dans les deux cas : branche et PR, jamais de fusion ni de publication sans sa carte, et rien
+à faire si la file est vide.

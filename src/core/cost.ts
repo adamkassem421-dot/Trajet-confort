@@ -419,6 +419,15 @@ export class CostModel {
       if (wet && surface === SurfaceClass.Rough) soft += time * 0.4 * envWeight;
       if (wet && stairs !== StairsInfo.None) soft += time * 0.3 * envWeight;
     }
+    // stairs and the weather, for everyone (Adam, 24/12). Cold: steps may be icy or slippery, so
+    // stairs count a little more. Heat: climbing stairs is an intense effort (about 7 to 9 METs
+    // against 3 to 4 for level walking, Compendium of Physical Activities), and health advice in a
+    // heatwave is to avoid intense effort, above all from 12 h to 18 h (sante.fr)
+    if (stairs !== StairsInfo.None && this.season !== null) {
+      const cold = t !== null ? t <= COLD_APPARENT : this.season === 'winter';
+      if (cold) soft += time * 0.4;
+      if (light === 'day' && t !== null && t >= HOT_APPARENT) soft += time * (this.hour >= 12 && this.hour < 18 ? 0.8 : 0.4);
+    }
 
     // green: parks and gardens count fully, street trees for half; parks only by day
     const greenWeight = W(crit.green ?? 0);

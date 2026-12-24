@@ -2694,7 +2694,7 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "",
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
       "last_tested": "iteration-010",
       "status": "New",
       "id": "UX-026",
@@ -2731,7 +2731,7 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "",
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
       "last_tested": "iteration-010",
       "status": "New",
       "id": "GUIDE-005",
@@ -2763,7 +2763,7 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "",
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
       "last_tested": "iteration-010",
       "status": "New",
       "id": "PERS-012",
@@ -2796,7 +2796,7 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "",
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
       "last_tested": "iteration-010",
       "status": "New",
       "id": "PERS-013",
@@ -2927,9 +2927,9 @@
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "notes": "",
-      "last_tested": "iteration-010",
-      "status": "New",
+      "notes": "Banc : Hôtel de Ville → Croix-Rousse, Mon quotidien en hiver : trajet mis en avant 20 min, 1 escalier connu + 2 possibles au lieu de 4 connus (19 min), mais pente max 17,7 % au lieu de 13,7 %. Preuves : /mnt/project-files/ttc/evidence/iteration-011/escaliers-meteo-*.txt",
+      "last_tested": "iteration-011",
+      "status": "Ready for retest",
       "id": "RTE-012",
       "severity": "Medium",
       "component": "Règle d'hiver",
@@ -2950,8 +2950,11 @@
         "Montrer l'option sans escaliers"
       ],
       "acceptance_criterion": "À juger avec Adam au vu du banc.",
-      "proposed_solution": "Hypothèse.",
-      "tests": []
+      "proposed_solution": "Décision d'Adam 24/12 (Q5 « quand il fait froid, les escaliers comptent un peu plus pour tout le monde ») : par froid (ressenti ≤ 5 °C, ou hiver sans météo) un escalier coûte 40 % de son temps en plus, pour tous les profils. Par forte chaleur de jour (Q4, recherche) : 40 % en plus, 80 % de 12 h à 18 h.",
+      "tests": [
+        "tests/night.test.ts : escaliers et météo (doux, froid, chaleur)"
+      ],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "kind": "issue",
