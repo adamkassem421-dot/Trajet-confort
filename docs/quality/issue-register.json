@@ -2590,8 +2590,8 @@
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
       "notes": "",
-      "last_tested": "iteration-010",
-      "status": "New",
+      "last_tested": "iteration-011",
+      "status": "Ready for retest",
       "id": "RTE-010",
       "severity": "Medium",
       "component": "Routage de nuit",
@@ -2612,8 +2612,11 @@
         "Garder + avertissement (fait, TRUST-008)"
       ],
       "acceptance_criterion": "À définir avec Adam ; tout seuil reste une proposition.",
-      "proposed_solution": "Proposition, pas un fait.",
-      "tests": []
+      "proposed_solution": "Décision d'Adam 24/12 (« les éviter sauf si c'est impossible ») : la nuit, passages, traboules, cours et impasses coûtent nettement plus (comme un parc la nuit) ; sentiers et chemins un peu plus. Toujours utilisés s'il n'y a rien d'autre.",
+      "tests": [
+        "tests/night.test.ts : passages après la tombée de la nuit (3 cas)"
+      ],
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "kind": "proposal",
@@ -3094,14 +3097,14 @@
       "notes": ""
     },
     {
-      "kind": "hypothesis",
+      "kind": "issue",
       "first_detected": "iteration-010",
       "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
       "regression_history": [],
-      "last_tested": "iteration-010",
+      "last_tested": "iteration-011",
       "id": "RTE-013",
       "severity": "High",
-      "status": "Confirmed",
+      "status": "Ready for retest",
       "component": "Poids de l’ombre et pente, poussette par forte chaleur",
       "feature_areas": [
         "routing",
@@ -3116,18 +3119,21 @@
       ],
       "problem": "Terreaux → Croix-Rousse en poussette : à 32 °C le trajet mis en avant monte jusqu'à 15 % (91 m), à 18 °C un trajet à 11 % (82 m) ; ce dernier n'est plus proposé par forte chaleur.",
       "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-PARENT-HEAT-01/tour3/",
-      "root_cause": "Hypothèse : le poids de l'ombre en été l'emporte sur la préférence de pente ; la diversité des 3 trajets ne garde pas le moins raide.",
+      "root_cause": "La chaleur ne rendait pas les montées plus pénibles dans le calcul, et la recherche des 3 trajets ne gardait pas toujours la montée la plus douce.",
       "alternatives": [
         "Garder le trajet le moins raide en alternative et dire « plus ombragé mais plus raide »",
         "Plafonner l'effet de l'ombre quand la pente dépasse la préférence",
         "Laisser tel quel et le dire"
       ],
       "acceptance_criterion": "Étant donné poussette et chaleur, quand le trajet ombragé est plus raide, alors l'alternative moins raide est proposée avec l'échange dit.",
-      "proposed_solution": "À trancher avec Adam (règle de routage).",
+      "proposed_solution": "Décision d'Adam 24/12 (« moins fatigant, plus pratique, selon les besoins ») : au-delà de 25 °C ressentis, l'effort de montée pèse 4 % de plus par degré (plafond ×1,6) ; pour les profils sensibles à l'effort, un trajet « le plus doux » est cherché et remplace son jumeau ou passe devant quand il est nettement moins raide. Formules dans l'Excel « Paramètres et méthodes ».",
       "tests": [
-        "vitest à écrire, 18 et 32 °C"
+        "tests/trip.test.ts : poussette 18 °C / 32 °C (RTE-013)",
+        "tests/trip.test.ts : poussette, montée la plus douce",
+        "tests/season.test.ts : heatEffortFactor"
       ],
-      "notes": "Non corrigé : touche une règle de calcul, décision d’Adam."
+      "notes": "Résultat mesuré Terreaux → Croix-Rousse poussette : trajet mis en avant 32 min, pente max 14,1 %, 86 m de montée, à 18 °C comme à 32 °C (avant : 15,6 % à 32 °C). Reste au-dessus de 12 % : aucun trajet plus doux n'existe dans le réseau sur ce parcours (à vérifier par l'auditeur).",
+      "fixed_by": "main session (orchestrator)"
     },
     {
       "kind": "issue",
@@ -3260,6 +3266,44 @@
       "proposed_solution": "À examiner (auditeur routage).",
       "tests": [],
       "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-011",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-011",
+      "id": "RTE-014",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Nuit : rues fréquentées à cette heure",
+      "feature_areas": [
+        "routing",
+        "night",
+        "data"
+      ],
+      "found_by": "revue d'Adam (Grill Me 24/12, Q3)",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "related_user_stories": [
+        "US-012"
+      ],
+      "problem": "La nuit, le calcul ne savait pas quelles rues sont encore fréquentées : il ne connaissait que l'éclairage et le trafic.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-011/nuit/ (avant.txt, apres.txt : 5 trajets × 2 profils × 21 h 30, 0 h 30, 2 h 30)",
+      "root_cause": "Aucune donnée de commerces ni de lieux ouverts le soir dans le réseau.",
+      "alternatives": [
+        "Liste de quartiers à éviter (rejeté par Adam : stigmatisant)",
+        "Chiffres de délinquance (rejeté : seulement à l'échelle de la commune)",
+        "Indices visibles et signalements (choisi par Adam sur la carte du 24/12)"
+      ],
+      "acceptance_criterion": "Étant donné un trajet de nuit, quand une rue avec des lieux ouverts à cette heure ou un grand axe fait un petit détour, alors elle est préférée à une rue vide ; après la fermeture, le détour n'est plus pris ; le jour, rien ne change.",
+      "proposed_solution": "Indice de fréquentation par tronçon et par heure : grands axes, linéaires commerciaux du PLU-H (7 h–20 h), restaurants et cafés OpenStreetMap (11 h–23 h), bars (17 h–1 h, arrêté préfectoral du Rhône), lieux ouverts tard (22 h–4 h). Une rue vide pèse plus la nuit. Formules dans l'Excel.",
+      "tests": [
+        "tests/night.test.ts : 7 cas (heures d'ouverture, préférence la nuit, rien le jour)"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Limites dites : les zones PLU-H sont des rez-de-chaussée autorisés au commerce, pas des commerces ouverts ; 2 369 lieux OSM sur 3 712 ont des horaires. Les signalements « rue sombre » des personnes restent à faire (comptes)."
     }
   ]
 }

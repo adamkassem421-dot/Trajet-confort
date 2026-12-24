@@ -14,3 +14,14 @@ describe('seasonAt (Europe/Paris months)', () => {
     expect(seasonAt(new Date('2026-11-30T23:30:00Z'))).toBe('winter');
   });
 });
+
+describe('heat and climbing (Adam 24/12: « moins fatigant »)', () => {
+  it('a climb counts more in the heat, by day only, and the surcharge is capped', async () => {
+    const { heatEffortFactor, HEAT_EFFORT_MAX } = await import('../src/core/season');
+    expect(heatEffortFactor(24, true)).toBe(1);
+    expect(heatEffortFactor(30, true)).toBeCloseTo(1.2);
+    expect(heatEffortFactor(45, true)).toBe(HEAT_EFFORT_MAX);
+    expect(heatEffortFactor(35, false)).toBe(1);
+    expect(heatEffortFactor(null, true)).toBe(1);
+  });
+});

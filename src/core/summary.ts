@@ -4,7 +4,7 @@
  * step-by-step directions and the comparison that explains the recommendation.
  */
 import { routeAmenities, type RouteAmenities } from './amenities';
-import { CostModel, Flag, litClass, litDocumented, workAccess, type CostInputs } from './cost';
+import { CostModel, Flag, litClass, litDocumented, PASSAGE_NAME, workAccess, type CostInputs } from './cost';
 import { edgeId, type Graph } from './graph';
 import { haversine, LocalProjection, turnAngle, type LonLat } from './geo';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
@@ -332,7 +332,7 @@ export function summarize(g: Graph, raw: RawRoute, inputs: CostInputs, index: nu
     else if (documented) lighting[cls === 'lit' ? 'documentedLit' : 'documentedUnlit'] += len;
     else lighting[cls === 'lit' ? 'estimatedLit' : 'estimatedUnlit'] += len;
     const streetName = (E.name[e] ? g.net.names[E.name[e]!] : '') || '';
-    if (/^(Passage|Traboule|Cour) /i.test(streetName)) passages.add(streetName);
+    if (PASSAGE_NAME.test(streetName)) passages.add(streetName);
     if (cls === 'unlit') {
       const bucket = darkStreets[documented ? 'documented' : 'estimated'];
       const name = (E.name[e] ? g.net.names[E.name[e]!] : '') || '';

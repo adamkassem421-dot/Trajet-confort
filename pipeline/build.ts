@@ -128,6 +128,8 @@ async function main() {
   const parks = await optional('gl-parcs');
   const tourism = await optional('gl-lieux-tourisme');
   const osmLit = await optional('osm-eclairage');
+  const frontage = await optional('gl-commerces');
+  const outings = await optional('osm-sorties');
 
   const inseeSet = new Set(area.insee);
 
@@ -282,6 +284,43 @@ async function main() {
   if (heritage.length === 0) heritageIdx.add(0, 0, 0, 0);
   heritageIdx.finish();
 
+  // PLU-H commercial frontage: polygons along building fronts, so a street counts when its
+  // centreline passes within FRONTAGE_M of one (the polygon sits a few metres from the axis)
+  const FRONTAGE_M = 14;
+  const frontSegs: [number, number, number, number][] = [];
+  for (const f of frontage.features as Feature<Polygon | MultiPolygon>[]) {
+    if (!f.geometry) continue;
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    for (const poly of polys) {
+      const ring = poly[0]!.map((c) => P(c));
+      for (let k = 1; k < ring.length; k++) frontSegs.push([ring[k - 1]![0], ring[k - 1]![1], ring[k]![0], ring[k]![1]]);
+    }
+  }
+  const frontIdx = new Flatbush(Math.max(1, frontSegs.length));
+  for (const [ax, ay, bx, by] of frontSegs) frontIdx.add(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by));
+  if (frontSegs.length === 0) frontIdx.add(0, 0, 0, 0);
+  frontIdx.finish();
+  const nearFrontage = (x: number, y: number) =>
+    frontIdx.search(x - FRONTAGE_M, y - FRONTAGE_M, x + FRONTAGE_M, y + FRONTAGE_M).some((i) => {
+      const sg = frontSegs[i];
+      return !!sg && pointSegment(x, y, sg[0], sg[1], sg[2], sg[3])[0] <= FRONTAGE_M;
+    });
+
+  // places that keep a street busy in the evening and at night (OpenStreetMap amenities)
+  const LATE = /-0[2-5]:\d\d|-01:[3-5]\d|24\/7/;
+  const outingPts = (outings.features as Feature<Point>[])
+    .filter((f) => f.geometry)
+    .map((f) => {
+      const amenity = String(f.properties?.amenity ?? '');
+      const hours = String(f.properties?.opening_hours ?? '');
+      const kind = amenity === 'nightclub' || LATE.test(hours) ? 2 : amenity === 'bar' || amenity === 'pub' || amenity === 'biergarten' ? 1 : 0;
+      return { xy: P(f.geometry.coordinates), kind };
+    });
+  const outingIdx = new Flatbush(Math.max(1, outingPts.length));
+  for (const o of outingPts) outingIdx.add(o.xy[0], o.xy[1], o.xy[0], o.xy[1]);
+  if (outingPts.length === 0) outingIdx.add(0, 0, 0, 0);
+  outingIdx.finish();
+
   // OpenStreetMap lighting: way segments with a documented lit tag
   const litSegs: { ax: number; ay: number; bx: number; by: number; axis: number; lit: number }[] = [];
   for (const f of osmLit.features as Feature<LineString>[]) {
@@ -329,6 +368,7 @@ async function main() {
     walkAB: [], walkBA: [], wheelAB: [], wheelBA: [], climbAB: [], climbBA: [], maxUpAB: [], maxUpBA: [],
     slopeSource: [], slopeDocumented: [], stairs: [], sidewalkMax: [], sidewalkMin: [], surface: [], speed: [],
     traffic: [], shade: [], heat: [], benches: [], lit: [], accessPlan: [], park: [], heritage: [],
+    shops: [], venues: [], bars: [], lateVenues: [],
   };
   const edgeXY: XY[][] = [];
 
@@ -543,6 +583,27 @@ async function main() {
     for (const sm of samples) if (parkIdx.hit(sm.x, sm.y)) inPark++;
     const park = Math.round((100 * inPark) / samples.length);
 
+    // shops at street level along most of the section
+    let alongShops = 0;
+    for (const sm of samples) if (nearFrontage(sm.x, sm.y)) alongShops++;
+    const shops = alongShops / samples.length >= 0.5 ? 1 : 0;
+    // restaurants, bars and late places within 25 m of the section
+    const outingCount = [0, 0, 0];
+    {
+      const xs = xy.map((p) => p[0]);
+      const ys = xy.map((p) => p[1]);
+      for (const i of outingIdx.search(Math.min(...xs) - 25, Math.min(...ys) - 25, Math.max(...xs) + 25, Math.max(...ys) + 25)) {
+        const o = outingPts[i];
+        if (!o) continue;
+        for (let k = 1; k < xy.length; k++) {
+          if (pointSegment(o.xy[0], o.xy[1], xy[k - 1]![0], xy[k - 1]![1], xy[k]![0], xy[k]![1])[0] <= 25) {
+            outingCount[o.kind]!++;
+            break;
+          }
+        }
+      }
+    }
+
     // heritage places within 40 m
     let heritageCount = 0;
     {
@@ -597,6 +658,10 @@ async function main() {
     E.lit.push(lit);
     E.park!.push(park);
     E.heritage!.push(Math.min(heritageCount, 9));
+    E.shops!.push(shops);
+    E.venues!.push(Math.min(outingCount[0]!, 9));
+    E.bars!.push(Math.min(outingCount[1]!, 9));
+    E.lateVenues!.push(Math.min(outingCount[2]!, 9));
     E.accessPlan.push(inPlan);
     edgeXY.push(xy);
   });

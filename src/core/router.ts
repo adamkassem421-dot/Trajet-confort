@@ -9,6 +9,19 @@ import { haversine } from './geo';
 
 export type RouteRole = 'best' | 'fastest' | 'alternative';
 
+/**
+ * The gentlest route: each metre climbed costs 12 s of walking (twice Naismith's 1 h per 600 m),
+ * multiplied by 1 + (grade / 5 %)², so a 10 % street costs five times a flat-equivalent climb and a
+ * 15 % street ten times. Model choice, in the Excel « Paramètres et méthodes ».
+ */
+export const GENTLE_SECONDS_PER_METRE = 12;
+export const GENTLE_REFERENCE_GRADE = 0.05;
+/** It is offered when its steepest piece of 20 m or more is at least 2 points less steep than every proposed route's, for at most 15 % more climb. */
+export const GENTLE_MIN_GRADE_GAIN = 0.02;
+export const GENTLE_MIN_PIECE_M = 20;
+/** For a strong effort need, the gentle route may exceed the detour limit by up to 2 minutes. */
+export const GENTLE_EXTRA_SECONDS = 120;
+
 export interface RawRoute {
   role: RouteRole;
   /** signed edge ids in travel order */
@@ -309,6 +322,43 @@ export function findRoutes(g: Graph, req: RouteRequest, inputs: CostInputs): Rou
     const alt = measure(g, altEdges, fullEval);
     const distinct = routes.every((r) => Math.max(overlap(g, altEdges, r.edges), overlap(g, r.edges, altEdges)) < MAX_OVERLAP);
     if (distinct && alt.time <= limit && routes.length < 3) routes.push({ role: 'alternative', edges: altEdges, ...alt, overDetourLimit: false });
+  }
+
+  // the gentlest way is always among the choices when its steepest street is clearly less steep
+  // (Adam, 24/12: « moins fatigant ». A parent with a stroller must not lose the gentle route
+  // to a shadier or quicker one; on a hill the total climb hardly changes, the steepness does)
+  if (inputs.profile.criteria.effort > 0) {
+    const climbOf = (e: number, fwd: boolean) => (fwd ? g.net.edges.climbAB[e]! : g.net.edges.climbBA[e]!) / 10;
+    const gradeOf = (e: number, fwd: boolean) => climbOf(e, fwd) / Math.max(g.net.edges.length[e]! / 10, 1);
+    const steepest = (edges: number[]) =>
+      edges.reduce((m, s) => (g.net.edges.length[edgeId(s)]! / 10 >= GENTLE_MIN_PIECE_M ? Math.max(m, gradeOf(edgeId(s), s >= 0)) : m), 0);
+    const totalClimb = (edges: number[]) => edges.reduce((sum, s) => sum + climbOf(edgeId(s), s >= 0), 0);
+    const gentleEval: Evaluator = (e, fwd) => {
+      const ev = model.evaluate(e, fwd, 0);
+      const grade = gradeOf(e, fwd);
+      return { ...ev, cost: ev.cost + climbOf(e, fwd) * GENTLE_SECONDS_PER_METRE * (1 + (grade / GENTLE_REFERENCE_GRADE) ** 2) };
+    };
+    const gentleEdges = dijkstra(g, fromNode, toNode, gentleEval);
+    if (gentleEdges) {
+      const gentle = measure(g, gentleEdges, fullEval);
+      const gentleMax = steepest(gentleEdges);
+      const gentlerThanAll = routes.every((r) => steepest(r.edges) - gentleMax >= GENTLE_MIN_GRADE_GAIN && totalClimb(gentleEdges) <= totalClimb(r.edges) * 1.15 + 5);
+      // a gentler near-copy of a proposed route takes its place: of two almost identical ways, the
+      // gentler one is shown; it replaces the best route only for people who chose effort as a
+      // strong need (stroller, low endurance, reduced mobility)
+      const twins = routes.map((r, i) => (Math.max(overlap(g, gentleEdges, r.edges), overlap(g, r.edges, gentleEdges)) >= MAX_OVERLAP ? i : -1)).filter((i) => i >= 0);
+      const strong = inputs.profile.criteria.effort >= 2;
+      if (gentlerThanAll && gentle.time <= limit + (strong ? GENTLE_EXTRA_SECONDS : 0)) {
+        const twin = twins.find((i) => routes[i]!.role !== 'best') ?? (strong ? twins[0] : undefined);
+        if (twin !== undefined) routes[twin] = { role: routes[twin]!.role, edges: gentleEdges, ...gentle, overDetourLimit: false };
+        else if (!twins.length) {
+          const entry: RawRoute = { role: 'alternative', edges: gentleEdges, ...gentle, overDetourLimit: false };
+          const slot = routes.findIndex((r) => r.role === 'alternative');
+          if (routes.length < 3) routes.push(entry);
+          else if (slot >= 0) routes[slot] = entry;
+        }
+      }
+    }
   }
 
   // reference: the plain fastest walk with no constraint at all, to say what the constraints cost

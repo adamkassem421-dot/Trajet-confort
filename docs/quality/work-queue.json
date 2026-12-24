@@ -3,16 +3,14 @@
   "updated": "2026-12-24",
   "items": [
     { "id": "Q-001", "title": "Nouvel essai des 13 correctifs du tour 3 de R-004 (vérificateur + personas concernés), sans retoucher le code avant", "issues": ["PERS-007", "PERS-009", "UX-023", "DES-011", "ACC-005", "ACC-006", "TRUST-008", "GUIDE-004", "ACC-007", "RTE-008", "PERS-010", "TRUST-009", "ACC-008", "UX-028", "TRUST-010"], "blocked_by": "" },
+    { "id": "Q-013", "title": "Vérifier les réponses d'Adam du 24/12 : nuit (rues fréquentées, passages évités) et poussette par forte chaleur (auditeur routage + persona nuit + persona chaleur)", "issues": ["RTE-014", "RTE-010", "RTE-013"], "blocked_by": "" },
     { "id": "Q-011", "title": "Guidage de nuit : dire « sans éclairage » ou « horaires inconnus » sur l'étape concernée ; relire l'étape à la reprise ; liens « Détails » au nom unique", "issues": ["GUIDE-006", "ACC-009", "ACC-010"], "blocked_by": "" },
     { "id": "Q-002", "title": "Ascenseur signalé en panne : le dire sur la carte transport, éviter la station si confirmé", "issues": ["RTE-009"], "blocked_by": "" },
     { "id": "Q-003", "title": "Geste retour depuis les résultats sans quitter le site", "issues": ["UX-025"], "blocked_by": "" },
     { "id": "Q-004", "title": "Repli transports : distance et pente par tronçon, contrainte nommée", "issues": ["UX-027"], "blocked_by": "" },
     { "id": "Q-005", "title": "Image de partage à la nouvelle identité", "issues": ["DES-012"], "blocked_by": "" },
-    { "id": "Q-006", "title": "Limite fauteuil par défaut : 5 % (norme) ou 8 %", "issues": ["PERS-009"], "blocked_by": "adam" },
     { "id": "Q-007", "title": "Poussette : avertir ou plafonner la pente (aucun seuil sourcé)", "issues": ["RTE-011"], "blocked_by": "adam" },
-    { "id": "Q-008", "title": "Nuit : pénaliser passages et sentiers, ou seulement avertir (fait)", "issues": ["RTE-010"], "blocked_by": "adam" },
     { "id": "Q-009", "title": "Nouvelles idées à décider : « je vois mal », heure d'arrivée partagée, « je suis bloqué », eau et ombre sur la carte, enfants qui marchent, durée de l'ouverture au retour", "issues": ["PERS-012", "PERS-013", "GUIDE-005", "UX-026", "PERS-014"], "blocked_by": "adam" },
-    { "id": "Q-010", "title": "Règle d'hiver : un trajet à 4 escaliers passe devant pour Mon quotidien (Hôtel de Ville → Croix-Rousse)", "issues": ["RTE-012"], "blocked_by": "adam" },
-    { "id": "Q-012", "title": "Poussette par forte chaleur : garder l'alternative la moins raide quand l'ombre mène plus haut, ou seulement le dire", "issues": ["RTE-013"], "blocked_by": "adam" }
+    { "id": "Q-010", "title": "Règle d'hiver : un trajet à 4 escaliers passe devant pour Mon quotidien (Hôtel de Ville → Croix-Rousse)", "issues": ["RTE-012"], "blocked_by": "adam" }
   ]
 }

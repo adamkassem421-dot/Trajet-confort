@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-22T10:37:04.130Z",
+ "updatedAt": "2026-12-24T09:56:03.273Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -168,6 +168,51 @@
    "hash": "11c0ef55c3bd0ea1"
   },
   {
+   "id": "tcl-lignes-mf",
+   "label": "Tracés des lignes TCL (métro et funiculaire)",
+   "producer": "SYTRAL Mobilités",
+   "licence": "Licence Ouverte 2.0",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-22T22:39:38.846Z",
+   "lastSuccess": "2026-12-22T22:39:38.846Z",
+   "lastChange": "2026-12-22T22:39:38.846Z",
+   "state": "ok",
+   "count": 12,
+   "hash": "c695b6ed20c361cd"
+  },
+  {
+   "id": "tcl-lignes-tram",
+   "label": "Tracés des lignes TCL (tramway)",
+   "producer": "SYTRAL Mobilités",
+   "licence": "Licence Ouverte 2.0",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-22T22:39:39.470Z",
+   "lastSuccess": "2026-12-22T22:39:39.470Z",
+   "lastChange": "2026-12-22T22:39:39.470Z",
+   "state": "ok",
+   "count": 16,
+   "hash": "f0112491057ff3b1"
+  },
+  {
+   "id": "tcl-lignes-bus",
+   "label": "Tracés des lignes TCL (bus)",
+   "producer": "SYTRAL Mobilités",
+   "licence": "Licence Ouverte 2.0",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Tracé et couleur officielle de chaque ligne, pour dessiner la partie à bord d’un trajet en TCL",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-22T22:39:40.232Z",
+   "lastSuccess": "2026-12-22T22:39:40.232Z",
+   "lastChange": "2026-12-22T22:39:40.232Z",
+   "state": "ok",
+   "count": 625,
+   "hash": "46d54fb0a0acf72a"
+  },
+  {
    "id": "gl-parcs",
    "label": "Parcs et jardins de la Métropole de Lyon",
    "producer": "Métropole de Lyon et communes",
@@ -181,6 +226,21 @@
    "state": "ok",
    "count": 498,
    "hash": "6f81e600c49d068c"
+  },
+  {
+   "id": "gl-commerces",
+   "label": "Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)",
+   "producer": "Métropole de Lyon",
+   "licence": "À vérifier (catalogue injoignable lors du contrôle)",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-24T09:52:19.296Z",
+   "lastSuccess": "2026-12-24T09:52:19.296Z",
+   "lastChange": "2026-12-24T09:52:19.296Z",
+   "state": "ok",
+   "count": 3627,
+   "hash": "e1be667fb98c4353"
   },
   {
    "id": "gl-lieux-tourisme",
@@ -226,6 +286,21 @@
    "state": "ok",
    "count": 46334,
    "hash": "a4b0966f51d9114f"
+  },
+  {
+   "id": "osm-sorties",
+   "label": "Bars, restaurants et lieux de nuit, avec leurs horaires quand ils sont renseignés",
+   "producer": "Contributeurs OpenStreetMap",
+   "licence": "ODbL",
+   "url": "https://wiki.openstreetmap.org/wiki/FR:Key:opening_hours",
+   "purpose": "Rues encore fréquentées le soir et la nuit : lieux ouverts tard (fermeture à 1 h par défaut, arrêté préfectoral du Rhône 2022-02-17-00002)",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-24T09:52:56.026Z",
+   "lastSuccess": "2026-12-24T09:52:56.026Z",
+   "lastChange": "2026-12-24T09:52:56.026Z",
+   "state": "ok",
+   "count": 3712,
+   "hash": "c010c5f37c5d60e6"
   }
  ]
 }

@@ -693,6 +693,46 @@
         }
       ],
       "agent_evaluation_notes": "Doublon : DES-011 signalé par 3 agents au tour 3. Aucune recherche web possible (sites refusés par le proxy) : la base de connaissances n'a pas grandi. Coût mesuré des 15 lancements : 1 330 145 jetons ; la conversation principale n'est pas mesurable ici."
+    },
+    {
+      "id": "iteration-011",
+      "date": "2026-12-24",
+      "status": "in_progress",
+      "objective": "Appliquer les réponses d'Adam au Grill Me du 24/12 : Q1 pente fauteuil 5 % gardée ; Q2 trajets moins fatigants par forte chaleur ; Q3 nuit, rues fréquentées à cette heure et passages évités.",
+      "level": 3,
+      "level_note": "règles de routage + nouvelles données",
+      "budget": {
+        "batch": "Grill Me 24/12",
+        "max_cycles": 1,
+        "agent_runs_max": 2,
+        "plan": "correctif par la session principale, puis vérification indépendante (auditeur routage)"
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "RTE-014"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "RTE-013",
+        "RTE-010",
+        "RTE-014"
+      ],
+      "tests_added": [
+        "tests/night.test.ts (10)",
+        "tests/trip.test.ts poussette 18/32 °C",
+        "tests/trip.test.ts montée la plus douce",
+        "tests/season.test.ts heatEffortFactor"
+      ],
+      "regressions": [],
+      "checks": {
+        "tsc": "0 erreur",
+        "vitest": "217/217",
+        "bench_jour": "identique à cdd4eb5 (hors temps de calcul)",
+        "bench_nuit": "evidence/iteration-011/nuit/"
+      },
+      "stop_reason": "",
+      "next_action": "Vérification indépendante, puis rapport à Adam et suite du Grill Me (règle d'hiver, nouvelles idées, planification)."
     }
   ]
 }

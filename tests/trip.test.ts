@@ -130,7 +130,7 @@ describe('planTrip', () => {
   });
 
   it('at night, a dark part is placed: its street and distance from the start, and a point on the map (R-004, persona nuit N2)', async () => {
-    const trip = await planTrip(network, request({ from: [...PLACES.bellecour], to: [...PLACES.croixRousse], instant: '2026-12-25T23:30:00Z' }), fixed());
+    const trip = await planTrip(network, request({ from: [...PLACES.bellecour], to: [...PLACES.teteDor], instant: '2026-12-25T23:30:00Z' }), fixed());
     if (!trip.walk.ok) throw new Error('no route');
     const dark = trip.walk.routes.flatMap((r) => r.warnings).filter((w) => w.kind === 'night' && /éclair/.test(w.text));
     expect(dark.length).toBeGreaterThan(0);
@@ -138,6 +138,32 @@ describe('planTrip', () => {
       expect(w.text).toMatch(/à environ .+ du départ/);
       expect(w.at).toBeDefined();
     }
+  });
+
+  it('with a stroller, the gentler way up to the Croix-Rousse is chosen over a quicker, steeper one (Adam 24/12)', async () => {
+    const trip = await planTrip(network, request({ from: [4.8335, 45.7676], to: [...PLACES.croixRousse], profile: presetById('poussette') }), fixed());
+    if (!trip.walk.ok) throw new Error('no route');
+    const best = trip.walk.routes.find((r) => r.role === 'best')!;
+    const others = trip.walk.routes.filter((r) => r !== best);
+    // the best route's steepest piece is gentler than the quicker route's
+    for (const r of others) expect(best.steepestUp?.grade ?? 0).toBeLessThan(r.steepestUp?.grade ?? 100);
+    expect(best.steepestUp?.grade ?? 100).toBeLessThan(15);
+  });
+
+  it('with a stroller in 32 °C heat, the way up stays as gentle as at 18 °C (RTE-013, Adam 24/12)', async () => {
+    const at = (t: number): Conditions => ({
+      weatherAt: async () => ({ ok: true, weather: { ...MILD.weather!, temperature: t, apparentTemperature: t } }) as WeatherResult,
+      light: () => 'day',
+    });
+    const req = request({ from: [4.8335, 45.7676], to: [...PLACES.croixRousse], profile: presetById('poussette'), instant: '2026-07-16T12:00:00Z' });
+    const mild = await planTrip(network, req, at(18));
+    const hot = await planTrip(network, req, at(32));
+    if (!mild.walk.ok || !hot.walk.ok) throw new Error('no route');
+    const gentlest = (rs: RouteSummary[]) => Math.min(...rs.map((r) => r.steepestUp?.grade ?? 0));
+    // the heat makes climbs weigh more, so the gentlest way offered is never steeper than in mild weather
+    expect(gentlest(hot.walk.routes)).toBeLessThanOrEqual(gentlest(mild.walk.routes) + 0.5);
+    const best = hot.walk.routes.find((r) => r.role === 'best')!;
+    expect(best.steepestUp?.grade ?? 0).toBeLessThanOrEqual(gentlest(mild.walk.routes) + 0.5);
   });
 
   it('a slope the Métropole measured is never replaced by a short altitude-model reading labelled « mesurée » (R-004)', async () => {

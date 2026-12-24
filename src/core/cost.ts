@@ -11,7 +11,13 @@ import { amenityIndex, type AmenityIndex } from './amenities';
 import type { Graph } from './graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
 import type { Conditions, Profile, TripContext, Weight } from './profiles';
-import { COLD_APPARENT, HOT_APPARENT, seasonAt, type Season } from './season';
+import { COLD_APPARENT, HOT_APPARENT, heatEffortFactor, seasonAt, type Season } from './season';
+import { parisParts } from './time';
+
+/** Same rule as the night warning in summary.ts. */
+export const PASSAGE_NAME = /^(Passage|Traboule|Cour) /i;
+/** Ways avoided after dark unless nothing else fits: passages, courtyards and dead-end lanes. */
+const NIGHT_AVOID_NAME = /^(Passage|Traboule|Cour|Impasse) /i;
 
 export const enum Flag {
   None = 0,
@@ -176,6 +182,44 @@ export class CostModel {
     const tiredFactor = inputs.context.tired ? 0.85 : 1;
     this.speed = (inputs.profile.pace * tiredFactor * 1000) / 3600;
     this.season = inputs.profile.seasonal === false ? null : seasonAt(inputs.conditions.when);
+    const [h, m] = parisParts(inputs.conditions.when).time.split(':').map(Number);
+    this.hour = (h ?? 12) + (m ?? 0) / 60;
+  }
+  /** local hour in Lyon, 0-24, for what is open at that time */
+  private readonly hour: number;
+  /** named passages, traboules, courtyards and dead-end lanes: often empty, sometimes locked at night */
+  private static passageCache = new WeakMap<Graph, Uint8Array>();
+  private passages(): Uint8Array {
+    let p = CostModel.passageCache.get(this.g);
+    if (!p) {
+      const E = this.g.net.edges;
+      p = new Uint8Array(E.a.length);
+      for (let e = 0; e < p.length; e++) if (E.name[e] && NIGHT_AVOID_NAME.test(this.g.net.names[E.name[e]!] ?? '')) p[e] = 1;
+      CostModel.passageCache.set(this.g, p);
+    }
+    return p;
+  }
+
+  /**
+   * How busy a street probably is at this hour, 0-1, from what can be checked on the spot (Adam,
+   * 24/12: visible clues, never a list of districts). Main roads keep some traffic; streets lined with
+   * shops (PLU-H frontage) are busy while shops open, 7 h-20 h; restaurants and cafés until 23 h;
+   * bars until 1 h (closing time of the arrêté préfectoral du Rhône 2022-02-17-00002); places
+   * open later until 4 h. Model choice, in the Excel « Paramètres et méthodes ».
+   */
+  presence(e: number): number {
+    const E = this.g.net.edges;
+    const h = this.hour;
+    const traffic = E.traffic[e]!;
+    let p = traffic >= 3 ? 0.6 : traffic === 2 ? 0.4 : traffic === 1 ? 0.2 : 0;
+    if ((E.shops?.[e] ?? 0) > 0 && h >= 7 && h < 20) p += 0.4;
+    const venues = E.venues?.[e] ?? 0;
+    const bars = E.bars?.[e] ?? 0;
+    const late = E.lateVenues?.[e] ?? 0;
+    if (venues > 0 && h >= 11 && h < 23) p += Math.min(0.5, 0.25 * venues);
+    if (bars > 0 && (h >= 17 || h < 1)) p += Math.min(0.5, 0.25 * bars);
+    if (late > 0 && (h >= 22 || h < 4)) p += Math.min(0.6, 0.3 * late);
+    return Math.min(1, p);
   }
 
   workOn(e: number): ActiveWork | undefined {
@@ -309,7 +353,10 @@ export class CostModel {
 
     // ---- 6. preferences
     const crit = profile.criteria;
-    const effortWeight = W(crit.effort) * (context.tired ? 2 : 1);
+    const lightNow = conditions.light ?? (conditions.night ? 'night' : 'day');
+    // in the heat a climb tires more, so shade cannot buy a steeper street (persona chaleur, RTE-013)
+    const heatEffort = heatEffortFactor(conditions.weather?.apparentTemperature ?? null, lightNow === 'day');
+    const effortWeight = W(crit.effort) * (context.tired ? 2 : 1) * heatEffort;
     if (effortWeight > 0 && len > 0) {
       const effort = (profile.mobility === 'wheelchair' ? (fwd ? E.wheelAB[e]! : E.wheelBA[e]!) : fwd ? E.walkAB[e]! : E.walkBA[e]!) / 10;
       const extra = Math.max(0, effort - len); // flat-equivalent metres above the flat walk
@@ -331,8 +378,19 @@ export class CostModel {
         const lit = litClass(E.lit[e]!);
         if (lit === 'unlit') soft += time * 0.8 * safetyWeight * darkness;
         else if (lit === 'unknown') soft += time * 0.25 * safetyWeight * darkness;
-        if (context.livelyStreets && traffic <= 0) soft += time * 0.3 * safetyWeight * darkness;
+        // in the dark, an empty street weighs more than a busy one (visible clues only)
+        const empty = 1 - this.presence(e);
+        soft += time * 0.5 * safetyWeight * darkness * empty;
+        if (context.livelyStreets) soft += time * 0.3 * safetyWeight * darkness * empty;
       }
+    }
+    // after dark, a passage or traboule may be locked and is often empty: avoided unless nothing
+    // else fits, like a park (Adam, 24/12: « sauf si c'est impossible »)
+    if (darkness > 0 && this.passages()[e]) {
+      hard += (time * 0.6 + 30) * darkness;
+    } else if (darkness > 0 && (kind === EdgeKind.Path || kind === EdgeKind.Track)) {
+      // footpaths and tracks: rarely anyone there after dark
+      hard += time * 0.3 * darkness;
     }
     if (context.livelyStreets && darkness < 1) {
       const traffic = E.traffic[e]!;

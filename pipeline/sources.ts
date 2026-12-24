@@ -50,6 +50,8 @@ export interface OverpassSource {
   url: string;
   /** Overpass QL body, {{bbox}} is replaced by the area's south,west,north,east */
   query: string;
+  /** lines: ways with their geometry; points: nodes, and ways by their centre */
+  shape: 'lines' | 'points';
   purpose: string;
   refresh: 'daily' | 'weekly';
 }
@@ -64,7 +66,20 @@ export const OVERPASS_SOURCES: OverpassSource[] = [
     licence: 'ODbL',
     url: 'https://wiki.openstreetmap.org/wiki/FR:Key:lit',
     query: '[out:json][timeout:180];way["highway"]["lit"]({{bbox}});out tags geom;',
+    shape: 'lines',
     purpose: 'Rues et chemins éclairés ou non la nuit, quand des contributeurs l’ont renseigné',
+    refresh: 'weekly',
+  },
+  {
+    id: 'osm-sorties',
+    label: 'Bars, restaurants et lieux de nuit, avec leurs horaires quand ils sont renseignés',
+    producer: 'Contributeurs OpenStreetMap',
+    licence: 'ODbL',
+    url: 'https://wiki.openstreetmap.org/wiki/FR:Key:opening_hours',
+    query:
+      '[out:json][timeout:180];(node["amenity"~"^(bar|pub|restaurant|fast_food|nightclub|cafe|biergarten)$"]({{bbox}});way["amenity"~"^(bar|pub|restaurant|fast_food|nightclub|cafe|biergarten)$"]({{bbox}}););out tags center;',
+    shape: 'points',
+    purpose: 'Rues encore fréquentées le soir et la nuit : lieux ouverts tard (fermeture à 1 h par défaut, arrêté préfectoral du Rhône 2022-02-17-00002)',
     refresh: 'weekly',
   },
 ];
@@ -249,6 +264,18 @@ export const SOURCES: WfsSource[] = [
     typeName: 'metropole-de-lyon:com_donnees_communales.comparcjardin_1_0_0',
     bboxOrder: 'latlon',
     purpose: 'Passages dans les parcs et jardins publics (mode « Je prends l’air »), horaires quand ils sont publiés',
+    refresh: 'weekly',
+  },
+  {
+    id: 'gl-commerces',
+    label: 'Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)',
+    producer: 'Métropole de Lyon',
+    licence: 'À vérifier (catalogue injoignable lors du contrôle)',
+    url: 'https://data.grandlyon.com',
+    endpoint: GRAND_LYON,
+    typeName: 'metropole-de-lyon:plu_h_opposable.plucommersurf',
+    bboxOrder: 'latlon',
+    purpose: 'Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)',
     refresh: 'weekly',
   },
   {

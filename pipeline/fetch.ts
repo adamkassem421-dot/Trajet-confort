@@ -25,7 +25,7 @@ export function contentHash(fc: FeatureCollection): string {
 /** OpenStreetMap ways through Overpass, turned into GeoJSON lines with their tags. */
 export async function fetchOverpass(area: Area, src: OverpassSource): Promise<FeatureCollection> {
   const [minLon, minLat, maxLon, maxLat] = area.bbox;
-  const query = src.query.replace('{{bbox}}', `${minLat},${minLon},${maxLat},${maxLon}`);
+  const query = src.query.replaceAll('{{bbox}}', `${minLat},${minLon},${maxLat},${maxLon}`);
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(OVERPASS_ENDPOINT, {
@@ -34,7 +34,22 @@ export async function fetchOverpass(area: Area, src: OverpassSource): Promise<Fe
         body: new URLSearchParams({ data: query }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status} (Overpass)`);
-      const json = (await res.json()) as { elements: { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[] }[] };
+      const json = (await res.json()) as {
+        elements: { type: string; id: number; tags?: Record<string, string>; geometry?: { lat: number; lon: number }[]; lat?: number; lon?: number; center?: { lat: number; lon: number } }[];
+      };
+      if (src.shape === 'points') {
+        const points = json.elements
+          .map((el) => ({ el, at: el.type === 'node' ? (el.lat !== undefined && el.lon !== undefined ? { lat: el.lat, lon: el.lon } : undefined) : el.center }))
+          .filter((x) => x.at)
+          .map(({ el, at }) => ({
+            type: 'Feature' as const,
+            id: el.id,
+            properties: { amenity: el.tags?.amenity ?? '', opening_hours: el.tags?.opening_hours ?? '' },
+            geometry: { type: 'Point' as const, coordinates: [at!.lon, at!.lat] },
+          }));
+        process.stdout.write(`  ${src.id}: ${points.length} lieux\n`);
+        return { type: 'FeatureCollection', features: points };
+      }
       const features = json.elements
         .filter((el) => el.type === 'way' && el.geometry && el.geometry.length > 1)
         .map((el) => ({

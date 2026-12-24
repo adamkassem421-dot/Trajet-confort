@@ -104,6 +104,14 @@ export interface NetworkFile {
     park?: number[];
     /** heritage places (Apidae "patrimoine culturel") within 40 m, capped at 9 */
     heritage?: number[];
+    /** 1 if the section runs along PLU-H commercial frontage (shops at street level), 0 otherwise */
+    shops?: number[];
+    /** restaurants, cafés and fast food within 25 m (OpenStreetMap), capped at 9: busy until about 11 p.m. */
+    venues?: number[];
+    /** bars and pubs within 25 m, capped at 9: open until 1 a.m. by default (arrêté préfectoral du Rhône) */
+    bars?: number[];
+    /** places open after 1 a.m. within 25 m (nightclubs, or opening_hours that say so), capped at 9 */
+    lateVenues?: number[];
     /** 1 if part of the Métropole accessibility master plan routes */
     accessPlan: number[];
   };
