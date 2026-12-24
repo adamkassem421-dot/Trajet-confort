@@ -1779,6 +1779,66 @@
         "by": "ttc-verifier",
         "evidence": "Vraies tuiles à 1280×800 : crédits en bas à gauche, légende en haut à gauche, aucun chevauchement (largeurs étroites non vérifiées)."
       }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "main 6e0b71c (site en ligne)",
+      "regression_history": [],
+      "notes": "",
+      "fixed_by": "main session (orchestrator)",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "UX-022",
+      "severity": "High",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "profile"
+      ],
+      "found_by": "Adam (revue du site en ligne, 24/12)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "Les réglages personnels arrivent trop tard : on les découvre dans Mon profil après avoir cherché un trajet ; l’ouverture ne distingue pas un retour d’une première visite.",
+      "evidence": "Message d’Adam du 24/12 (fil « Refaire l’accueil guidé et les agents testeurs »).",
+      "acceptance_criterion": "Étant donné une première visite, alors l’ouverture dit « Bienvenue » et propose « Continuer en invité » ou « Créer un compte », puis une question par écran ; étant donné un retour, alors elle dit « Bon retour » (avec le prénom s’il est connu) et ouvre l’accueil.",
+      "proposed_solution": "Ouverture de 2,7 s avec salutation ; #/bienvenue en quatre questions (situation, besoins, rythme, fin), chacune à sa propre adresse ; « Ce que nous avons compris » dans le coin, modifiable.",
+      "tests": [
+        "e2e PERS-006 ×3, parcours compte, retour « Bon retour »"
+      ]
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "main 6e0b71c (site en ligne)",
+      "regression_history": [],
+      "notes": "Rues ensoleillées et passages intérieurs (Part-Dieu) non faits : pas d’ombre des bâtiments ni de couloirs de centres commerciaux dans le réseau.",
+      "fixed_by": "main session (orchestrator)",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "RTE-007",
+      "severity": "Medium",
+      "component": "Calcul selon la saison",
+      "feature_areas": [
+        "routing",
+        "weather"
+      ],
+      "found_by": "Adam (revue du site en ligne, 24/12)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "En hiver, le calcul cherchait encore l’ombre des arbres alors que la plupart ont perdu leurs feuilles ; aucune prise en compte du froid ; aucune explication à l’écran.",
+      "evidence": "src/core/cost.ts (facteur d’ombre 0,15 toute l’année) ; message d’Adam du 24/12.",
+      "acceptance_criterion": "Étant donné une date d’hiver, alors l’ombre des arbres n’est plus recherchée ; par 5 °C ressentis ou moins, le temps dehors pèse un peu plus ; l’accueil le dit et permet de le désactiver.",
+      "proposed_solution": "core/season.ts ; règle hiver et froid dans cost.ts ; encadré « Saison » sur l’accueil ; réglage personal.seasonal.",
+      "tests": [
+        "tests/season.test.ts",
+        "tests/router.test.ts (ombre été / hiver / froid)",
+        "e2e encadré saison"
+      ]
     }
   ]
 }

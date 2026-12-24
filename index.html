@@ -36,15 +36,18 @@
       #launch .launch__box { display: grid; justify-items: center; gap: 0.75rem; padding: 1.5rem; text-align: center; }
       #launch .launch__name { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
       #launch .launch__line { margin: 0; font-size: 1.05rem; opacity: 0.8; }
+      #launch .launch__greet { margin: 0.6rem 0 0; font-size: 1.35rem; font-weight: 700; color: #1f4fc4; min-height: 1.4em; }
+      [data-theme='dark'] #launch .launch__greet { color: #8fb0ff; }
       #launch .launch__wait { margin: 0.4rem 0 0; font-size: 0.95rem; max-width: 26rem; min-height: 1.4em; }
       #launch .launch__path { stroke-dasharray: 36; stroke-dashoffset: 0; }
       #launch .launch__pin { transform-box: fill-box; transform-origin: 50% 100%; }
       @media (prefers-reduced-motion: no-preference) {
-        #launch .launch__start { animation: launch-pop 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-        #launch .launch__path { animation: launch-draw 700ms 120ms cubic-bezier(0.65, 0, 0.35, 1) both; }
-        #launch .launch__pin { animation: launch-drop 420ms 720ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-        #launch .launch__name, #launch .launch__line { animation: launch-rise 360ms 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-        #launch .launch__line { animation-delay: 980ms; }
+        #launch .launch__start { animation: launch-pop 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        #launch .launch__path { animation: launch-draw 900ms 200ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+        #launch .launch__pin { animation: launch-drop 480ms 1000ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+        #launch .launch__name, #launch .launch__line { animation: launch-rise 420ms 1250ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+        #launch .launch__line { animation-delay: 1350ms; }
+        #launch .launch__greet { animation: launch-rise 460ms 1850ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
       }
       @keyframes launch-pop { from { opacity: 0; transform: scale(0.6); } }
       @keyframes launch-draw { from { stroke-dashoffset: 36; } }
@@ -63,6 +66,7 @@
         </svg>
         <p class="launch__name">Ton Trajet Confort</p>
         <p class="launch__line">Votre ville, à votre rythme.</p>
+        <p class="launch__greet" id="launch-greet"></p>
         <p class="launch__wait" id="launch-wait"></p>
       </div>
     </div>
@@ -74,6 +78,15 @@
         // already seen during this visit: no launch screen on a reload
         if (seen) { el.remove(); return; }
         window.__launchAt = Date.now();
+        // « Bon retour » for someone who has been here, « Bienvenue » for a first visit (Adam, 24/12)
+        var greet = 'Bienvenue';
+        try {
+          var personal = JSON.parse(localStorage.getItem('ttc:personal') || 'null');
+          var identity = JSON.parse(localStorage.getItem('ttc:identity') || 'null');
+          var name = identity && typeof identity.name === 'string' ? identity.name.trim().slice(0, 40) : '';
+          if ((personal && personal.onboarding && personal.onboarding !== 'never') || name) greet = 'Bon retour' + (name ? ', ' + name : '');
+        } catch (e) {}
+        document.getElementById('launch-greet').textContent = greet;
         var wait = document.getElementById('launch-wait');
         if (navigator.onLine === false) wait.textContent = 'Hors connexion : si le site a déjà été ouvert sur cet appareil, il va s’afficher.';
         setTimeout(function () { if (document.getElementById('launch') && navigator.onLine !== false) wait.textContent = 'Le chargement prend plus de temps que d’habitude…'; }, 5000);

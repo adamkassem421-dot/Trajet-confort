@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Flag, workAccess } from '../src/core/cost';
 import { Graph, edgeId } from '../src/core/graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass, type NetworkFile } from '../src/core/network';
-import { isUntouchedDefault, presetById, NO_CONTEXT, PRESETS, type Profile } from '../src/core/profiles';
+import { isUntouchedDefault, presetById, NO_CONTEXT, PRESETS, type Profile, type WeatherAtTime } from '../src/core/profiles';
 import { findRoutes, overlap } from '../src/core/router';
 import { compareRoutes, dataMix, summarize } from '../src/core/summary';
 import { openAt } from '../src/core/amenities';
@@ -100,7 +100,7 @@ const DETOUR: EdgeSpec[] = [
 const inputs = (profile: Profile) => ({
   profile,
   context: NO_CONTEXT,
-  conditions: { when: new Date('2026-12-15T10:00:00Z'), night: false, weather: null },
+  conditions: { when: new Date('2026-12-15T10:00:00Z'), night: false, weather: null as WeatherAtTime | null },
   works: [],
   reports: [],
 });
@@ -528,11 +528,13 @@ describe('§10: each preference, alone, changes the route in a controlled town',
     return nodesOf(g, out.routes[0]!.edges);
   };
   const night = { conditions: { when: new Date('2026-12-15T22:00:00Z'), night: true, light: 'night' as const, weather: null } };
+  const summer = { conditions: { when: new Date('2026-07-15T10:00:00Z'), night: false, weather: null } };
   const cases: { name: string; net: NetworkFile; set: (p: Profile) => Profile; over?: Partial<ReturnType<typeof inputs>> }[] = [
     { name: 'calm (busy roads)', net: townWith({ traffic: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, calm: 3 } }) },
     { name: 'safety by day (busy roads)', net: townWith({ traffic: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, safety: 3 } }) },
     { name: 'lighting at night (unlit)', net: townWith({ lit: 4 }, { lit: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, safety: 3 } }), over: night },
-    { name: 'shade (no trees)', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, criteria: { ...p.criteria, environment: 3 } }) },
+    { name: 'shade (no trees), in summer', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, criteria: { ...p.criteria, environment: 3 } }), over: summer },
+    { name: 'shade in winter only with the season rule off', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, seasonal: false, criteria: { ...p.criteria, environment: 3 } }) },
     { name: 'benches (long stretches without)', net: townWith({}, { benches: 1 }), set: (p) => ({ ...p, extras: { ...p.extras, benches: true } }) },
     { name: 'access plan streets', net: townWith({}, { accessPlan: 1 }), set: (p) => ({ ...p, criteria: { ...p.criteria, accessibility: 1 }, extras: { ...p.extras, preferAccessPlan: true } }) },
     { name: 'avoid cobblestones', net: townWith({ surface: SurfaceClass.Rough }), set: (p) => ({ ...p, constraints: { ...p.constraints, avoidRough: true } }) },
@@ -545,6 +547,18 @@ describe('§10: each preference, alone, changes the route in a controlled town',
       expect(first(c.net, c.set(base()), c.over)).toBe('ADEFC');
     });
   }
+    // season rules (R-004)
+    it('winter: tree cover is not sought, the direct way stays first', () => {
+      const net = townWith({ shade: 0 }, { shade: 100 });
+      const p = { ...base(), criteria: { ...base().criteria, environment: 3 as const } };
+      expect(first(net, p)).toBe('ABC');
+    });
+    it('cold: time outside weighs more, never a longer way for it', () => {
+      const net = townWith({ shade: 0 }, { shade: 100 });
+      const p = { ...base(), criteria: { ...base().criteria, environment: 3 as const } };
+      const cold = { conditions: { when: new Date('2026-01-10T10:00:00Z'), night: false, weather: { temperature: 0, apparentTemperature: -3, precipitation: 0, precipitationProbability: null, windSpeed: 10, weatherCode: 3, source: 'test', fetchedAt: '2026-01-10T08:00:00Z' } } };
+      expect(first(net, p, cold)).toBe('ABC');
+    });
 });
 
 describe('today only: avoid steps and cobblestones (INJ, iteration-003)', () => {
@@ -589,3 +603,4 @@ describe('UX-006: « adapté à vous » only when something was personalised', (
     expect(isUntouchedDefault(p, { ...NO_CONTEXT, avoidSteps: true })).toBe(false);
   });
 });
+

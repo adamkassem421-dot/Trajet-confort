@@ -14,7 +14,7 @@ Où chaque user story se trouve dans la version 1, et ce qui reste à faire.
 | US-007 | Fauteuil : éviter l’inaccessible | ✅ | Escaliers exclus, pente 5 % et trottoir 1,40 m par défaut (arrêté de 2007), « à vérifier » quand la donnée manque ; sinon TCL accessible avec ascenseurs (une correspondance au plus) et lien vers l’état des ascenseurs |
 | US-047 | Comprendre la recommandation | ✅ | Raisons dans chaque carte + page « Pourquoi ce trajet » : critères, couverture des données, tableau comparatif |
 | US-050 | Retours des utilisateurs | ✅ | Avis après le guidage (note, facile/difficile, critères, commentaire) ; partagés quand les comptes seront ouverts |
-| US-025 | Conditions climatiques | 🟡 | Prévision Open-Meteo à l’heure du trajet : ombre et îlots de chaleur par forte chaleur, pavés et escaliers pénalisés sous la pluie. Pas encore : passages couverts, soleil par temps froid, vent |
+| US-025 | Conditions climatiques | 🟡 | Prévision Open-Meteo à l’heure du trajet : ombre et îlots de chaleur par forte chaleur, pavés et escaliers pénalisés sous la pluie ; hiver : l’ombre des arbres n’est plus recherchée et, par grand froid, le temps dehors pèse plus (encadré « Saison » désactivable). Pas encore : passages couverts, rues ensoleillées (ombre des bâtiments), vent |
 
 ## Should
 

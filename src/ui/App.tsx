@@ -47,14 +47,23 @@ const TITLES: Record<string, string> = {
 function hideLaunch() {
   const el = document.getElementById('launch');
   if (!el) return;
-  // the opening animation (index.html) lasts 1.3 s; it is never cut short, never held longer
+  // the opening (index.html) draws the route, then greets: 2.7 s, or 1.2 s without motion so the
+  // greeting can still be read; a tap or a key closes it at once
   const at = (window as unknown as { __launchAt?: number }).__launchAt ?? 0;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wait = still ? 0 : Math.max(0, 1300 - (Date.now() - at));
-  window.setTimeout(() => {
+  const wait = Math.max(0, (still ? 1200 : 2700) - (Date.now() - at));
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(timer);
+    window.removeEventListener('keydown', close);
     el.dataset.state = 'done';
     window.setTimeout(() => el.remove(), 280);
-  }, wait);
+  };
+  const timer = window.setTimeout(close, wait);
+  el.addEventListener('pointerdown', close);
+  window.addEventListener('keydown', close);
 }
 
 export function App() {
@@ -117,7 +126,7 @@ export function App() {
       view = <ModePage id={param} />;
       break;
     case 'bienvenue':
-      view = <WelcomePage />;
+      view = <WelcomePage step={param} />;
       break;
     case 'compte':
       view = <AccountPage />;

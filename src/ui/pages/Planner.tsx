@@ -15,6 +15,7 @@ import { ROUTE_PATTERN, RouteSwatch } from '../components/RouteSwatch';
 import { runPlan } from '../plan';
 import { loadLines, rideShape, type LinesFile } from '../../services/lines';
 import { SHOW_MAP_EVENT } from '../components/TransitPanel';
+import { SeasonNote } from '../components/SeasonNote';
 import { resolvedTheme } from '../theme';
 import { nowPlan, useStore, type Plan, type When } from '../store';
 
@@ -217,6 +218,7 @@ function HomeAside({ run }: { run: MutableRefObject<Run | null> }) {
           {phase === 'night' ? 'Il fait nuit : les rues éclairées comptent davantage dans le calcul.' : 'C’est le crépuscule : l’éclairage des rues compte déjà davantage.'}
         </p>
       )}
+      <SeasonNote />
 
       {places.length > 0 && (
         <section aria-labelledby="places-title">

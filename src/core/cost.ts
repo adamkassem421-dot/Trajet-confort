@@ -11,6 +11,7 @@ import { amenityIndex, type AmenityIndex } from './amenities';
 import type { Graph } from './graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
 import type { Conditions, Profile, TripContext, Weight } from './profiles';
+import { COLD_APPARENT, HOT_APPARENT, seasonAt, type Season } from './season';
 
 export const enum Flag {
   None = 0,
@@ -158,6 +159,8 @@ export class CostModel {
   private amenities: AmenityIndex | null;
   private reports = new Map<number, ActiveReport[]>();
   readonly speed: number; // m/s
+  /** null when the person turned the season rules off */
+  readonly season: Season | null;
 
   constructor(
     private g: Graph,
@@ -172,6 +175,7 @@ export class CostModel {
     this.amenities = cachedAmenities(g, inputs);
     const tiredFactor = inputs.context.tired ? 0.85 : 1;
     this.speed = (inputs.profile.pace * tiredFactor * 1000) / 3600;
+    this.season = inputs.profile.seasonal === false ? null : seasonAt(inputs.conditions.when);
   }
 
   workOn(e: number): ActiveWork | undefined {
@@ -336,13 +340,16 @@ export class CostModel {
     }
 
     const envWeight = W(crit.environment);
+    const t = conditions.weather?.apparentTemperature ?? null;
     if (envWeight > 0 && light === 'day') {
-      const t = conditions.weather?.apparentTemperature ?? null;
-      const hot = t !== null && t >= 25;
-      const shadeFactor = hot ? 0.6 : 0.15;
+      const hot = t !== null && t >= HOT_APPARENT;
+      // winter: bare deciduous trees give no shade, so tree cover is not sought (season rule)
+      const shadeFactor = hot ? 0.6 : this.season === 'winter' ? 0 : 0.15;
       soft += time * (1 - E.shade[e]! / 100) * shadeFactor * envWeight;
       if (hot && E.heat[e]! === 3) soft += time * 0.25 * envWeight;
     }
+    // cold (season rule): every minute outside weighs a little more, so the shorter way wins ties
+    if (envWeight > 0 && this.season !== null && t !== null && t <= COLD_APPARENT) soft += time * 0.1 * envWeight;
     if (envWeight > 0) {
       const wet = (conditions.weather?.precipitation ?? 0) > 0.2;
       if (wet && surface === SurfaceClass.Rough) soft += time * 0.4 * envWeight;

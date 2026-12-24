@@ -456,6 +456,39 @@
       "checks": "tsc OK ; vitest 182/182 ; playwright 103 passés, 3 ignorés (ordinateur et 320 px, axe clair et sombre) ; registres OK ; npm audit 0 ; banc trial.ts identique à main 1aa6804 ; ttc-verifier : 7 vérifiés, 6 en partie.",
       "stop_reason": "Retours R-003 traités ; en attente de la relecture d’Adam et de sa décision de publier.",
       "next_action": "Adam relit les captures ; décider pente fauteuil par défaut (5 % norme ou 8 %) ; recueillir de vraies réponses (onglet Excel « Ce qu’on demande aux gens ») ; publier seulement sur carte de décision."
+    },
+    {
+      "id": "iteration-010",
+      "date": "2026-12-24",
+      "status": "in progress",
+      "objective": "Revue R-004 : accueil guidé (ouverture, une question par écran, invité ou compte), saison, et préparation de la ronde d’agents.",
+      "level": 3,
+      "level_note": "accueil visible + règle de routage",
+      "budget": {
+        "batch": "R-004",
+        "max_cycles": 3,
+        "agent_runs_max": 10
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [
+        "UX-022",
+        "RTE-007"
+      ],
+      "verified_resolved": [],
+      "fixed": [
+        "UX-022",
+        "RTE-007"
+      ],
+      "tests_added": [
+        "tests/season.test.ts",
+        "tests/router.test.ts (saison)",
+        "e2e accueil ×5"
+      ],
+      "regressions": [],
+      "checks": "tsc OK ; vitest 188/188 ; playwright 109 passés, 3 ignorés ; registres OK ; banc trial.ts : 3 trajets changent (hiver : l’ombre des arbres n’est plus recherchée), expliqué.",
+      "stop_reason": "",
+      "next_action": "Feu vert d’Adam sur les rôles, puis ronde de tests par les agents (au plus 3 tours)."
     }
   ]
 }
