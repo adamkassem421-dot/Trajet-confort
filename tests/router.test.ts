@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import * as fc from 'fast-check';
 import { Flag, workAccess } from '../src/core/cost';
 import { Graph, edgeId } from '../src/core/graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass, type NetworkFile } from '../src/core/network';
-import { isUntouchedDefault, presetById, NO_CONTEXT, PRESETS, type Profile } from '../src/core/profiles';
+import { isUntouchedDefault, presetById, NO_CONTEXT, PRESETS, type Profile, type WeatherAtTime } from '../src/core/profiles';
 import { findRoutes, overlap } from '../src/core/router';
 import { compareRoutes, dataMix, summarize } from '../src/core/summary';
 import { openAt } from '../src/core/amenities';
@@ -100,7 +101,7 @@ const DETOUR: EdgeSpec[] = [
 const inputs = (profile: Profile) => ({
   profile,
   context: NO_CONTEXT,
-  conditions: { when: new Date('2026-12-15T10:00:00Z'), night: false, weather: null },
+  conditions: { when: new Date('2026-12-15T10:00:00Z'), night: false, weather: null as WeatherAtTime | null },
   works: [],
   reports: [],
 });
@@ -528,11 +529,13 @@ describe('§10: each preference, alone, changes the route in a controlled town',
     return nodesOf(g, out.routes[0]!.edges);
   };
   const night = { conditions: { when: new Date('2026-12-15T22:00:00Z'), night: true, light: 'night' as const, weather: null } };
+  const summer = { conditions: { when: new Date('2026-07-15T10:00:00Z'), night: false, weather: null } };
   const cases: { name: string; net: NetworkFile; set: (p: Profile) => Profile; over?: Partial<ReturnType<typeof inputs>> }[] = [
     { name: 'calm (busy roads)', net: townWith({ traffic: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, calm: 3 } }) },
     { name: 'safety by day (busy roads)', net: townWith({ traffic: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, safety: 3 } }) },
     { name: 'lighting at night (unlit)', net: townWith({ lit: 4 }, { lit: 3 }), set: (p) => ({ ...p, criteria: { ...p.criteria, safety: 3 } }), over: night },
-    { name: 'shade (no trees)', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, criteria: { ...p.criteria, environment: 3 } }) },
+    { name: 'shade (no trees), in summer', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, criteria: { ...p.criteria, environment: 3 } }), over: summer },
+    { name: 'shade in winter only with the season rule off', net: townWith({ shade: 0 }, { shade: 100 }), set: (p) => ({ ...p, seasonal: false, criteria: { ...p.criteria, environment: 3 } }) },
     { name: 'benches (long stretches without)', net: townWith({}, { benches: 1 }), set: (p) => ({ ...p, extras: { ...p.extras, benches: true } }) },
     { name: 'access plan streets', net: townWith({}, { accessPlan: 1 }), set: (p) => ({ ...p, criteria: { ...p.criteria, accessibility: 1 }, extras: { ...p.extras, preferAccessPlan: true } }) },
     { name: 'avoid cobblestones', net: townWith({ surface: SurfaceClass.Rough }), set: (p) => ({ ...p, constraints: { ...p.constraints, avoidRough: true } }) },
@@ -545,6 +548,18 @@ describe('§10: each preference, alone, changes the route in a controlled town',
       expect(first(c.net, c.set(base()), c.over)).toBe('ADEFC');
     });
   }
+    // season rules (R-004)
+    it('winter: tree cover is not sought, the direct way stays first', () => {
+      const net = townWith({ shade: 0 }, { shade: 100 });
+      const p = { ...base(), criteria: { ...base().criteria, environment: 3 as const } };
+      expect(first(net, p)).toBe('ABC');
+    });
+    it('cold: time outside weighs more, never a longer way for it', () => {
+      const net = townWith({ shade: 0 }, { shade: 100 });
+      const p = { ...base(), criteria: { ...base().criteria, environment: 3 as const } };
+      const cold = { conditions: { when: new Date('2026-01-10T10:00:00Z'), night: false, weather: { temperature: 0, apparentTemperature: -3, precipitation: 0, precipitationProbability: null, windSpeed: 10, weatherCode: 3, source: 'test', fetchedAt: '2026-01-10T08:00:00Z' } } };
+      expect(first(net, p, cold)).toBe('ABC');
+    });
 });
 
 describe('today only: avoid steps and cobblestones (INJ, iteration-003)', () => {
@@ -587,5 +602,51 @@ describe('UX-006: « adapté à vous » only when something was personalised', (
     expect(isUntouchedDefault(PRESETS[1]!, NO_CONTEXT)).toBe(false);
     expect(isUntouchedDefault(p, { ...NO_CONTEXT, tired: true })).toBe(false);
     expect(isUntouchedDefault(p, { ...NO_CONTEXT, avoidSteps: true })).toBe(false);
+  });
+});
+
+/*
+ * Property-based tests (Part XXIII §6, fast-check): random towns and random preferences must never
+ * break a strict constraint. A failure prints the smallest town that breaks it.
+ */
+describe('properties: strict constraints hold for any town and any preferences', () => {
+  const edge = (a: string, b: string) =>
+    fc.record({
+      stairs: fc.constantFrom(StairsInfo.None, StairsInfo.Verified),
+      len: fc.integer({ min: 20, max: 400 }),
+      lit: fc.integer({ min: 0, max: 4 }),
+      shade: fc.integer({ min: 0, max: 100 }),
+      traffic: fc.integer({ min: 0, max: 3 }),
+    }).map((e) => ({ a, b, ...e }));
+  const towns = fc.tuple(edge('A', 'B'), edge('B', 'C'), edge('A', 'D'), edge('D', 'E'), edge('E', 'F'), edge('F', 'C'));
+  const weight = fc.constantFrom(0, 1, 2, 3) as fc.Arbitrary<0 | 1 | 2 | 3>;
+  const criteria = fc.record({ effort: weight, accessibility: weight, safety: weight, environment: weight, time: weight, green: weight, discovery: weight, calm: weight });
+
+  it('a wheelchair route never takes verified stairs, whatever the weights or the season', () => {
+    fc.assert(
+      fc.property(towns, criteria, fc.boolean(), (specs, crit, seasonal) => {
+        const net = town(specs);
+        const { g, out } = route(net, { ...presetById('fauteuil'), criteria: crit, seasonal });
+        if (!out.ok) return true; // saying « no compatible route » is allowed; a stair is not
+        for (const r of out.routes) for (const e of r.edges) expect(g.net.edges.stairs[e]).not.toBe(StairsInfo.Verified);
+        return true;
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it('every route starts at the start and ends at the destination', () => {
+    fc.assert(
+      fc.property(towns, criteria, (specs, crit) => {
+        const { g, out } = route(town(specs), { ...presetById('quotidien'), criteria: crit });
+        if (!out.ok) return true;
+        for (const r of out.routes) {
+          const path = nodesOf(g, r.edges);
+          expect(path.startsWith('A') && path.endsWith('C')).toBe(true);
+        }
+        return true;
+      }),
+      { numRuns: 150 },
+    );
   });
 });

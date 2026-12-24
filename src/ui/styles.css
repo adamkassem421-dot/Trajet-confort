@@ -252,7 +252,9 @@ b {
 .skip-link {
   position: absolute;
   left: var(--s-2);
-  top: -4rem;
+  top: 0;
+  /* moved out of view by its own height, whatever the text size (it showed at 200 %) */
+  transform: translateY(calc(-100% - var(--s-2)));
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;
@@ -261,7 +263,7 @@ b {
   z-index: 100;
 }
 .skip-link:focus {
-  top: var(--s-2);
+  transform: translateY(var(--s-2));
 }
 
 .hint {
@@ -1684,18 +1686,36 @@ th {
 .report-list p {
   margin: var(--s-1) 0 0;
 }
+/* The confirmation sits just under the header, as wide as the screen allows, and never takes a tap.
+   At the bottom it still covered « Trouver mon trajet » with large text or after scrolling (designer
+   and two personas, DES-011 tour 3): the bottom of the screen belongs to the main action. */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: var(--s-5);
-  transform: translateX(-50%);
+  left: var(--s-4);
+  right: var(--s-4);
+  top: calc(var(--header-h) + var(--s-2));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(40rem, calc(100% - 2 * var(--s-4)));
   background: var(--brand-deep);
   color: #fff;
   padding: 0.75rem 1.1rem;
   border-radius: var(--r-control);
   box-shadow: var(--shadow-2);
   z-index: 70;
-  max-width: calc(100% - 2rem);
+  pointer-events: none;
+}
+/* large text on a small phone: a floating message would cover half the screen, so it takes its own
+   place at the top of the page instead and pushes the content down (DES-011 tour 3) */
+@media (max-width: 30rem) {
+  :root[data-text-scale='1.5'] .toast,
+  :root[data-text-scale='2'] .toast {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: var(--s-2) var(--s-3) 0;
+    box-shadow: none;
+  }
 }
 
 /* ================= home: a real welcome, the map on demand ================= */
@@ -3570,10 +3590,10 @@ h3 {
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
 }
-.option-chip:hover:not(:disabled) {
+.option-chip:hover:not([aria-disabled="true"]) {
   border-color: var(--brand);
 }
-.option-chip:active:not(:disabled) {
+.option-chip:active:not([aria-disabled="true"]) {
   transform: scale(0.97);
 }
 .option-chip__tick {
@@ -3602,7 +3622,7 @@ h3 {
   border-width: 0 0 2px 2px;
   transform: translateY(-1px) rotate(-45deg);
 }
-.option-chip:disabled {
+.option-chip[aria-disabled="true"] {
   cursor: default;
   opacity: 0.85;
 }
@@ -3624,8 +3644,12 @@ h3 {
   font-size: var(--step--1);
   font-weight: 600;
 }
-.option-chip[aria-pressed='true']:hover:not(:disabled) {
+.option-chip[aria-pressed="true"]:hover:not([aria-disabled="true"]) {
   background: var(--brand-tint);
+}
+.option-chip__label {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .option-chip__note {
   color: var(--ink-2);
@@ -3651,4 +3675,243 @@ h3 {
 
 .nowrap {
   white-space: nowrap;
+}
+
+/* season assumption beside the form (R-004) */
+.season-note p {
+  margin: 0;
+}
+.season-note .link-btn {
+  margin-top: var(--s-1);
+}
+
+/* First visit, one question per screen (R-004): welcome, then questions with
+   « Ce que nous avons compris » in the corner, changeable at any time */
+.welcome--start {
+  padding-top: clamp(1.5rem, 8vh, 5rem);
+}
+.welcome__lead {
+  margin: 0 0 var(--s-2);
+  font-size: var(--step-1);
+  line-height: 1.4;
+  color: var(--ink);
+  max-width: 32rem;
+}
+.welcome__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s-3);
+  margin: var(--s-5) 0 var(--s-3);
+}
+.welcome__choice.btn {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-height: 5.25rem;
+  padding: var(--s-3) var(--s-4);
+  text-align: left;
+  white-space: normal;
+}
+.welcome__choice small {
+  font-weight: 400;
+  font-size: var(--step--1);
+  opacity: 0.85;
+}
+.welcome--flow {
+  display: grid;
+  grid-template-columns: minmax(0, 38rem) minmax(15rem, 19rem);
+  justify-content: center;
+  align-items: start;
+  gap: var(--s-6);
+  max-width: 62rem;
+}
+.welcome__aside {
+  position: sticky;
+  top: calc(var(--header-h) + var(--s-4));
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.welcome__aside .aside-title {
+  margin: 0 0 var(--s-3);
+}
+.understood {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+}
+.understood > div + div {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.understood dt {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.understood dd {
+  margin: 0.15rem 0 0;
+  line-height: 1.4;
+}
+.understood dd .link-btn {
+  display: block;
+  margin: var(--s-1) 0 0;
+}
+.understood .understood__note {
+  display: block;
+  margin: var(--s-1) 0 0;
+}
+.way-list {
+  display: grid;
+  gap: var(--s-2);
+  margin: var(--s-4) 0 0;
+}
+.way {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--s-3) var(--s-4);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), transform 120ms var(--ease);
+}
+.way .profile-icon {
+  flex: none;
+  color: var(--brand);
+}
+.way__text {
+  display: grid;
+  gap: 0.1rem;
+}
+.way__label {
+  font-weight: 700;
+}
+.way small {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+.way:hover {
+  border-color: var(--brand);
+}
+.way:active {
+  transform: scale(0.99);
+}
+.way--chosen {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+.way small.way__current {
+  color: var(--brand-deep);
+  font-weight: 700;
+}
+/* the deep brand blue is dark on the dark theme's tinted card (1.85:1): plain ink there (designer, tour 3) */
+:root[data-theme='dark'] .way small.way__current {
+  color: var(--ink);
+}
+/* large text on a narrow screen: the pictogram goes above the words, so words keep their width */
+@media (max-width: 30rem) {
+  :root[data-text-scale='1.5'] .way,
+  :root[data-text-scale='2'] .way {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--s-3);
+  }
+  :root[data-text-scale='1.5'] .option-chips,
+  :root[data-text-scale='2'] .option-chips {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :root[data-text-scale='1.5'] .option-chip,
+  :root[data-text-scale='2'] .option-chip {
+    border-radius: var(--r-control);
+    flex-wrap: wrap;
+    text-align: start;
+  }
+  /* « déjà compris » goes under the words instead of squeezing them letter by letter (ACC-007 tour 3) */
+  :root[data-text-scale='1.5'] .option-chip__note,
+  :root[data-text-scale='2'] .option-chip__note {
+    flex-basis: 100%;
+    padding-inline-start: calc(20px + var(--s-2));
+  }
+}
+.way:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* each answer brings the next question in from the right, the way a page turns forward */
+  .welcome__screen {
+    animation: welcome-in 280ms var(--ease) both;
+  }
+  @keyframes welcome-in {
+    from {
+      opacity: 0;
+      transform: translateX(14px);
+    }
+  }
+}
+@media (max-width: 52rem) {
+  .welcome--flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+  }
+  .welcome__aside {
+    position: static;
+  }
+}
+:root[data-text-scale='1.5'] .welcome--flow,
+:root[data-text-scale='2'] .welcome--flow {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root[data-text-scale='1.5'] .welcome__aside,
+:root[data-text-scale='2'] .welcome__aside {
+  position: static;
+}
+
+/* large text on a narrow screen (R-004, contrôle accessibilité P1): one column for the trip card,
+   fixed side margins, so the fields keep a usable width instead of 67 px */
+@media (max-width: 30rem) {
+  :root[data-text-scale='1.5'] .home,
+  :root[data-text-scale='2'] .home {
+    padding-inline: 12px;
+  }
+  :root[data-text-scale='1.5'] .trip-card,
+  :root[data-text-scale='2'] .trip-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 12px 4px;
+  }
+  :root[data-text-scale='1.5'] .trip-card > .field,
+  :root[data-text-scale='2'] .trip-card > .field {
+    grid-column: 1;
+  }
+  :root[data-text-scale='1.5'] .trip-card > .field::before,
+  :root[data-text-scale='1.5'] .trip-card > .field::after,
+  :root[data-text-scale='2'] .trip-card > .field::before,
+  :root[data-text-scale='2'] .trip-card > .field::after {
+    display: none;
+  }
+  :root[data-text-scale='1.5'] .trip-card .swap-btn,
+  :root[data-text-scale='2'] .trip-card .swap-btn {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+    margin: 0 0 8px;
+  }
+  :root[data-text-scale='1.5'] .trip-card input,
+  :root[data-text-scale='2'] .trip-card input {
+    padding-inline: 10px;
+  }
+  :root[data-text-scale='1.5'] .submit-bar,
+  :root[data-text-scale='2'] .submit-bar {
+    padding-inline: 12px;
+    margin-inline: -12px;
+  }
 }

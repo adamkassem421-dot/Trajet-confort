@@ -18,6 +18,32 @@ export function reviewState(markdown) {
   return { review, state: field('État'), question: field('Question ouverte') };
 }
 
+/**
+ * Drift check (§14): what the method says exists must exist. Returns warnings, empty when all holds:
+ * every active instruction points to files that exist, a superseded one names its replacement,
+ * the work queue is readable, and no iteration was left "in progress" by an older session.
+ */
+export function driftWarnings(root) {
+  const out = [];
+  const path = (p) => `${root}/${p}`;
+  if (!existsSync(path('docs/quality/consignes.json'))) return ['consignes.json missing'];
+  const { consignes } = JSON.parse(readFileSync(path('docs/quality/consignes.json'), 'utf8'));
+  for (const c of consignes) {
+    if (c.status === 'active') for (const f of c.implemented_in ?? []) if (!existsSync(path(f))) out.push(`${c.id}: ${f} missing`);
+    if (c.status === 'remplacée' && !consignes.some((x) => x.id === c.superseded_by && x.status === 'active')) out.push(`${c.id}: superseded without an active replacement`);
+  }
+  if (!existsSync(path('docs/quality/work-queue.json'))) out.push('work-queue.json missing');
+  return out;
+}
+
+/** The first work-queue item that does not wait for Adam, or null. */
+export function nextWork(root) {
+  const p = `${root}/docs/quality/work-queue.json`;
+  if (!existsSync(p)) return null;
+  const { items } = JSON.parse(readFileSync(p, 'utf8'));
+  return items.find((i) => !i.blocked_by) ?? null;
+}
+
 export function statusLines(root) {
   const read = (p) => JSON.parse(readFileSync(`${root}/${p}`, 'utf8'));
   const { issues } = read('docs/quality/issue-register.json');
@@ -34,6 +60,14 @@ export function statusLines(root) {
     `- ready for retest: ${open.filter((i) => i.status === 'Ready for retest').map((i) => i.id).join(', ') || 'none'}`,
     `- reopened: ${open.filter((i) => i.status === 'Reopened').map((i) => i.id).join(', ') || 'none'}`,
     `- next action: ${last?.next_action ?? 'run /ttc-improve-cycle'}`,
+    (() => {
+      const w = nextWork(root);
+      return `- work queue: ${w ? `${w.id} ${w.title}` : 'empty or waiting for Adam'} (« Continue » starts here, method docs/quality/methode-partie-xxiii.md)`;
+    })(),
+    (() => {
+      const d = driftWarnings(root);
+      return d.length ? `- DRIFT: ${d.slice(0, 3).join('; ')}${d.length > 3 ? ` (+${d.length - 3})` : ''}` : '- drift check: ok';
+    })(),
     review
       ? `- Adam review: ${review.review} — ${review.state ?? 'état inconnu'}; open question: ${review.question ?? 'none'} (resume there, see docs/quality/methode-revue-adam.md B)`
       : '- Adam review: none open',

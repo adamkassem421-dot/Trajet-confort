@@ -128,4 +128,13 @@ describe('possible steps are not called known steps (STR, iteration-003)', () =>
     expect(differences(r, ref).find((d) => d.key === 'stairs')!.text).toBe('3 passages avec marches possibles en plus');
     expect(comparisonRows([r, ref]).find((x) => x.label === 'Passages avec marches')!.values).toEqual(['0 connus, 3 possibles', '0']);
   });
+
+  it('one minute is singular, and the gap matches the minutes shown on the two cards (R-004)', () => {
+    const ref = mk({ duration: 18 * 60 - 10 });
+    const one = mk({ duration: 19 * 60 });
+    expect(differences(one, ref).find((d) => d.key === 'time')?.text).toBe('1 minute supplémentaire');
+    const two = mk({ duration: 20 * 60 - 5 });
+    // 17 min 50 s shows « 18 min », 19 min 55 s shows « 20 min »: the gap said is 2, never 3
+    expect(differences(two, ref).find((d) => d.key === 'time')?.text).toBe('2 minutes supplémentaires');
+  });
 });

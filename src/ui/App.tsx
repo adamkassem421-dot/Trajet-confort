@@ -47,14 +47,23 @@ const TITLES: Record<string, string> = {
 function hideLaunch() {
   const el = document.getElementById('launch');
   if (!el) return;
-  // the opening animation (index.html) lasts 1.3 s; it is never cut short, never held longer
+  // the opening (index.html) draws the route, then greets: 2.7 s, or 1.2 s without motion so the
+  // greeting can still be read; a tap or a key closes it at once
   const at = (window as unknown as { __launchAt?: number }).__launchAt ?? 0;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wait = still ? 0 : Math.max(0, 1300 - (Date.now() - at));
-  window.setTimeout(() => {
+  const wait = Math.max(0, (still ? 1200 : 2700) - (Date.now() - at));
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(timer);
+    window.removeEventListener('keydown', close);
     el.dataset.state = 'done';
     window.setTimeout(() => el.remove(), 280);
-  }, wait);
+  };
+  const timer = window.setTimeout(close, wait);
+  el.addEventListener('pointerdown', close);
+  window.addEventListener('keydown', close);
 }
 
 export function App() {
@@ -79,12 +88,16 @@ export function App() {
   // Each view gets its own document title; focus moves to the main region on navigation.
   useEffect(() => {
     setMenuOpen(false);
-    document.title = `${TITLES[page] ?? 'Page introuvable'} · Ton Trajet Confort`;
+    // the welcome page names its own question (« Question 2 sur 4 »); this effect runs after it (ACC-005)
+    if (page !== 'bienvenue') document.title = `${TITLES[page] ?? 'Page introuvable'} · Ton Trajet Confort`;
     if (first.current) {
       first.current = false;
       return;
     }
-    main.current?.focus();
+    // a plain focus() centres a tall page: with large text the home opened halfway down, past the
+    // form and the confirmation (found while fixing DES-011). Each view starts at its top instead.
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [page, param]);
 
   let view;
@@ -117,7 +130,7 @@ export function App() {
       view = <ModePage id={param} />;
       break;
     case 'bienvenue':
-      view = <WelcomePage />;
+      view = <WelcomePage step={param} />;
       break;
     case 'compte':
       view = <AccountPage />;
@@ -174,12 +187,13 @@ export function App() {
           </nav>
         </div>
       </header>
-      <main id="contenu" ref={main} tabIndex={-1} className={page === '' ? 'main main--planner' : 'main'}>
-        <Suspense fallback={<p className="page hint">Chargement…</p>}>{view}</Suspense>
-      </main>
+      {/* before the main region, so with large text it can sit in the page flow (DES-011) */}
       <div role="status" aria-live="polite" className={toast ? 'toast' : 'visually-hidden'}>
         {toast}
       </div>
+      <main id="contenu" ref={main} tabIndex={-1} className={page === '' ? 'main main--planner' : 'main'}>
+        <Suspense fallback={<p className="page hint">Chargement…</p>}>{view}</Suspense>
+      </main>
     </>
   );
 }

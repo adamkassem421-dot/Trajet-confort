@@ -11,10 +11,30 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
 `Question ouverte :`) pour qu'une nouvelle session reprenne au bon endroit.
 
 ## Revue en cours
+- Revue : R-004, accueil guidé + ronde d'agents (Partie XXIII), demandée le 2026-12-24
+- Version : branche `ttc-accueil-guide`, PR 16, non fusionnée
+- Cycles : 3 sur 3 (iteration-010 close le 2026-12-24 : 15 lancements d'agents, 1 330 145 jetons mesurés)
+- État : ronde terminée, rapport consolidé envoyé ; entretien Grill Me en cours
+- Réponses du 24/12 (1er tour) : 5 % gardé (C-018) ; trajets moins fatigants par la chaleur (C-019) ; nuit = rues fréquentées à cette heure, passages évités, indices visibles et signalements seulement (C-020). Appliqué dans iteration-011, vérifié par deux agents.
+- Question ouverte : règle d'hiver (Q-010), nouvelles idées (Q-009), escaliers contre préférence d'ombre (RTE-015), proposition de planification
+- Prédictions (écrites le 2026-12-24 avant la ronde, non montrées aux agents) :
+  1. Adam trouvera l'ouverture de 2,7 s bien, mais voudra que « Bon retour » mène à quelque
+     chose d'utile (dernier trajet, lieux enregistrés) plutôt qu'à l'accueil seul.
+  2. Adam demandera pourquoi « rues ensoleillées » et « passer par l'intérieur » ne sont pas
+     faits, et voudra un plan pour les données qui manquent.
+  3. Adam voudra voir le travail des agents (captures, preuves), pas seulement un résumé.
+
+## Leçons
+| Date | Prédiction ratée | Ce que la méthode a manqué | Question à ajouter | Principe retenu | S'applique ailleurs ? |
+|---|---|---|---|---|---|
+| 2026-12-24 | « moins de questions » (R-003, n° 3) | On a jugé la quantité, pas le moment ni le rythme | « À quel moment de ton parcours ce réglage devrait-il arriver ? » | Demander tôt, une chose à la fois, montrer ce qu'on en déduit et laisser corriger | Oui : tout formulaire long (profil, signalement, avis) |
+
+## Revues closes
+### R-003 (close le 2026-12-24 : publiée le 23/12, retours reçus le 24/12)
 - Revue : R-003, retours d'Adam sur le site publié (main 1aa6804), reçus le 2026-12-22 à 23 h 20
 - Version : branche `ttc-revue-adam-2212`, non fusionnée
-- Cycles : 1 sur 5 (iteration-009 terminée)
-- État : en attente de retour
+- Cycles : 1 (batch alors plafonné à 5, aujourd'hui 3) (iteration-009 terminée)
+- État : close
 - Question ouverte : pente par défaut en fauteuil à la première visite, 5 % (norme, appliquée) ou 8 % (exemple donné par Adam) ? Et relecture des captures avant toute publication.
 - Décision d'Adam (carte, 2026-12-22, 23 h 31) : direction « Plan de ville (bleu) », option recommandée → DES-008, DES-009. Captures des 3 pistes dans `ttc/revue/R-003/pistes/`.
 - Points d'Adam → fiches : DES-008 identité, UX-015 accueil, UX-016 un seul trajet,
@@ -32,11 +52,16 @@ brute, pas de santé, pas de trajet personnel, pas d'adresse.
   2. Adam choisira la piste bleue mais demandera un logo plus personnel.
   3. Sur la première visite, Adam voudra encore moins de questions que quatre.
 
-## Leçons
-Aucune pour l'instant. Une leçon naît seulement d'une comparaison prédiction / retour
-réel (tableau en partie C de la méthode).
+- Retour d'Adam (24/12, 1 h 34) : « déjà beaucoup mieux » ; les réglages arrivent trop tard,
+  il veut une ouverture plus longue qui salue (« Bon retour » ou compte / invité), puis une
+  question par écran avec des déductions, la saison supposée et modifiable dans un coin.
+- Comparaison prédictions / retour :
+  1. « autres trajets » : non évoqué (ni confirmé ni infirmé).
+  2. logo plus personnel : non évoqué.
+  3. « encore moins de questions » : **faux**. Il veut un parcours guidé plus tôt et plus
+     complet, une question à la fois. Ce qui gênait n'était pas le nombre de questions mais le
+     moment (après la recherche) et la densité par écran.
 
-## Revues closes
 ### R-002 (close le 2026-12-22 : publiée le 18/12, retours reçus le 22/12)
 - Revue : R-002, lot « première visite → profil → Saint-Jean → Fourvière » (5 cycles au plus)
 - Version : branche `ttc-lot-fourviere` (PR 12, sur `ttc-recuperation-prompt-maitre`), non fusionnée ; pas d'aperçu en ligne, captures réelles 390 px dans le dossier du projet `ttc/revue/R-002/`

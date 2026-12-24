@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rideShape, type LinesFile } from '../src/services/lines';
-import { constraintWords } from '../src/ui/pages/WelcomePage';
+import { constraintWords, stricterThanAsked } from '../src/ui/pages/WelcomePage';
 import { LEGAL_MAX_SLOPE, LEGAL_MIN_SIDEWALK, rollingConstraints, NO_PERSONAL } from '../src/core/profiles';
 
 // a straight north-south line, one vertex every ~111 m
@@ -32,9 +32,15 @@ describe('first visit deductions (PERS-006)', () => {
     const c = { ...rollingConstraints(NO_PERSONAL.constraints), avoidRough: true };
     const words = constraintWords(c, true, false).join(', ');
     expect(words).toContain('aucune marche');
-    expect(words).toContain(`${LEGAL_MAX_SLOPE} % au plus, en montée comme en descente`);
-    expect(words).toContain(`${LEGAL_MIN_SIDEWALK.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} m`);
+    expect(words).toContain(`${LEGAL_MAX_SLOPE}\u00a0% au plus, en montée comme en descente`);
+    expect(words).toContain(`${LEGAL_MIN_SIDEWALK.toLocaleString('fr-FR', { minimumFractionDigits: 2 })}\u00a0m`);
     expect(words).toContain('pavés évités');
+  });
+  it('says when the mode applies a stricter limit than the one typed, never a limit that does not apply (R-004, fauteuil F2)', () => {
+    const typed = { ...NO_PERSONAL, rolling: true, constraints: { ...rollingConstraints(NO_PERSONAL.constraints), maxSlope: 8 } };
+    const applied = { ...typed.constraints, maxSlope: LEGAL_MAX_SLOPE };
+    expect(stricterThanAsked(typed, applied)).toBe(`une pente de ${LEGAL_MAX_SLOPE}\u00a0% au plus`);
+    expect(stricterThanAsked(typed, typed.constraints)).toBeNull();
   });
   it('says nothing strict when there is no limit', () => {
     expect(constraintWords(NO_PERSONAL.constraints, false, false)).toEqual([]);

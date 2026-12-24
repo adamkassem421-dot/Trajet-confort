@@ -268,6 +268,36 @@
    "state": "ok",
    "count": 46334,
    "hash": "a4b0966f51d9114f"
+  },
+  {
+   "id": "gl-commerces",
+   "label": "Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)",
+   "producer": "Métropole de Lyon",
+   "licence": "À vérifier (catalogue injoignable lors du contrôle)",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-24T09:52:19.296Z",
+   "lastSuccess": "2026-12-24T09:52:19.296Z",
+   "lastChange": "2026-12-24T09:52:19.296Z",
+   "state": "ok",
+   "count": 3627,
+   "hash": "e1be667fb98c4353"
+  },
+  {
+   "id": "osm-sorties",
+   "label": "Bars, restaurants et lieux de nuit, avec leurs horaires quand ils sont renseignés",
+   "producer": "Contributeurs OpenStreetMap",
+   "licence": "ODbL",
+   "url": "https://wiki.openstreetmap.org/wiki/FR:Key:opening_hours",
+   "purpose": "Rues encore fréquentées le soir et la nuit : lieux ouverts tard (fermeture à 1 h par défaut, arrêté préfectoral du Rhône 2022-02-17-00002)",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-24T09:52:56.026Z",
+   "lastSuccess": "2026-12-24T09:52:56.026Z",
+   "lastChange": "2026-12-24T09:52:56.026Z",
+   "state": "ok",
+   "count": 3712,
+   "hash": "c010c5f37c5d60e6"
   }
  ]
 }

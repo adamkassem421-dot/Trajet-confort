@@ -6,3 +6,7 @@
 - Guidance cannot be opened by direct hash goto; go via results link "Démarrer : <trajet>".
 - Guidance: "Suivre les étapes sans GPS" -> step UI; announced() misses the polite live region on first text, read live regions via evaluate('[aria-live]').
 - geolocation: context.grantPermissions + setGeolocation (45.7578,4.832) gives "à 120 m du départ" state.
+- (R-004) openApp() forces onboarding « skipped » = returning visitor. True first visit: launch chromium yourself + offline(page,{firstVisit:true}); scripts in /tmp must be .mts and import @playwright/test by absolute path.
+- (R-004) page.clock.setFixedTime freezes the GSAP score count-up (« 0/100 » beside the real score): harness artefact, not a defect; prefer clock.install or reducedMotion.
+- (R-004) page.clock does not reach the routing worker, and the offline weather mock uses the real hour: override api.open-meteo.com with page.route after openApp when faking a date.
+- (R-004) Results links are now « Détails » and « Suivre le trajet »; « Signaler » radios need check({force:true}).

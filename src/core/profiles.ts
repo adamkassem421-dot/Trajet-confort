@@ -57,6 +57,8 @@ export interface Profile {
   extras: { benches: boolean; toilets: boolean; fountains: boolean; preferAccessPlan: boolean };
   /** last change made by the person (ISO), to merge copies from several devices */
   updatedAt?: string;
+  /** adapt to the season (winter: no tree-shade preference, shorter time outside in the cold); absent means yes */
+  seasonal?: boolean;
 }
 
 export const LEGAL_MAX_SLOPE = 5;
@@ -230,6 +232,8 @@ export interface Personal {
   rolling: boolean;
   /** benches on the way on every trip */
   breaks: boolean;
+  /** routes follow the season (see core/season.ts); the person can turn it off from the notice */
+  seasonal: boolean;
   onboarding: 'never' | 'skipped' | 'done';
 }
 
@@ -238,6 +242,7 @@ export const NO_PERSONAL: Personal = {
   constraints: { stairs: 'allow', maxSlope: null, minSidewalk: null, avoidRough: false },
   rolling: false,
   breaks: false,
+  seasonal: true,
   onboarding: 'never',
 };
 
@@ -282,6 +287,7 @@ export function effectiveProfile(mode: Profile, personal: Personal): Profile {
     pace: Math.round(mode.pace * PACE_FACTOR[personal.pace] * 100) / 100,
     constraints: stricter(mode.constraints, personal.rolling ? rollingConstraints(personal.constraints) : personal.constraints),
     extras: { ...mode.extras, benches: mode.extras.benches || personal.breaks },
+    seasonal: personal.seasonal !== false,
   };
 }
 
@@ -401,7 +407,7 @@ export function isUntouchedDefault(profile: Profile, context: TripContext): bool
 const TODAY_LABELS: [keyof TripContext, string][] = [
   ['tired', 'plus fatigué'],
   ['needBreaks', 'besoin de pauses'],
-  ['livelyStreets', 'rues fréquentées et éclairées'],
+  ['livelyStreets', 'rues ouvertes à la circulation'],
   ['avoidSteps', 'sans marches ni pavés'],
 ];
 

@@ -8,13 +8,13 @@ Où chaque user story se trouve dans la version 1, et ce qui reste à faire.
 | US | Besoin | État | Où dans le site |
 |---|---|---|---|
 | US-002 | Limiter l’effort physique | ✅ | Effort de Minetti (2002) tronçon par tronçon, pente la plus raide, relief coloré dans chaque carte de trajet |
-| US-017 | Sécurité la nuit | 🟡 | De nuit (aube et crépuscule civils), passages probablement peu éclairés évités et signalés ; l’éclairage public n’existe pas en données ouvertes, il est estimé et dit comme tel. Foule : option « rues fréquentées et éclairées ». Travaux : pris en compte |
+| US-017 | Sécurité la nuit | 🟡 | De nuit (aube et crépuscule civils), passages probablement peu éclairés évités et signalés ; l’éclairage public n’existe pas en données ouvertes, il est estimé et dit comme tel. Foule : non mesurée ; option « rues ouvertes à la circulation, plutôt que passages et sentiers » (type de rue). Portion sombre nommée avec sa distance du départ ; passages signalés la nuit (horaires inconnus). Travaux : pris en compte |
 | US-039 | Mes propres critères | ✅ | Mon profil : 5 critères (effort, accessibilité, sécurité, conditions, temps) sur 4 niveaux, limites obligatoires, « Voir plus » pour les critères secondaires |
 | US-042 | Profils enregistrés | ✅ | 6 profils sur l’appareil, message de confirmation à l’enregistrement, synchronisés avec un compte |
 | US-007 | Fauteuil : éviter l’inaccessible | ✅ | Escaliers exclus, pente 5 % et trottoir 1,40 m par défaut (arrêté de 2007), « à vérifier » quand la donnée manque ; sinon TCL accessible avec ascenseurs (une correspondance au plus) et lien vers l’état des ascenseurs |
 | US-047 | Comprendre la recommandation | ✅ | Raisons dans chaque carte + page « Pourquoi ce trajet » : critères, couverture des données, tableau comparatif |
 | US-050 | Retours des utilisateurs | ✅ | Avis après le guidage (note, facile/difficile, critères, commentaire) ; partagés quand les comptes seront ouverts |
-| US-025 | Conditions climatiques | 🟡 | Prévision Open-Meteo à l’heure du trajet : ombre et îlots de chaleur par forte chaleur, pavés et escaliers pénalisés sous la pluie. Pas encore : passages couverts, soleil par temps froid, vent |
+| US-025 | Conditions climatiques | 🟡 | Prévision Open-Meteo à l’heure du trajet : ombre et îlots de chaleur par forte chaleur, pavés et escaliers pénalisés sous la pluie ; hiver : l’ombre des arbres n’est plus recherchée et, par grand froid, le temps dehors pèse plus (encadré « Saison » désactivable). Pas encore : passages couverts, rues ensoleillées (ombre des bâtiments), vent |
 
 ## Should
 

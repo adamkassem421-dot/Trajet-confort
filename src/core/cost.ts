@@ -11,6 +11,13 @@ import { amenityIndex, type AmenityIndex } from './amenities';
 import type { Graph } from './graph';
 import { EdgeKind, SlopeSource, StairsInfo, SurfaceClass } from './network';
 import type { Conditions, Profile, TripContext, Weight } from './profiles';
+import { COLD_APPARENT, HOT_APPARENT, heatEffortFactor, seasonAt, type Season } from './season';
+import { parisParts } from './time';
+
+/** Same rule as the night warning in summary.ts. */
+export const PASSAGE_NAME = /^(Passage|Traboule|Cour) /i;
+/** Ways avoided after dark unless nothing else fits: passages, courtyards and dead-end lanes. */
+const NIGHT_AVOID_NAME = /^(Passage|Traboule|Cour|Impasse) /i;
 
 export const enum Flag {
   None = 0,
@@ -158,6 +165,8 @@ export class CostModel {
   private amenities: AmenityIndex | null;
   private reports = new Map<number, ActiveReport[]>();
   readonly speed: number; // m/s
+  /** null when the person turned the season rules off */
+  readonly season: Season | null;
 
   constructor(
     private g: Graph,
@@ -172,6 +181,46 @@ export class CostModel {
     this.amenities = cachedAmenities(g, inputs);
     const tiredFactor = inputs.context.tired ? 0.85 : 1;
     this.speed = (inputs.profile.pace * tiredFactor * 1000) / 3600;
+    this.season = inputs.profile.seasonal === false ? null : seasonAt(inputs.conditions.when);
+    const [h, m] = parisParts(inputs.conditions.when).time.split(':').map(Number);
+    this.hour = (h ?? 12) + (m ?? 0) / 60;
+  }
+  /** local hour in Lyon, 0-24, for what is open at that time */
+  private readonly hour: number;
+  /** named passages, traboules, courtyards and dead-end lanes: often empty, sometimes locked at night */
+  private static passageCache = new WeakMap<Graph, Uint8Array>();
+  private passages(): Uint8Array {
+    let p = CostModel.passageCache.get(this.g);
+    if (!p) {
+      const E = this.g.net.edges;
+      p = new Uint8Array(E.a.length);
+      for (let e = 0; e < p.length; e++) if (E.name[e] && NIGHT_AVOID_NAME.test(this.g.net.names[E.name[e]!] ?? '')) p[e] = 1;
+      CostModel.passageCache.set(this.g, p);
+    }
+    return p;
+  }
+
+  /**
+   * How busy a street probably is at this hour, 0-1, from what can be checked on the spot (Adam,
+   * 24/12: visible clues, never a list of districts). Main roads keep some traffic; streets lined with
+   * shops (PLU-H frontage) are busy while shops open, 7 h-20 h; restaurants and cafés until 23 h;
+   * bars until 1 h (closing time of the arrêté préfectoral du Rhône 2022-02-17-00002); places
+   * open later from 17 h until 4 h. Places whose opening hours say they close by 20 h are left
+   * out at build time; the day of the week is not taken into account. Model choice, in the Excel « Paramètres et méthodes ».
+   */
+  presence(e: number): number {
+    const E = this.g.net.edges;
+    const h = this.hour;
+    const traffic = E.traffic[e]!;
+    let p = traffic >= 3 ? 0.6 : traffic === 2 ? 0.4 : traffic === 1 ? 0.2 : 0;
+    if ((E.shops?.[e] ?? 0) > 0 && h >= 7 && h < 20) p += 0.4;
+    const venues = E.venues?.[e] ?? 0;
+    const bars = E.bars?.[e] ?? 0;
+    const late = E.lateVenues?.[e] ?? 0;
+    if (venues > 0 && h >= 11 && h < 23) p += Math.min(0.5, 0.25 * venues);
+    if (bars > 0 && (h >= 17 || h < 1)) p += Math.min(0.5, 0.25 * bars);
+    if (late > 0 && (h >= 17 || h < 4)) p += Math.min(0.6, 0.3 * late);
+    return Math.min(1, p);
   }
 
   workOn(e: number): ActiveWork | undefined {
@@ -205,15 +254,22 @@ export class CostModel {
     let soft = 0; // seconds added by preferences
 
     // ---- 1. stairs
+    // heat and darkness make every other street weigh more; stairs weigh more too, so a profile
+    // that avoids stairs never takes more of them at night or in the heat (auditeur routage, RTE-014)
+    const lightNow = conditions.light ?? (conditions.night ? 'night' : 'day');
+    const heatEffort = heatEffortFactor(conditions.weather?.apparentTemperature ?? null, lightNow === 'day');
+    // by day in the heat the shade preference grows (×4), so stairs must weigh more as well
+    const hotDay = lightNow === 'day' && (conditions.weather?.apparentTemperature ?? -99) >= HOT_APPARENT;
+    const stairsScale = heatEffort * (lightNow === 'night' ? 2 : lightNow === 'twilight' ? 1.5 : hotDay ? 2 : 1);
     if (stairs === StairsInfo.Verified) {
       if (c.stairs === 'forbid') forbidden = true;
-      else if (c.stairs === 'avoid') hard += time * PENALTY.avoidStairs + 60;
+      else if (c.stairs === 'avoid') hard += (time * PENALTY.avoidStairs + 60) * stairsScale;
     } else if (stairs === StairsInfo.Suspected) {
       if (c.stairs === 'forbid') {
-        hard += time * PENALTY.suspectedStairsForbid + 180;
+        hard += (time * PENALTY.suspectedStairsForbid + 180) * stairsScale;
         flags |= Flag.StairsToVerify;
       } else if (c.stairs === 'avoid') {
-        hard += time * PENALTY.toVerify + PENALTY.toVerifyFixed;
+        hard += (time * PENALTY.toVerify + PENALTY.toVerifyFixed) * stairsScale;
         flags |= Flag.StairsToVerify;
       }
     }
@@ -305,7 +361,8 @@ export class CostModel {
 
     // ---- 6. preferences
     const crit = profile.criteria;
-    const effortWeight = W(crit.effort) * (context.tired ? 2 : 1);
+    // in the heat a climb tires more, so shade cannot buy a steeper street (persona chaleur, RTE-013)
+    const effortWeight = W(crit.effort) * (context.tired ? 2 : 1) * heatEffort;
     if (effortWeight > 0 && len > 0) {
       const effort = (profile.mobility === 'wheelchair' ? (fwd ? E.wheelAB[e]! : E.wheelBA[e]!) : fwd ? E.walkAB[e]! : E.walkBA[e]!) / 10;
       const extra = Math.max(0, effort - len); // flat-equivalent metres above the flat walk
@@ -327,8 +384,19 @@ export class CostModel {
         const lit = litClass(E.lit[e]!);
         if (lit === 'unlit') soft += time * 0.8 * safetyWeight * darkness;
         else if (lit === 'unknown') soft += time * 0.25 * safetyWeight * darkness;
-        if (context.livelyStreets && traffic <= 0) soft += time * 0.3 * safetyWeight * darkness;
+        // in the dark, an empty street weighs more than a busy one (visible clues only)
+        const empty = 1 - this.presence(e);
+        soft += time * 0.5 * safetyWeight * darkness * empty;
+        if (context.livelyStreets) soft += time * 0.3 * safetyWeight * darkness * empty;
       }
+    }
+    // after dark, a passage or traboule may be locked and is often empty: avoided unless nothing
+    // else fits, like a park (Adam, 24/12: « sauf si c'est impossible »)
+    if (darkness > 0 && this.passages()[e]) {
+      hard += (time * 0.6 + 30) * darkness;
+    } else if (darkness > 0 && (kind === EdgeKind.Path || kind === EdgeKind.Track)) {
+      // footpaths and tracks: rarely anyone there after dark
+      hard += time * 0.3 * darkness;
     }
     if (context.livelyStreets && darkness < 1) {
       const traffic = E.traffic[e]!;
@@ -336,17 +404,30 @@ export class CostModel {
     }
 
     const envWeight = W(crit.environment);
+    const t = conditions.weather?.apparentTemperature ?? null;
     if (envWeight > 0 && light === 'day') {
-      const t = conditions.weather?.apparentTemperature ?? null;
-      const hot = t !== null && t >= 25;
-      const shadeFactor = hot ? 0.6 : 0.15;
+      const hot = t !== null && t >= HOT_APPARENT;
+      // winter: bare deciduous trees give no shade, so tree cover is not sought (season rule)
+      const shadeFactor = hot ? 0.6 : this.season === 'winter' ? 0 : 0.15;
       soft += time * (1 - E.shade[e]! / 100) * shadeFactor * envWeight;
       if (hot && E.heat[e]! === 3) soft += time * 0.25 * envWeight;
     }
+    // cold (season rule): every minute outside weighs a little more, so the shorter way wins ties
+    if (envWeight > 0 && this.season !== null && t !== null && t <= COLD_APPARENT) soft += time * 0.1 * envWeight;
     if (envWeight > 0) {
       const wet = (conditions.weather?.precipitation ?? 0) > 0.2;
       if (wet && surface === SurfaceClass.Rough) soft += time * 0.4 * envWeight;
       if (wet && stairs !== StairsInfo.None) soft += time * 0.3 * envWeight;
+    }
+    // stairs and the weather, for everyone (Adam, 24/12). Cold: steps may be icy or slippery, so
+    // stairs count a little more. Heat: climbing stairs is an intense effort (about 7 to 9 METs
+    // against 3 to 4 for level walking, Compendium of Physical Activities), and health advice in a
+    // heatwave is to avoid intense effort, above all from 12 h to 18 h (sante.fr)
+    // measured temperatures apply even with the season rules off; the winter guess needs them on
+    if (stairs !== StairsInfo.None) {
+      const cold = t !== null ? t <= COLD_APPARENT : this.season === 'winter';
+      if (cold) soft += time * 0.4;
+      if (light === 'day' && t !== null && t >= HOT_APPARENT) soft += time * (this.hour >= 12 && this.hour < 18 ? 0.8 : 0.4);
     }
 
     // green: parks and gardens count fully, street trees for half; parks only by day

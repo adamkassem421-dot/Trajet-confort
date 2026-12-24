@@ -1779,6 +1779,1574 @@
         "by": "ttc-verifier",
         "evidence": "Vraies tuiles à 1280×800 : crédits en bas à gauche, légende en haut à gauche, aucun chevauchement (largeurs étroites non vérifiées)."
       }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "main 6e0b71c (site en ligne)",
+      "regression_history": [],
+      "notes": "",
+      "fixed_by": "main session (orchestrator)",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "UX-022",
+      "severity": "High",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "profile"
+      ],
+      "found_by": "Adam (revue du site en ligne, 24/12)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "Les réglages personnels arrivent trop tard : on les découvre dans Mon profil après avoir cherché un trajet ; l’ouverture ne distingue pas un retour d’une première visite.",
+      "evidence": "Message d’Adam du 24/12 (fil « Refaire l’accueil guidé et les agents testeurs »).",
+      "acceptance_criterion": "Étant donné une première visite, alors l’ouverture dit « Bienvenue » et propose « Continuer en invité » ou « Créer un compte », puis une question par écran ; étant donné un retour, alors elle dit « Bon retour » (avec le prénom s’il est connu) et ouvre l’accueil.",
+      "proposed_solution": "Ouverture de 2,7 s avec salutation ; #/bienvenue en quatre questions (situation, besoins, rythme, fin), chacune à sa propre adresse ; « Ce que nous avons compris » dans le coin, modifiable.",
+      "tests": [
+        "e2e PERS-006 ×3, parcours compte, retour « Bon retour »"
+      ]
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "main 6e0b71c (site en ligne)",
+      "regression_history": [],
+      "notes": "Rues ensoleillées et passages intérieurs (Part-Dieu) non faits : pas d’ombre des bâtiments ni de couloirs de centres commerciaux dans le réseau.",
+      "fixed_by": "main session (orchestrator)",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "RTE-007",
+      "severity": "Medium",
+      "component": "Calcul selon la saison",
+      "feature_areas": [
+        "routing",
+        "weather"
+      ],
+      "found_by": "Adam (revue du site en ligne, 24/12)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "En hiver, le calcul cherchait encore l’ombre des arbres alors que la plupart ont perdu leurs feuilles ; aucune prise en compte du froid ; aucune explication à l’écran.",
+      "evidence": "src/core/cost.ts (facteur d’ombre 0,15 toute l’année) ; message d’Adam du 24/12.",
+      "acceptance_criterion": "Étant donné une date d’hiver, alors l’ombre des arbres n’est plus recherchée ; par 5 °C ressentis ou moins, le temps dehors pèse un peu plus ; l’accueil le dit et permet de le désactiver.",
+      "proposed_solution": "core/season.ts ; règle hiver et froid dans cost.ts ; encadré « Saison » sur l’accueil ; réglage personal.seasonal.",
+      "tests": [
+        "tests/season.test.ts",
+        "tests/router.test.ts (ombre été / hiver / froid)",
+        "e2e encadré saison"
+      ]
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-BLIND-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (persona fauteuil) : le chemin « Garder » tient, mais revenir à l'écran d'ouverture puis « Chercher un trajet tout de suite », ou quitter par le logo, perdait le fauteuil sans un mot. Correctif tour 3 : Les réponses sont gardées et dites quelle que soit la sortie de l'accueil (bouton, logo, lien, adresse tapée).",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "PERS-007",
+      "severity": "Critical",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "accessibility",
+        "routing"
+      ],
+      "found_by": "persona fauteuil + persona aveugle (R-004 tour 1)",
+      "related_user_stories": [
+        "US-001",
+        "US-025"
+      ],
+      "problem": "« Passer et chercher un trajet » après avoir choisi « En fauteuil roulant » perdait la réponse : trajet avec 4 passages à marches et 18 %.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-WHEELCHAIR-MANUAL-01/19-apres-passer-390.png",
+      "root_cause": "skipAll() enregistrait store.personal, pas le brouillon de l'accueil, et ne changeait pas de mode.",
+      "alternatives": [
+        "Garder l'existant (rejeté : contrainte stricte perdue en silence)",
+        "Appliquer les réponses données et le dire (retenu)",
+        "Demander « garder mes réponses ? » (rejeté : une question de plus)"
+      ],
+      "acceptance_criterion": "Étant donné « fauteuil » choisi, quand je passe la suite, alors le mode et les limites fauteuil sont appliqués et le message le dit.",
+      "proposed_solution": "Le bouton devient « Garder ces réponses et chercher un trajet » ; mode, limites et message « Vos réponses sont gardées : mode … ».",
+      "tests": [
+        "e2e R-004 Passer garde les limites",
+        "e2e « leaving the welcome by the logo keeps a wheelchair »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "PERS-008",
+      "severity": "High",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "privacy"
+      ],
+      "found_by": "persona aveugle (R-004 tour 1)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "Recharger au milieu de l'accueil perdait les réponses sans le dire, puis l'accueil enregistrait « aucune limite ».",
+      "evidence": "journal PERSONA-BLIND-01, iteration-010 F1",
+      "root_cause": "Brouillon en mémoire React seulement.",
+      "alternatives": [
+        "Garder (rejeté)",
+        "sessionStorage, effacé à la fin ou par « Passer » (retenu)",
+        "localStorage (rejeté : appareil partagé)"
+      ],
+      "acceptance_criterion": "Étant donné un choix à la question 1, quand je recharge à la question 2, alors le choix est encore là et rien n'est enregistré pour de bon.",
+      "proposed_solution": "Brouillon ttc:welcomeDraft dans sessionStorage (cet onglet seulement).",
+      "tests": [
+        "e2e R-004 rechargement au milieu de l'accueil"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-verifier + PERSONA-BLIND-01",
+        "evidence": "Tour 3 : rechargement à la question 2, brouillon et récapitulatif « En fauteuil roulant » gardés, focus sur le titre, rien d'enregistré pour de bon (e2e + essai clavier)."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "ACC-004",
+      "severity": "High",
+      "component": "Limites (accueil, Mon profil)",
+      "feature_areas": [
+        "forms",
+        "accessibility",
+        "profile"
+      ],
+      "found_by": "persona fauteuil (R-004 tour 1)",
+      "related_user_stories": [
+        "US-002"
+      ],
+      "problem": "Effacer « 5 » puis taper « 8 » donnait 15 % (bornage à chaque frappe) ; même chose pour la largeur.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-WHEELCHAIR-MANUAL-01/05-resume-5-champ-15.png",
+      "root_cause": "onChange bornait la valeur et remplaçait le champ vide par la valeur par défaut.",
+      "alternatives": [
+        "Bornage à la sortie du champ (retenu)",
+        "Curseur à la place du champ (rejeté : moins précis)"
+      ],
+      "acceptance_criterion": "Quand j'efface et tape 8, alors le champ vaut 8 ; une valeur hors bornes est ramenée à la sortie du champ.",
+      "proposed_solution": "NumberField : saisie libre, bornes à la sortie, bornes dites sous le champ.",
+      "tests": [
+        "e2e R-004 pente retapée"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-verifier + PERSONA-WHEELCHAIR-MANUAL-01",
+        "evidence": "Tour 3 : effacer 5 puis taper 8 donne 8 ; 99→15, 0→2, vide→5 à la sortie du champ ; Mon profil « 1,2 » → 1,2 (captures /mnt/project-files/ttc/evidence/iteration-010/PERSONA-WHEELCHAIR-MANUAL-01/tour3/)."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "La valeur par défaut fauteuil 5 % ou 8 % reste une question pour Adam. Tour 3 (persona fauteuil) : l'accueil le dit, mais la ligne « Toujours appliqué » du planificateur affichait 8 % et Mon profil aussi, alors que 5 % s'applique. Correctif tour 3 : Planificateur et Mon profil disent la limite appliquée par le mode quand elle est plus prudente (stricterThanAsked partagé, src/ui/needsWords.ts).",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "PERS-009",
+      "severity": "High",
+      "component": "Limites (accueil)",
+      "feature_areas": [
+        "profile",
+        "personalisation",
+        "trust"
+      ],
+      "found_by": "persona fauteuil (R-004 tour 1)",
+      "related_user_stories": [
+        "US-002"
+      ],
+      "problem": "8 % saisi, 5 % appliqué par le mode fauteuil, sans le dire : l'écran montrait une limite qui ne s'appliquait pas.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-WHEELCHAIR-MANUAL-01/07, 08",
+      "root_cause": "effectiveProfile garde la valeur la plus stricte (voulu) ; l'écran n'affichait que la valeur saisie.",
+      "alternatives": [
+        "Dire que le mode applique la valeur la plus prudente (retenu)",
+        "La valeur personnelle remplace celle du mode (rejeté : assouplissement d'une contrainte stricte ; décision d'Adam, question 5 % ou 8 % ouverte)"
+      ],
+      "acceptance_criterion": "Étant donné une valeur saisie moins stricte que le mode, alors l'encadré dit la valeur appliquée et pourquoi.",
+      "proposed_solution": "stricterThanAsked() : « Le mode « Fauteuil roulant » applique une pente de 5 % au plus : quand deux réglages diffèrent, le plus prudent l'emporte. »",
+      "tests": [
+        "vitest stricterThanAsked",
+        "e2e R-004 pente retapée",
+        "e2e « the home says the stricter slope that applies »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (designer) : après « Retour » ou le bouton précédent du navigateur, l'ancien défilement revenait et le compteur sortait de l'écran. Correctif tour 3 : history.scrollRestoration = 'manual' pendant l'accueil ; chaque vue de l'application commence aussi en haut (voir UX-028).",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "UX-023",
+      "severity": "Medium",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "responsive"
+      ],
+      "found_by": "designer (R-004 tour 1)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "Le défilement de la question précédente restait : on arrivait au milieu de la suivante, progression et « Passer » hors écran.",
+      "evidence": "/mnt/project-files/ttc/revue/R-004/design/defil-besoins-320.png",
+      "root_cause": "Changement d'adresse dans le même composant sans remise en haut.",
+      "alternatives": [
+        "Remise en haut puis focus du titre sans défilement (retenu)",
+        "Garder (rejeté)"
+      ],
+      "acceptance_criterion": "À chaque question, la page est en haut et « Question n sur 4 » est visible.",
+      "proposed_solution": "window.scrollTo(0,0) puis focus({preventScroll}).",
+      "tests": [
+        "à retester par le designer",
+        "à retester (designer)"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01",
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (designer, verificateur, persona nuit) : non tenu à 200 % (message de 306 à 612 px de haut sur la barre de recherche) et après défilement à 100 %. Correctif tour 3 : Message sous l'en-tête ; avec un grand texte sur petit écran, il prend sa place en haut de la page au lieu de flotter.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "DES-011",
+      "severity": "Medium",
+      "component": "Message de confirmation",
+      "feature_areas": [
+        "design",
+        "accessibility",
+        "responsive"
+      ],
+      "found_by": "designer + persona âgée + persona nuit (R-004 tour 1)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "« C'est enregistré… » (5 lignes, 4,5 s) recouvrait « Trouver mon trajet » à 320 px et à 200 %.",
+      "evidence": "/mnt/project-files/ttc/revue/R-004/design/defil-accueil-320.png ; /mnt/project-files/ttc/evidence/iteration-010/PERSONA-ELDERLY-01/onb-4.png",
+      "root_cause": ".toast left:50% + translateX : largeur limitée à la moitié de l'écran, posé sur la barre de recherche collante. Tour 3 : à 200 %, un message de 9 lignes ne tient pas entre l'en-tête et la barre du bas.",
+      "alternatives": [
+        "Pleine largeur au-dessus de la barre collante (tour 2 : non tenu à 200 %)",
+        "Message en haut, sous l'en-tête (retenu ; il couvre un instant le haut de page, sans capter les touchers)",
+        "Dans le flux de la page avec un grand texte sur petit écran (retenu en complément ; le contenu redescend après 5 s)"
+      ],
+      "acceptance_criterion": "Le message ne recouvre jamais l'action principale à 320 et 390 px, texte normal et 200 %.",
+      "proposed_solution": "Toast pleine largeur, au-dessus du bouton collant, pointer-events: none.",
+      "tests": [
+        "à retester (elementFromPoint)",
+        "e2e « with large text on a small phone the confirmation never covers the search button » (320×640, 200 %, deux défilements)"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (persona aveugle) : le titre d'onglet restait « Bienvenue » en navigation normale, l'effet de titre de App.tsx passant après celui de l'accueil. Reste : après un rechargement, « Retour » puis Précédent ramène en avant (la piste est perdue). Correctif tour 3 : App.tsx ne réécrit plus le titre sur l'accueil.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "ACC-005",
+      "severity": "Low",
+      "component": "Première visite",
+      "feature_areas": [
+        "accessibility",
+        "navigation"
+      ],
+      "found_by": "contrôle accessibilité (R-004 tour 1)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "« Retour » ajoutait une entrée d'historique ; titre d'onglet « Bienvenue » sur les 5 écrans ; focus sur main à la première arrivée.",
+      "evidence": "/mnt/project-files/ttc/revue/R-004/a11y/",
+      "root_cause": "go() poussait une nouvelle adresse ; titre fixé par App.",
+      "alternatives": [
+        "history.back() quand l'écran précédent est le dernier visité (retenu)",
+        "location.replace (rejeté : doublons dans l'historique)"
+      ],
+      "acceptance_criterion": "Après « Retour », le bouton Précédent ne ramène pas en avant ; le titre dit « Question n sur 4 ».",
+      "proposed_solution": "Piste des écrans visités ; document.title par question ; focus sur le titre dès la première arrivée.",
+      "tests": [
+        "e2e PERS-006 retour navigateur",
+        "e2e : toHaveTitle « Question 2 sur 4 »"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (persona aveugle) : la région status gardait la phrase de l'ancienne situation, et la bascule de saison n'était pas dite. Correctif tour 3 : Annonce vidée à chaque écran et à chaque changement de situation ; bascule de saison annoncée.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "ACC-006",
+      "severity": "Medium",
+      "component": "Première visite",
+      "feature_areas": [
+        "accessibility",
+        "onboarding"
+      ],
+      "found_by": "contrôle accessibilité + persona aveugle (R-004 tour 1)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "Réponses de situation annoncées comme bascules (aria-pressed) mais qui changent d'écran, précision lue deux fois, changements de l'encadré non annoncés, puces « déjà compris » sautées au clavier.",
+      "evidence": "rapport a11y P2, P3, P5 ; journal PERSONA-BLIND-01 F5",
+      "root_cause": "aria-pressed + aria-describedby redondant ; aucune région live ; disabled.",
+      "alternatives": [
+        "Boutons simples + consigne qui prévient + réponse actuelle en mots + région polie + aria-disabled (retenu)",
+        "Bouton Continuer après choix (rejeté : un geste de plus pour tous)"
+      ],
+      "acceptance_criterion": "Le passage automatique est annoncé par la consigne ; chaque changement de réponse est dit une fois ; les puces déjà appliquées sont atteignables au clavier.",
+      "proposed_solution": "Voir solution retenue.",
+      "tests": [
+        "e2e PERS-006 (axe)",
+        "à retester (persona aveugle)"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-PARENT-HEAT-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Afficher les mètres au soleil à côté du % reste une proposition (auditeur R3-B).",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "TRUST-005",
+      "severity": "High",
+      "component": "Encadré Saison",
+      "feature_areas": [
+        "season",
+        "copy",
+        "trust"
+      ],
+      "found_by": "persona chaleur + auditeur routage (R-004)",
+      "related_user_stories": [
+        "US-012",
+        "US-025"
+      ],
+      "problem": "L'encadré Été promettait « les rues ombragées passent devant » : le trajet mis en avant avait 10 % d'ombre (28 % pour +3 min). L'été, « Ne pas tenir compte de la saison » ne changeait rien.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-PARENT-HEAT-01/04-result-full.png ; rapport auditeur R3, N2",
+      "root_cause": "Le calcul ajoute un poids au soleil (sans priorité) ; la règle de chaleur suit la température, pas la saison.",
+      "alternatives": [
+        "Texte conforme au calcul et pas de bouton l'été (retenu)",
+        "Augmenter le poids de l'ombre (rejeté : facteur ×3 sans effet, trajets identiques)",
+        "Le bouton coupe aussi la règle de chaleur (rejeté : règle de sécurité météo)"
+      ],
+      "acceptance_criterion": "Le texte de l'encadré décrit ce que fait le calcul ; aucun bouton sans effet.",
+      "proposed_solution": "Été : « l'ombre des arbres pèse davantage dans le choix du trajet » ; hiver reformulé ; bouton seulement l'hiver.",
+      "tests": [
+        "e2e R-004 été",
+        "e2e saison hiver"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-verifier + PERSONA-PARENT-HEAT-01",
+        "evidence": "Tour 3 : texte Été conforme à cost.ts, aucun bouton l'été ; contrôle à 18 °C, le trajet change bien (e2e été)."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "TRUST-006",
+      "severity": "High",
+      "component": "Réglages du jour",
+      "feature_areas": [
+        "copy",
+        "trust",
+        "night"
+      ],
+      "found_by": "persona nuit + éclaireur d'idées (R-004)",
+      "related_user_stories": [
+        "US-017"
+      ],
+      "problem": "« Préférer des rues fréquentées et éclairées » promettait la présence de passants, jamais mesurée ; le calcul écarte chemins, escaliers et voies sans circulation.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-NIGHT-TEEN-01/ (scripts i, j)",
+      "root_cause": "Libellé d'une règle sur le type de voie (traffic <= 0).",
+      "alternatives": [
+        "Renommer selon le calcul et dire la limite (retenu)",
+        "Retirer l'option (rejeté : elle aide la nuit, auditeur R1)"
+      ],
+      "acceptance_criterion": "Le libellé décrit le calcul et dit que le nombre de passants n'est pas mesuré.",
+      "proposed_solution": "« Préférer les rues ouvertes à la circulation, plutôt que passages et sentiers » + « Le nombre de passants n'est pas mesuré ».",
+      "tests": [
+        "revue texte"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-verifier + PERSONA-NIGHT-TEEN-01",
+        "evidence": "Tour 3 : libellé « Préférer les rues ouvertes à la circulation… » et « Le nombre de passants n'est pas mesuré » vus à 0 h 30."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "TRUST-007",
+      "severity": "High",
+      "component": "Détails du trajet",
+      "feature_areas": [
+        "copy",
+        "trust",
+        "accessibility"
+      ],
+      "found_by": "persona aveugle (R-004 tour 1)",
+      "related_user_stories": [
+        "US-003"
+      ],
+      "problem": "« 100 % mesuré ou documenté » sans dire que traversées, feux sonores et bandes d'éveil ne sont pas connus.",
+      "evidence": "journal PERSONA-BLIND-01 F3",
+      "root_cause": "Donnée absente, absence jamais dite.",
+      "alternatives": [
+        "Phrase fixe une fois par trajet dans « À vérifier sur place » (retenu)",
+        "Seulement pour un profil malvoyant (impossible : pas de profil)"
+      ],
+      "acceptance_criterion": "Les détails de chaque trajet disent ce qui n'est pas connu.",
+      "proposed_solution": "Phrase « Ce que nous ne connaissons pas : … » ; lien « Détails » correctement nommé pour les lecteurs d'écran.",
+      "tests": [
+        "à retester"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-verifier + PERSONA-BLIND-01",
+        "evidence": "Tour 3 : région « À vérifier sur place » des Détails lue avec la phrase sur passages piétons, feux sonores et bandes d'éveil (profils fauteuil et quotidien)."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "UX-024",
+      "severity": "Low",
+      "component": "Comparaison",
+      "feature_areas": [
+        "copy"
+      ],
+      "found_by": "persona chaleur + persona âgée (R-004 tour 1)",
+      "related_user_stories": [
+        "US-006"
+      ],
+      "problem": "« 1 minute supplémentaires », « 1 toilettes publiques », écart de 3 min entre cartes à 18 et 20 min.",
+      "evidence": "rapports PH-6, E5",
+      "root_cause": "Arrondi de l'écart séparé de celui des durées ; accord.",
+      "alternatives": [
+        "Écart entre minutes affichées (retenu)"
+      ],
+      "acceptance_criterion": "L'écart égale la différence des durées affichées ; accords corrects.",
+      "proposed_solution": "compare.ts, Results.tsx.",
+      "tests": [
+        "vitest compare"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-verifier + PERSONA-PARENT-HEAT-01",
+        "evidence": "Tour 3 : écarts égaux aux différences des cartes (3, 4, 2 min), « 1 minute supplémentaire » vu, toilette au singulier (vitest compare)."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Les deux libellés (documenté / estimé) restent distincts ; Pourquoi et Comparaison les additionnent encore (à corriger). Tour 3 (verificateur) : les voies sans nom étaient additionnées d'un bout à l'autre du trajet, et la distance donnée était celle de la première. Correctif tour 3 : Portions sans nom regroupées seulement quand elles se suivent ; « sur une voie sans nom » ; plus de « 70 m…, dont 70 m ».",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "TRUST-008",
+      "severity": "High",
+      "component": "Avertissements de nuit",
+      "feature_areas": [
+        "night",
+        "copy",
+        "map"
+      ],
+      "found_by": "persona nuit + auditeur routage (R-004)",
+      "related_user_stories": [
+        "US-017"
+      ],
+      "problem": "« 70 m sans éclairage public » sans rue, distance ni repère ; passages (Thiaffait, Donat) proposés à 0 h 30 sans dire que leurs horaires sont inconnus.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-NIGHT-TEEN-01/ ; rapport auditeur M, R1",
+      "root_cause": "summary.ts : avertissements de nuit sans « at » ni nom ; aucune donnée d'horaires (BD TOPO periode_de_fermeture 0/37 185).",
+      "alternatives": [
+        "Total + rue la plus longue + distance + repère (retenu)",
+        "Une alerte par tronçon (rejeté : écran noyé)",
+        "Pénaliser les passages la nuit (proposition RTE-010, décision après banc)"
+      ],
+      "acceptance_criterion": "De nuit, chaque avertissement d'éclairage nomme une rue et sa distance du départ ; les passages empruntés sont signalés.",
+      "proposed_solution": "darkWhere() ; avertissement « horaires d'ouverture la nuit inconnus ».",
+      "tests": [
+        "vitest nuit placée",
+        "vitest trip (nuit) inchangé ; à retester"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01",
+        "PERSONA-ELDERLY-01",
+        "PERSONA-BLIND-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (verificateur) : l'étape gardée n'était pas liée au trajet (un nouveau trajet héritait de « l'étape 3 ») et la reprise restait en attente si le recalcul échouait. Correctif tour 3 : Étape liée au trajet (tripId) ; effacée à un nouveau trajet ; reprise annulée si le recalcul échoue.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "GUIDE-004",
+      "severity": "High",
+      "component": "Guidage",
+      "feature_areas": [
+        "guidance",
+        "reliability"
+      ],
+      "found_by": "4 agents sur 8 (nuit, âgée, aveugle, premier visiteur)",
+      "related_user_stories": [
+        "US-030"
+      ],
+      "problem": "Recharger pendant le guidage menait à « Choisissez d'abord un trajet » ; les réglages du jour (éviter marches et pavés) disparaissaient aussi au rechargement.",
+      "evidence": "rapports N6, F2, E6, F8 ; éclaireur N",
+      "root_cause": "Le trajet n'était gardé qu'en mémoire ; LAST_KEY ne gardait ni le contexte ni l'étape.",
+      "alternatives": [
+        "Reprendre : recalcul puis même étape, sans relancer GPS ni voix (retenu)",
+        "Stocker le trajet entier (rejeté : volumineux, données périmées)"
+      ],
+      "acceptance_criterion": "Après rechargement en guidage, « Reprendre le guidage » ramène à la même étape ; les réglages du jour sont gardés.",
+      "proposed_solution": "lastTrip.ts : LAST_KEY + contexte, GUIDE_KEY + étape.",
+      "tests": [
+        "e2e R-004 guidage repris",
+        "vitest storage (tripId) ; e2e guidage inchangé"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (designer) : puces de la question 2 à 200 % : « déjà compris » écrasé lettre par lettre, « Évite / r les ». Correctif tour 3 : Libellé dans son propre élément ; « déjà compris » passe sous le libellé avec un grand texte.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "ACC-007",
+      "severity": "Medium",
+      "component": "Texte agrandi",
+      "feature_areas": [
+        "accessibility",
+        "responsive"
+      ],
+      "found_by": "contrôle accessibilité + designer (R-004)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "À 320 px et texte 200 % : champs de l'accueil à 67 px, « Utiliser ma position » une lettre par ligne, mots coupés, lien d'évitement qui dépasse.",
+      "evidence": "/mnt/project-files/ttc/revue/R-004/a11y/accueil-nuit-320-200-21h.png ; design/x2-*.png",
+      "root_cause": "Colonnes et marges en rem qui grossissent avec le texte ; top:-4rem trop court.",
+      "alternatives": [
+        "Une colonne et marges fixes en grand texte étroit (retenu)",
+        "Bloquer le texte à 150 % (rejeté)"
+      ],
+      "acceptance_criterion": "À 320 px et 200 %, les champs gardent au moins 250 px ; aucun mot coupé dans les réponses ; le lien d'évitement reste caché.",
+      "proposed_solution": "CSS grand texte étroit (carte trajet, réponses, puces), lien d'évitement par translateY.",
+      "tests": [
+        "à retester (captures)",
+        "capture /mnt/project-files/ttc/revue/R-004/design/tour3-correctifs/"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Tour 3 (verificateur) : la note de crépuscule ne citait pas la source. Correctif tour 3 : Le crépuscule cite aussi OpenStreetMap.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "PERS-010",
+      "severity": "Medium",
+      "component": "Note de nuit",
+      "feature_areas": [
+        "night",
+        "copy"
+      ],
+      "found_by": "persona nuit (R-004 tour 1)",
+      "related_user_stories": [
+        "US-017"
+      ],
+      "problem": "Note de nuit sans geste : la personne ne savait pas si elle devait activer quelque chose.",
+      "evidence": "rapport N4",
+      "root_cause": "Rien n'était dit sur l'application automatique.",
+      "alternatives": [
+        "Bouton « rues éclairées » (rejeté : activerait une option qui n'éclaire rien de plus, éclaireur P)",
+        "Dire que c'est déjà pris en compte et d'où vient l'éclairage (retenu)"
+      ],
+      "acceptance_criterion": "La note dit que l'éclairage compte déjà, sans rien à activer, et sa source.",
+      "proposed_solution": "Texte de la note.",
+      "tests": [
+        "revue texte",
+        "revue de texte"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "Verified resolved",
+      "id": "PERS-011",
+      "severity": "Medium",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding"
+      ],
+      "found_by": "persona âgée (R-004 tour 1)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "« Éviter les escaliers » vide alors que le mode « Je me fatigue vite » les évite déjà ; le toucher ne changeait rien.",
+      "evidence": "rapport E3, q2-fat.png",
+      "root_cause": "La puce lisait le réglage personnel, pas le réglage appliqué.",
+      "alternatives": [
+        "Afficher l'état appliqué, « déjà compris » (retenu)"
+      ],
+      "acceptance_criterion": "Ce que le mode fait déjà est montré comme fait.",
+      "proposed_solution": "stairsLocked tient compte du mode.",
+      "tests": [
+        "e2e PERS-006"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "last_verification": {
+        "iteration": "iteration-010",
+        "by": "ttc-design-critic + ttc-verifier",
+        "evidence": "Tour 3 : « Éviter les escaliers » aria-pressed et aria-disabled, coche et « déjà compris » pour « Je me fatigue vite » (e2e PERS-006). Lisibilité à 200 % suivie dans ACC-007."
+      }
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-PARENT-HEAT-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Le calcul des contraintes strictes garde le max des deux sources : 551 arêtes possiblement interdites en fauteuil à cause de l'estimation (décision d'Adam). Tour 3 (verificateur) : une descente courte et raide sur rue mesurée disparaissait sans « à vérifier » ; un autre avertissement de pente ailleurs masquait celui-ci ; « court passage (0 m) » (persona chaleur). Correctif tour 3 : Avertissement aussi pour la descente ; masqué seulement par un avertissement au même endroit (40 m) ; « quelques mètres » sous 5 m.",
+      "last_tested": "iteration-010",
+      "status": "Ready for retest",
+      "id": "RTE-008",
+      "severity": "High",
+      "component": "Pente affichée",
+      "feature_areas": [
+        "routing",
+        "data",
+        "trust"
+      ],
+      "found_by": "auditeur routage (R-004 tour 2), constat de la persona chaleur",
+      "related_user_stories": [
+        "US-002"
+      ],
+      "problem": "« Passage le plus raide 25 % » étiqueté mesuré sur Rue des Fantasques : la Métropole documente 7 % ; le 24,7 % vient du modèle d'altitude IGN sur 5,8 m.",
+      "evidence": "rapport auditeur N1 (arête e3785)",
+      "root_cause": "summary.ts prenait le max(IGN, Métropole) avec l'étiquette « mesurée ».",
+      "alternatives": [
+        "Chiffre Métropole en titre, lecture IGN courte en « à vérifier » (retenu)",
+        "Garder (rejeté : faux « mesuré »)"
+      ],
+      "acceptance_criterion": "Un chiffre dit « mesuré » vient toujours de la Métropole ; une lecture courte du modèle est « à vérifier ».",
+      "proposed_solution": "Calcul du titre réécrit ; le routage strict (fauteuil) est inchangé.",
+      "tests": [
+        "vitest pente mesurée",
+        "à retester (auditeur routage)"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "RTE-009",
+      "severity": "High",
+      "component": "Transports",
+      "feature_areas": [
+        "transit",
+        "reports",
+        "accessibility"
+      ],
+      "found_by": "persona fauteuil + auditeur routage (R-004)",
+      "related_user_stories": [
+        "US-021"
+      ],
+      "problem": "Un ascenseur signalé en panne à la station Hôtel de Ville n'empêche pas de proposer le métro C « avec ascenseur ».",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-WHEELCHAIR-MANUAL-01/14 ; auditeur R4",
+      "root_cause": "transit.ts ne lit que pmr et lift des données TCL ; les signalements ne pèsent que sur la marche.",
+      "alternatives": [
+        "Avertir sur la carte TCL (B)",
+        "Exclure la station si confirmé (C : C13 en 17 min au lieu de 16)",
+        "Garder"
+      ],
+      "acceptance_criterion": "Un ascenseur signalé à une station est dit sur la carte transport, et la station est évitée si le signalement est confirmé.",
+      "proposed_solution": "À décider au prochain lot.",
+      "tests": []
+    },
+    {
+      "kind": "hypothesis",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Auditeur (1er passage) : « en partie » ; c'est un poids, pas une interdiction : le trajet mis en avant garde un passage dans 12/250 trajets de nuit tirés au hasard (6 avec une option sans passage). Règle sur les sentiers maintenant testée.",
+      "last_tested": "iteration-011",
+      "status": "Ready for retest",
+      "id": "RTE-010",
+      "severity": "Medium",
+      "component": "Routage de nuit",
+      "feature_areas": [
+        "routing",
+        "night"
+      ],
+      "found_by": "auditeur routage (R-004 tour 2)",
+      "related_user_stories": [
+        "US-017"
+      ],
+      "problem": "La nuit, aucune règle pour les passages, impasses et sentiers : le trajet par défaut passe par Impasse des Capucins et deux passages.",
+      "evidence": "rapport auditeur R1",
+      "root_cause": "Seuls les parcs ont une règle de nuit ; pas de données access/opening_hours.",
+      "alternatives": [
+        "Pénaliser passages et sentiers la nuit (+60 %, proposition : 31,4 min, 0 m non éclairé)",
+        "Télécharger access/opening_hours d'OSM",
+        "Garder + avertissement (fait, TRUST-008)"
+      ],
+      "acceptance_criterion": "Étant donné un trajet de nuit, quand un passage, une traboule, une cour ou une impasse peut être contourné par une rue dans la limite de détour, alors le trajet mis en avant le contourne ; s'il n'y a rien d'autre, il est utilisé et signalé.",
+      "proposed_solution": "Décision d'Adam 24/12 (« les éviter sauf si c'est impossible ») : la nuit, passages, traboules, cours et impasses coûtent nettement plus (comme un parc la nuit) ; sentiers et chemins un peu plus. Toujours utilisés s'il n'y a rien d'autre.",
+      "tests": [
+        "tests/night.test.ts : passages après la tombée de la nuit (3 cas)",
+        "tests/night.test.ts : sentier de jour, rue la nuit"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "proposal",
+      "affected_personas": [
+        "PERSONA-PARENT-HEAT-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "RTE-011",
+      "severity": "Medium",
+      "component": "Poussette",
+      "feature_areas": [
+        "routing",
+        "stroller"
+      ],
+      "found_by": "persona chaleur + auditeur routage (R-004)",
+      "related_user_stories": [
+        "US-004"
+      ],
+      "problem": "Le profil poussette n'a ni limite ni avertissement de pente.",
+      "evidence": "rapport auditeur R2",
+      "root_cause": "maxSlope null (profiles.ts) ; aucun seuil sourcé pour la poussette (KB-003 est une norme de voirie).",
+      "alternatives": [
+        "Avertir au-delà de 5 %",
+        "Plafond par défaut (5 ou 8 % : aucun trajet Terreaux→Croix-Rousse ; 12 % : 34,4 min)",
+        "Garder"
+      ],
+      "acceptance_criterion": "Décision d'Adam ; aucun seuil inventé.",
+      "proposed_solution": "Question pour la revue.",
+      "tests": []
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-FRESH-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "UX-025",
+      "severity": "High",
+      "component": "Navigation",
+      "feature_areas": [
+        "navigation"
+      ],
+      "found_by": "premier visiteur (R-004 tour 1)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "Depuis les résultats, le geste retour du téléphone fait quitter le site (l'adresse reste « / »).",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-FRESH-01/",
+      "root_cause": "Résultats et carte n'ajoutent pas d'entrée d'historique.",
+      "alternatives": [
+        "Une entrée d'historique pour les résultats et la carte",
+        "Garder"
+      ],
+      "acceptance_criterion": "Recherche, carte, retour, retour : on revient au formulaire sans quitter le site.",
+      "proposed_solution": "Prochain lot.",
+      "tests": []
+    },
+    {
+      "kind": "proposal",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01",
+        "PERSONA-PARENT-HEAT-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "UX-026",
+      "severity": "Medium",
+      "component": "Résultat et guidage",
+      "feature_areas": [
+        "results",
+        "guidance",
+        "amenities"
+      ],
+      "found_by": "persona âgée + persona chaleur (R-004)",
+      "related_user_stories": [
+        "US-008",
+        "US-012"
+      ],
+      "problem": "Bancs et points d'eau seulement dans Détails, sans lieu ; rien dans les étapes.",
+      "evidence": "rapports E1, PH-2, PH-4",
+      "root_cause": "Agrégats « à une rue au plus » sans position.",
+      "alternatives": [
+        "Une ligne sur la carte résultat quand il fait chaud ou qu'on a besoin de bancs",
+        "« Prochain banc dans X m » dans les étapes",
+        "Garder"
+      ],
+      "acceptance_criterion": "Décision d'Adam (D4).",
+      "proposed_solution": "Proposition.",
+      "tests": []
+    },
+    {
+      "kind": "proposal",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "GUIDE-005",
+      "severity": "Medium",
+      "component": "Guidage",
+      "feature_areas": [
+        "guidance"
+      ],
+      "found_by": "persona âgée + persona fauteuil (R-004)",
+      "related_user_stories": [
+        "US-030"
+      ],
+      "problem": "Aucun bouton « Je suis bloqué ici / fatigué » pendant le guidage (banc, arrêt accessible, recalcul).",
+      "evidence": "rapports E2, F5",
+      "root_cause": "Pas de plan B conçu en cours de trajet.",
+      "alternatives": [
+        "Écran à trois choix",
+        "Garder"
+      ],
+      "acceptance_criterion": "Décision d'Adam (D3).",
+      "proposed_solution": "Proposition ; suppose GUIDE-004.",
+      "tests": []
+    },
+    {
+      "kind": "proposal",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "PERS-012",
+      "severity": "Medium",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "accessibility"
+      ],
+      "found_by": "persona aveugle (R-004)",
+      "related_user_stories": [
+        "US-025"
+      ],
+      "problem": "Aucune réponse « je vois mal ou pas » à la question 1.",
+      "evidence": "rapport F4",
+      "root_cause": "Pas de profil malvoyant (aucune donnée de traversée).",
+      "alternatives": [
+        "Réponse qui dit honnêtement ce que le site sait et ne sait pas",
+        "Garder"
+      ],
+      "acceptance_criterion": "Décision d'Adam (D1).",
+      "proposed_solution": "Proposition.",
+      "tests": []
+    },
+    {
+      "kind": "proposal",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Adam 24/12 (Q6) : à garder ; « je vois mal » et « je suis bloqué » d'abord.",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "PERS-013",
+      "severity": "Low",
+      "component": "Résultat",
+      "feature_areas": [
+        "safety"
+      ],
+      "found_by": "persona nuit (R-004)",
+      "related_user_stories": [
+        "US-017"
+      ],
+      "problem": "Aucun moyen d'envoyer son heure d'arrivée à un proche.",
+      "evidence": "rapport N7",
+      "root_cause": "Hors périmètre actuel.",
+      "alternatives": [
+        "Partage natif sans serveur ni position",
+        "Garder"
+      ],
+      "acceptance_criterion": "Décision d'Adam (D2).",
+      "proposed_solution": "Proposition.",
+      "tests": []
+    },
+    {
+      "kind": "proposal",
+      "affected_personas": [
+        "PERSONA-PARENT-HEAT-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "PERS-014",
+      "severity": "Low",
+      "component": "Première visite",
+      "feature_areas": [
+        "onboarding",
+        "pace"
+      ],
+      "found_by": "persona chaleur (R-004)",
+      "related_user_stories": [
+        "US-004"
+      ],
+      "problem": "Rien pour « avec des enfants qui marchent » (allure, pauses).",
+      "evidence": "rapport H1",
+      "root_cause": "Aucune valeur sourcée d'allure d'enfant.",
+      "alternatives": [
+        "Nouvelle réponse à la question 1",
+        "Suggérer de baisser le rythme",
+        "Garder"
+      ],
+      "acceptance_criterion": "Décision d'Adam (D5).",
+      "proposed_solution": "Proposition ; ne pas inventer d'allure.",
+      "tests": []
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "DES-012",
+      "severity": "Medium",
+      "component": "Image de partage",
+      "feature_areas": [
+        "design",
+        "identity"
+      ],
+      "found_by": "designer (R-004 tour 1)",
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "L'image de partage montre encore l'ancienne identité (crème, vert, citron).",
+      "evidence": "public/og-image.png",
+      "root_cause": "Image non refaite au changement d'identité du 22/12.",
+      "alternatives": [
+        "Nouvelle image « Plan de ville »",
+        "Retirer og:image en attendant"
+      ],
+      "acceptance_criterion": "Un lien partagé montre l'identité actuelle.",
+      "proposed_solution": "Prochain lot.",
+      "tests": []
+    },
+    {
+      "kind": "issue",
+      "affected_personas": [
+        "PERSONA-FRESH-01",
+        "PERSONA-ELDERLY-01",
+        "PERSONA-WHEELCHAIR-MANUAL-01"
+      ],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "",
+      "last_tested": "iteration-010",
+      "status": "New",
+      "id": "UX-027",
+      "severity": "Medium",
+      "component": "Repli transports",
+      "feature_areas": [
+        "transit",
+        "results",
+        "accessibility"
+      ],
+      "found_by": "premier visiteur + persona âgée + persona fauteuil (R-004)",
+      "related_user_stories": [
+        "US-021"
+      ],
+      "problem": "Quand aucun trajet à pied ne convient : contrainte bloquante non nommée, tronçons « Rejoignez l'arrêt » sans distance ni pente, pas de guidage.",
+      "evidence": "rapports F5, E4, F6",
+      "root_cause": "TransitPanel n'affiche que la durée hors transports.",
+      "alternatives": [
+        "Distance et pente par tronçon, contrainte nommée en tête",
+        "Garder"
+      ],
+      "acceptance_criterion": "Chaque tronçon à pied donne distance et pente ; la contrainte bloquante est nommée.",
+      "proposed_solution": "Prochain lot.",
+      "tests": []
+    },
+    {
+      "kind": "hypothesis",
+      "affected_personas": [],
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "notes": "Banc : Hôtel de Ville → Croix-Rousse, Mon quotidien en hiver : trajet mis en avant 20 min, 1 escalier connu + 2 possibles au lieu de 4 connus (19 min), mais pente max 17,7 % au lieu de 13,7 %. Preuves : /mnt/project-files/ttc/evidence/iteration-011/escaliers-meteo-*.txt Auditeur routage (iteration-011) : « en partie » ; contraintes intactes, « Le plus rapide » juste, 0,4 min de plus au plus pour Mon quotidien par froid ; la pente max du trajet d'hiver monte à 17,7 % (Montée Saint-Sébastien, déjà dans le trajet de beau temps), à montrer à Adam (pavé glissant possible). Le réglage « ne pas tenir compte de la saison » coupait la règle chaleur : corrigé (les températures mesurées comptent toujours).",
+      "last_tested": "iteration-011",
+      "status": "Ready for retest",
+      "id": "RTE-012",
+      "severity": "Medium",
+      "component": "Règle d'hiver",
+      "feature_areas": [
+        "routing",
+        "season"
+      ],
+      "found_by": "auditeur routage (R-004 tour 2)",
+      "related_user_stories": [
+        "US-012"
+      ],
+      "problem": "En hiver, Hôtel de Ville → Croix-Rousse (Mon quotidien) propose un défaut à 4 escaliers connus et 22 % au lieu de 17,7 %.",
+      "evidence": "banc origin/main contre la branche",
+      "root_cause": "Poids de l'ombre 0,15 → 0 en hiver : l'ordre des trajets change.",
+      "alternatives": [
+        "Garder (même durée)",
+        "Revoir le poids hiver",
+        "Montrer l'option sans escaliers"
+      ],
+      "acceptance_criterion": "À juger avec Adam au vu du banc.",
+      "proposed_solution": "Décision d'Adam 24/12 (Q5 « quand il fait froid, les escaliers comptent un peu plus pour tout le monde ») : par froid (ressenti ≤ 5 °C, ou hiver sans météo) un escalier coûte 40 % de son temps en plus, pour tous les profils. Par forte chaleur de jour (Q4, recherche) : 40 % en plus, 80 % de 12 h à 18 h.",
+      "tests": [
+        "tests/night.test.ts : escaliers et météo (doux, froid, chaleur)"
+      ],
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "TRUST-009",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Données personnelles (« Effacer mes données »)",
+      "feature_areas": [
+        "privacy",
+        "storage"
+      ],
+      "found_by": "ttc-verifier (R-004 tour 3)",
+      "affected_personas": [],
+      "related_user_stories": [
+        "US-016"
+      ],
+      "problem": "« Effacer mes données » ne vidait que localStorage : dernier trajet (avec coordonnées), étape de guidage et brouillon de l'accueil (besoins, prénom) restaient dans l'onglet.",
+      "evidence": "Rapport du vérificateur, tour 3 (sonde Playwright locale).",
+      "root_cause": "clearAll() ne parcourait que localStorage ; sessionStorage est venu ensuite (R-004).",
+      "alternatives": [
+        "Ne plus rien garder dans l'onglet (rejeté : rechargement et reprise du guidage en ont besoin)",
+        "Vider aussi les clés ttc: de sessionStorage (retenu)"
+      ],
+      "acceptance_criterion": "Après « Effacer mes données », aucune clé ttc: ne reste ni dans localStorage ni dans sessionStorage.",
+      "proposed_solution": "clearAll vide aussi sessionStorage.",
+      "tests": [
+        "tests/storage.test.ts"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "ACC-008",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Accueil, réponse choisie (thème sombre)",
+      "feature_areas": [
+        "accessibility",
+        "design"
+      ],
+      "found_by": "ttc-design-critic (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "« Votre réponse actuelle » en #2c4f9e sur #1c2a45 : 1,85:1 en thème sombre (axe color-contrast serious).",
+      "evidence": "/mnt/project-files/ttc/revue/R-004/design/tour3/chosen-390-x1-dark.png",
+      "root_cause": "La couleur de marque foncée était gardée en sombre ; les balayages ne montraient pas d'état déjà choisi.",
+      "alternatives": [
+        "Texte de la couleur d'encre en sombre (retenu)",
+        "Pastille claire autour du texte"
+      ],
+      "acceptance_criterion": "Contraste du texte « Votre réponse actuelle » d'au moins 4,5:1 dans les deux thèmes ; axe sans violation sur l'état choisi.",
+      "proposed_solution": "Couleur --ink en thème sombre.",
+      "tests": [
+        "axe sur l'état choisi, 320/390, clair et sombre : aucune violation (main session, à confirmer par un agent)"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "UX-028",
+      "severity": "Medium",
+      "status": "Ready for retest",
+      "component": "Navigation entre les pages",
+      "feature_areas": [
+        "accessibility",
+        "responsive"
+      ],
+      "found_by": "main session (en corrigeant DES-011)",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "related_user_stories": [
+        "US-001"
+      ],
+      "problem": "En changeant de page, focus() sur la région principale centrait une page haute : avec un grand texte, l'accueil s'ouvrait à mi-hauteur (scrollY 2396 sur 4550 à 320 px, 200 %).",
+      "evidence": "Mesure Playwright locale, tour 3.",
+      "root_cause": "focus() sans preventScroll fait défiler un élément plus haut que l'écran jusqu'à son centre.",
+      "alternatives": [
+        "focus({preventScroll}) puis haut de page (retenu)",
+        "Focus sur le titre de chaque page"
+      ],
+      "acceptance_criterion": "Chaque changement de page commence en haut, focus sur la région principale, à 100 et 200 %.",
+      "proposed_solution": "App.tsx : focus({ preventScroll: true }) puis scrollTo(0, 0).",
+      "tests": [
+        "mesure scrollY = 0 après « Garder », 100 et 200 % (main session)"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Le retour arrière ne restaure pas la position de défilement ; il ne le faisait pas non plus avant."
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "TRUST-010",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Option TCL, tard le soir",
+      "feature_areas": [
+        "transit",
+        "trust",
+        "night"
+      ],
+      "found_by": "persona nuit (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "related_user_stories": [
+        "US-012"
+      ],
+      "problem": "À 0 h 30, « Plus rapide en TCL… métro C… attente moyenne 4 min » sans dire si la ligne circule encore à cette heure (le site n'a pas les horaires réels).",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-NIGHT-TEEN-01/tour3/res-tcl.png",
+      "root_cause": "Temps à bord et attente estimés sans horaires ; aucune mention de l'heure.",
+      "alternatives": [
+        "Ne plus proposer TCL la nuit (rejeté : certaines lignes circulent)",
+        "Dire de vérifier sur tcl.fr de 22 h à 5 h (retenu)",
+        "Charger les horaires GTFS (plus tard, données à préparer)"
+      ],
+      "acceptance_criterion": "De 22 h à 5 h, la carte TCL dit que le service à cette heure est à vérifier, avec un lien.",
+      "proposed_solution": "Avertissement dans TransitPanel selon l'heure du trajet.",
+      "tests": [
+        "à retester (persona nuit)"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-011",
+      "id": "RTE-013",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Poids de l’ombre et pente, poussette par forte chaleur",
+      "feature_areas": [
+        "routing",
+        "personalisation"
+      ],
+      "found_by": "persona chaleur (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-PARENT-HEAT-01"
+      ],
+      "related_user_stories": [
+        "US-005"
+      ],
+      "problem": "Terreaux → Croix-Rousse en poussette : à 32 °C le trajet mis en avant monte jusqu'à 15 % (91 m), à 18 °C un trajet à 11 % (82 m) ; ce dernier n'est plus proposé par forte chaleur.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-PARENT-HEAT-01/tour3/",
+      "root_cause": "La chaleur ne rendait pas les montées plus pénibles dans le calcul, et la recherche des 3 trajets ne gardait pas toujours la montée la plus douce.",
+      "alternatives": [
+        "Garder le trajet le moins raide en alternative et dire « plus ombragé mais plus raide »",
+        "Plafonner l'effet de l'ombre quand la pente dépasse la préférence",
+        "Laisser tel quel et le dire"
+      ],
+      "acceptance_criterion": "Étant donné poussette et chaleur, quand le trajet ombragé est plus raide, alors l'alternative moins raide est proposée avec l'échange dit.",
+      "proposed_solution": "Décision d'Adam 24/12 (« moins fatigant, plus pratique, selon les besoins ») : au-delà de 25 °C ressentis, l'effort de montée pèse 4 % de plus par degré (plafond ×1,6) ; pour les profils sensibles à l'effort, un trajet « le plus doux » est cherché et remplace son jumeau ou passe devant quand il est nettement moins raide. Formules dans l'Excel « Paramètres et méthodes ».",
+      "tests": [
+        "tests/trip.test.ts : poussette 18 °C / 32 °C (RTE-013)",
+        "tests/trip.test.ts : poussette, montée la plus douce",
+        "tests/season.test.ts : heatEffortFactor",
+        "tests/night.test.ts : chaleur, même rue plus coûteuse à 32 °C"
+      ],
+      "notes": "Auditeur routage (iteration-011, 1er passage) : « non vérifié » ; la recherche du trajet doux jugeait la pente moyenne et manquait un trajet plus doux, et la note « aucun trajet plus doux » était fausse. Corrigé : la recherche juge chaque rue avec la même pente que la carte (« pente max », headlineUp). Mesuré ensuite : Terreaux → Croix-Rousse poussette, trajet mis en avant 32 min, 11,5 %, 85 m, à 18 °C comme à 32 °C (avant : 14,1 %). Un test unitaire prouve maintenant l'effet de la chaleur sur le coût (tests/night.test.ts).",
+      "fixed_by": "main session (orchestrator)"
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "GUIDE-006",
+      "severity": "Medium",
+      "status": "Confirmed",
+      "component": "Guidage de nuit",
+      "feature_areas": [
+        "guidance",
+        "night"
+      ],
+      "found_by": "persona nuit (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "related_user_stories": [
+        "US-014"
+      ],
+      "problem": "Les étapes sans éclairage (Impasse des Capucins) et les passages aux horaires inconnus (Thiaffait, Donat) ne le rappellent pas dans le guidage ni dans « Toutes les étapes ».",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-010/PERSONA-NIGHT-TEEN-01/tour3/",
+      "root_cause": "Les avertissements vivent dans le résumé du trajet, pas dans les étapes.",
+      "alternatives": [
+        "Mention courte sur l'étape concernée",
+        "Rappel à l'approche (guidage GPS)"
+      ],
+      "acceptance_criterion": "De nuit, l'étape concernée dit « sans éclairage » ou « horaires inconnus ».",
+      "proposed_solution": "Prochain lot.",
+      "tests": [
+        "e2e guidage de nuit à écrire"
+      ],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "ACC-009",
+      "severity": "Low",
+      "status": "Confirmed",
+      "component": "Reprise du guidage",
+      "feature_areas": [
+        "accessibility",
+        "guidance"
+      ],
+      "found_by": "persona aveugle (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "related_user_stories": [
+        "US-014"
+      ],
+      "problem": "Après « Reprendre le guidage », le focus va sur la région principale et l'étape en cours n'est pas relue.",
+      "evidence": "Journal PERSONA-BLIND-01, tour 3.",
+      "root_cause": "Focus générique de changement de page.",
+      "alternatives": [
+        "Focus sur le titre de l'étape en cours",
+        "Annonce polie de l'étape"
+      ],
+      "acceptance_criterion": "Après la reprise, l'étape en cours est lue une fois.",
+      "proposed_solution": "Prochain lot.",
+      "tests": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "ACC-010",
+      "severity": "Low",
+      "status": "Confirmed",
+      "component": "Liens « Détails » des cartes",
+      "feature_areas": [
+        "accessibility"
+      ],
+      "found_by": "persona aveugle (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "related_user_stories": [
+        "US-003"
+      ],
+      "problem": "Le lien s'appelle « Détails » seul ; le titre du trajet n'est qu'en description. La liste des liens est ambiguë avec plusieurs cartes.",
+      "evidence": "Journal PERSONA-BLIND-01, tour 3.",
+      "root_cause": "Nom court choisi pour la vue.",
+      "alternatives": [
+        "Texte masqué « du trajet le plus adapté » dans le nom",
+        "Garder et compter sur la description"
+      ],
+      "acceptance_criterion": "Chaque lien « Détails » a un nom unique.",
+      "proposed_solution": "Prochain lot.",
+      "tests": [],
+      "notes": ""
+    },
+    {
+      "kind": "hypothesis",
+      "first_detected": "iteration-010",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-010",
+      "id": "UX-029",
+      "severity": "Low",
+      "status": "New",
+      "component": "Recommandation et note de confort",
+      "feature_areas": [
+        "trust"
+      ],
+      "found_by": "persona aveugle (R-004 tour 3)",
+      "affected_personas": [
+        "PERSONA-BLIND-01"
+      ],
+      "related_user_stories": [
+        "US-003"
+      ],
+      "problem": "« Le plus adapté à vous » à 92/100 et « Le plus rapide » à 100/100 : « 34 bancs de moins, mais un confort de 100 au lieu de 92 » est difficile à comprendre à l'oreille.",
+      "evidence": "Journal PERSONA-BLIND-01, tour 3.",
+      "root_cause": "Hypothèse : la note de confort et le classement personnalisé ne mesurent pas la même chose.",
+      "alternatives": [
+        "Ne pas afficher la note quand elle contredit le classement",
+        "Dire ce que la note mesure"
+      ],
+      "acceptance_criterion": "La phrase de comparaison ne laisse pas croire que l'autre trajet est meilleur pour la personne.",
+      "proposed_solution": "À examiner (auditeur routage).",
+      "tests": [],
+      "notes": ""
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-011",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée)",
+      "regression_history": [],
+      "last_tested": "iteration-011",
+      "id": "RTE-014",
+      "severity": "High",
+      "status": "Ready for retest",
+      "component": "Nuit : rues fréquentées à cette heure",
+      "feature_areas": [
+        "routing",
+        "night",
+        "data"
+      ],
+      "found_by": "revue d'Adam (Grill Me 24/12, Q3)",
+      "affected_personas": [
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "related_user_stories": [
+        "US-012"
+      ],
+      "problem": "La nuit, le calcul ne savait pas quelles rues sont encore fréquentées : il ne connaissait que l'éclairage et le trafic.",
+      "evidence": "/mnt/project-files/ttc/evidence/iteration-011/nuit/ (avant.txt, apres.txt : 5 trajets × 2 profils × 21 h 30, 0 h 30, 2 h 30)",
+      "root_cause": "Aucune donnée de commerces ni de lieux ouverts le soir dans le réseau.",
+      "alternatives": [
+        "Liste de quartiers à éviter (rejeté par Adam : stigmatisant)",
+        "Chiffres de délinquance (rejeté : seulement à l'échelle de la commune)",
+        "Indices visibles et signalements (choisi par Adam sur la carte du 24/12)"
+      ],
+      "acceptance_criterion": "Étant donné un trajet de nuit, quand une rue avec des lieux ouverts à cette heure ou un grand axe fait un petit détour, alors elle est préférée à une rue vide ; après la fermeture, le détour n'est plus pris ; le jour, rien ne change.",
+      "proposed_solution": "Indice de fréquentation par tronçon et par heure : grands axes, linéaires commerciaux du PLU-H (7 h–20 h), restaurants et cafés OpenStreetMap (11 h–23 h), bars (17 h–1 h, arrêté préfectoral du Rhône), lieux ouverts tard (22 h–4 h). Une rue vide pèse plus la nuit. Formules dans l'Excel.",
+      "tests": [
+        "tests/night.test.ts : 7 cas (heures d'ouverture, préférence la nuit, rien le jour)",
+        "tests/night.test.ts : escaliers évités de jour restent évités la nuit et à 34 °C",
+        "tests/trip.test.ts : « Le plus rapide » jamais plus lent"
+      ],
+      "fixed_by": "main session (orchestrator)",
+      "notes": "Limites dites : les zones PLU-H sont des rez-de-chaussée autorisés au commerce, pas des commerces ouverts ; 2 369 lieux OSM sur 3 712 ont des horaires. Les signalements « rue sombre » des personnes restent à faire (comptes). Auditeur (1er passage) : « en partie ». Corrigé : les lieux dont les horaires disent qu'ils ferment avant 20 h ne comptent plus la nuit ; les lieux ouverts tard comptent dès 17 h ; texte du site plus juste (« ouvrent en général », Métropole et OpenStreetMap, sans le jour de la semaine) ; les escaliers évités ne sont plus « achetés » par la nuit ou la chaleur (pénalité escaliers ×2 la nuit, × facteur chaleur) ; l'étiquette « Le plus rapide » n'est plus donnée à un trajet plus lent ; l'avertissement « vos contraintes imposent un détour » ne vient plus des préférences."
+    },
+    {
+      "kind": "issue",
+      "first_detected": "iteration-011",
+      "app_version": "branche ttc-accueil-guide (PR 16, non publiée) ; existait déjà sur le site publié",
+      "regression_history": [],
+      "last_tested": "iteration-011",
+      "id": "RTE-015",
+      "severity": "High",
+      "status": "New",
+      "component": "Escaliers évités contre préférence d'ombre",
+      "feature_areas": [
+        "routing",
+        "accessibility"
+      ],
+      "found_by": "ttc-verifier (iteration-011)",
+      "affected_personas": [
+        "PERSONA-ELDERLY-01"
+      ],
+      "related_user_stories": [
+        "US-003"
+      ],
+      "problem": "Effort physique limité (escaliers « à éviter ») : de [4.819633,45.763182] à [4.815853,45.77264] par jour, l'été même à 18 °C, le trajet mis en avant prend 5 escaliers connus (37 min) au lieu d'1 (41 min) en hiver : la préférence d'ombre l'emporte sur l'évitement des escaliers.",
+      "evidence": "Rapport ttc-verifier iteration-011 ; reproduit par la session principale (5 escaliers en juillet à 18 °C, 1 en décembre).",
+      "root_cause": "Hypothèse : la pénalité « éviter les escaliers » est fixe alors que les préférences (ombre en été) peuvent la dépasser.",
+      "alternatives": [
+        "Mettre l'évitement des escaliers hors d'atteinte des préférences (classement en deux temps)",
+        "Augmenter la pénalité selon le poids total des préférences",
+        "Le dire sur la carte du trajet"
+      ],
+      "acceptance_criterion": "Étant donné un profil qui évite les escaliers, quand une préférence (ombre, chaleur, nuit) change, alors le trajet mis en avant ne prend jamais plus d'escaliers connus que sans cette préférence, sauf s'il n'y a rien d'autre dans la limite de détour.",
+      "proposed_solution": "À traiter au prochain cycle (règle de routage, à montrer à Adam). Un premier pas est fait : pénalité ×2 la nuit et par forte chaleur.",
+      "tests": [
+        "à écrire"
+      ],
+      "notes": "Non introduit par ce lot : identique à la version cdd4eb5."
     }
   ]
 }

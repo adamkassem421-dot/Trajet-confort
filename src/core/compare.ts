@@ -19,8 +19,11 @@ const mins = (n: number) => plural(n, 'minute');
 
 export function differences(r: RouteSummary, ref: RouteSummary): Difference[] {
   const out: Difference[] = [];
-  const dt = Math.round((r.duration - ref.duration) / 60);
-  if (Math.abs(dt) >= FELT.minutes) out.push({ key: 'time', gain: dt < 0, text: dt > 0 ? `${mins(dt)} supplémentaires` : `${mins(-dt)} de moins` });
+  // the gap is taken between the minutes shown on each card (rounded up the same way), so
+  // « 18 min » and « 20 min » never read « 3 minutes supplémentaires » (persona âgée E5)
+  const dt = Math.ceil(r.duration / 60) - Math.ceil(ref.duration / 60);
+  if (dt !== 0 && Math.abs(r.duration - ref.duration) >= FELT.minutes * 60)
+    out.push({ key: 'time', gain: dt < 0, text: dt > 0 ? `${mins(dt)} ${dt > 1 ? 'supplémentaires' : 'supplémentaire'}` : `${mins(-dt)} de moins` });
 
   const a = ref.steepestUp?.grade;
   const b = r.steepestUp?.grade;

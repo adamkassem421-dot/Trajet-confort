@@ -1,0 +1,1 @@
+- [Bench tool lessons](bench-tool-lessons.md) — trial.ts blind spots (date, night, heat, poussette, reports) and how to probe them from /tmp

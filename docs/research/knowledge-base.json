@@ -1,0 +1,118 @@
+{
+  "_note": "Base de connaissances réutilisable (Partie XXIII §1). Une entrée = une affirmation sourcée. evidence: documented (source publiée) | data (nos données, vérifiable) | hypothesis | simulated (persona IA) | human (vraie personne). confidence: high | medium | low. Réutiliser avant toute nouvelle recherche web ; seul l'orchestrateur écrit ce fichier.",
+  "entries": [
+    {
+      "id": "KB-001",
+      "topic": "nuit, sentiment de sécurité",
+      "claim": "Les problèmes les plus cités lors des marches exploratoires : éclairage absent ou faible, éblouissement qui empêche de voir autour, espace peu dégagé, endroits où l'on peut se cacher ou être isolée, cheminement long, signalétique insuffisante, manque d'entretien. La présence humaine et la possibilité d'obtenir de l'aide rassurent.",
+      "source": "Ministère chargé des Transports, Les marches exploratoires dans les transports collectifs terrestres, guide méthodologique",
+      "url": "https://www.ecologique-solidaire.gouv.fr/sites/default/files/Guide_Marches_Exploratoires_251120.pdf",
+      "published": "2020",
+      "accessed": "2026-12-24",
+      "evidence": "documented",
+      "confidence": "medium",
+      "limitations": "Guide de méthode centré sur les transports collectifs, pas une enquête sur la marche de nuit ; liste de points à observer plutôt que des mesures.",
+      "personas": [
+        "PERSONA-NIGHT-TEEN-01",
+        "PERSONA-NIGHT-01"
+      ]
+    },
+    {
+      "id": "KB-002",
+      "topic": "chaleur, bébés et jeunes enfants",
+      "claim": "Par forte chaleur, sortir un bébé plutôt avant 11 h ou après 21 h, le couvrir de vêtements amples et clairs, lui proposer à boire très souvent (de l'eau au moins toutes les heures quand il fait très chaud).",
+      "source": "Sante.fr, Protéger bébé des températures extrêmes",
+      "url": "https://www.sante.fr/node/1871309",
+      "published": "non daté sur la page",
+      "accessed": "2026-12-24",
+      "evidence": "documented",
+      "confidence": "high",
+      "limitations": "Ne parle ni de poussette en été ni d'ombre dans la rue.",
+      "personas": [
+        "PERSONA-PARENT-HEAT-01",
+        "PERSONA-STROLLER-01"
+      ]
+    },
+    {
+      "id": "KB-003",
+      "topic": "normes d'accessibilité de la voirie",
+      "claim": "Arrêté du 15 janvier 2007 : pente ≤ 5 % (8 % toléré sur 2 m, 12 % sur 0,50 m), cheminement libre ≥ 1,40 m, ressaut ≤ 2 cm, dévers ≤ 2 %.",
+      "source": "Arrêté du 15 janvier 2007 (décret n° 2006-1658), article 1 (texte relu le 2026-12-17, voir mémoire du projet ; lien à ajouter)",
+      "url": "",
+      "published": "2007",
+      "accessed": "2026-12-17",
+      "evidence": "documented",
+      "confidence": "high",
+      "limitations": "Norme de construction, pas une mesure de ce qu'une personne en fauteuil peut faire ; un fauteuil électrique peut faire davantage.",
+      "personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-WHEELCHAIR-POWERED-01",
+        "PERSONA-STROLLER-01",
+        "PERSONA-PARENT-HEAT-01"
+      ]
+    },
+    {
+      "id": "KB-004",
+      "topic": "éclairage dans nos données",
+      "claim": "L'éclairage vient des étiquettes OpenStreetMap lit=yes/no là où elles existent ; ailleurs il est estimé (rue urbaine nommée = probablement éclairée, sentier = probablement non). Aucune donnée ouverte d'éclairage public de la Ville de Lyon.",
+      "source": "pipeline du site (pipeline/build.ts), page Sources",
+      "url": "",
+      "published": "2026-12",
+      "accessed": "2026-12-24",
+      "evidence": "data",
+      "confidence": "high",
+      "limitations": "Couverture OSM partielle ; « estimé » ne veut pas dire « vérifié ».",
+      "personas": [
+        "PERSONA-NIGHT-TEEN-01",
+        "PERSONA-NIGHT-01"
+      ]
+    },
+    {
+      "id": "KB-005",
+      "topic": "fréquentation des rues",
+      "claim": "Le site n'a aucune donnée de fréquentation piétonne. L'option « rues animées » s'appuie sur la hiérarchie des voies (trafic routier), ce qui n'est pas une mesure de présence humaine.",
+      "source": "src/core/cost.ts (context.livelyStreets, E.traffic)",
+      "url": "",
+      "published": "2026-12",
+      "accessed": "2026-12-24",
+      "evidence": "data",
+      "confidence": "high",
+      "limitations": "Une grande rue la nuit peut être vide ; une petite rue commerçante peut être animée.",
+      "personas": [
+        "PERSONA-NIGHT-TEEN-01",
+        "PERSONA-NIGHT-01",
+        "PERSONA-SENSORY-01"
+      ]
+    },
+    {
+      "id": "KB-006",
+      "topic": "ombre dans nos données",
+      "claim": "L'ombre vient de la canopée des arbres (Grand Lyon) ; pas d'ombre des bâtiments. La plupart des arbres d'alignement lyonnais sont à feuilles caduques : en hiver la canopée ne fait pas d'ombre.",
+      "source": "Données Grand Lyon (canopée), src/core/season.ts",
+      "url": "https://data.grandlyon.com",
+      "published": "2026-12",
+      "accessed": "2026-12-24",
+      "evidence": "data",
+      "confidence": "medium",
+      "limitations": "Part exacte d'arbres caducs non vérifiée ici (hypothèse fondée sur les essences courantes : platanes, tilleuls, érables).",
+      "personas": [
+        "PERSONA-PARENT-HEAT-01",
+        "PERSONA-ENDURANCE-01",
+        "PERSONA-ELDERLY-01"
+      ]
+    },
+    {
+      "id": "KB-007",
+      "topic": "passages intérieurs et rues ensoleillées",
+      "claim": "Le réseau piéton (IGN BD TOPO) ne contient pas les couloirs des centres commerciaux (Part-Dieu) ni l'ombre des bâtiments : le site ne peut pas privilégier l'intérieur ni le soleil.",
+      "source": "pipeline/build.ts (filtre des tronçons souterrains)",
+      "url": "",
+      "published": "2026-12",
+      "accessed": "2026-12-24",
+      "evidence": "data",
+      "confidence": "high",
+      "limitations": "OpenStreetMap a des couloirs intérieurs (highway=corridor) à évaluer ; horaires d'ouverture à gérer.",
+      "personas": []
+    }
+  ]
+}

@@ -20,10 +20,19 @@ and the in-cycle part of quality-gate. One cycle = one entry in
    part A. Persona and fresh-reviewer briefs use its five questions (A1) and the Lyon
    task table (A2); fixes follow A5 (pass condition and counterexample written before coding).
 
-## One cycle or a batch (§104)
+## Permanent method (Part XXIII, 24/12): read docs/quality/methode-partie-xxiii.md
+Adam made it permanent: it applies to every iteration without being asked again.
+Short commands (« Continue », « Lance la prochaine itération ») start from the first
+unblocked item of `docs/quality/work-queue.json`. Every issue gets `root_cause` and
+`alternatives` (≥ 2, one is « keep the current one »). Agents work independently first,
+then their conclusions are confronted; no majority vote over accessibility. Agents are
+evaluated at the end of each batch (`agent_evaluation` in the iteration entry).
+
+## One cycle or a batch (§104, limit replaced by §121 on 24/12)
 One cycle by default. A batch only when Adam explicitly asks for one: at most
-min(5, his limit, any stricter budget), written in the first iteration entry before
-starting and never reset. Cycles run one after another in this session, each with a
+min(3, his limit, any stricter budget) rounds (discovery, improvement and challenge,
+validation), written in the first iteration entry before starting and never reset.
+The former limit of 5 is superseded (consignes.json C-005 → C-011). Cycles run one after another in this session, each with a
 distinct reason and its own iteration entry; no recursive calls. Stop early on any
 stop rule. One French report per batch (method A6), not one per cycle.
 Before Adam sees a result: up to 3 dated predictions in

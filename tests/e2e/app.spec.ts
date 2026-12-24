@@ -370,34 +370,185 @@ async function firstVisit(page: Page) {
   await page.addInitScript("if (!sessionStorage.getItem('ttc-test-first')) { sessionStorage.setItem('ttc-test-first', '1'); localStorage.removeItem('ttc:personal'); }");
 }
 
-test('PERS-006: a first visit asks three quick questions and shows what it deduces before saving', async ({ page }) => {
+test('PERS-006: a first visit greets, then asks one question per screen and shows what it deduces in the corner', async ({ page }) => {
   await firstVisit(page);
   await page.goto('/');
+  await expect(page.locator('#launch-greet')).toHaveText('Bienvenue');
   await expect(page).toHaveURL(/#\/bienvenue$/);
-  await page.locator('label.tile', { hasText: 'En fauteuil roulant' }).click();
-  await expect(page.getByRole('radio', { name: 'En fauteuil roulant' })).toBeChecked();
-  await expect(page.locator('.deduced')).toContainText('aucune marche');
-  await expect(page.locator('.deduced')).toContainText('5 % au plus');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenue sur Ton Trajet Confort');
   await axe(page);
-  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByRole('button', { name: /^Continuer en invité/ }).click();
+  await expect(page).toHaveURL(/#\/bienvenue\/situation$/);
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  // the answer moves on by itself; the deductions stay visible and changeable in the corner
+  await expect(page).toHaveURL(/#\/bienvenue\/besoins$/);
+  const corner = page.getByRole('complementary', { name: 'Ce que nous avons compris' });
+  await expect(corner).toContainText('En fauteuil roulant');
+  await expect(corner).toContainText('aucune marche');
+  await expect(corner).toContainText('5 % au plus');
+  await expect(page.getByRole('button', { name: /Éviter les escaliers/ })).toHaveAttribute('aria-disabled', 'true');
+  await axe(page);
   const benches = page.getByRole('button', { name: 'Des bancs pour faire une pause' });
   await benches.click();
   await expect(benches).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('À quel rythme vous déplacez-vous ?');
+  await page.getByRole('button', { name: 'Continuer' }).click();
   // nothing saved before the last button
   expect(await page.evaluate(() => localStorage.getItem('ttc:personal'))).toBeNull();
-  await page.getByRole('button', { name: 'Continuer sans compte' }).click();
+  await page.getByRole('button', { name: 'Chercher un trajet' }).click();
   await expect(page.getByText(/Toujours appliqué : en fauteuil roulant/)).toBeVisible();
+});
+
+test('PERS-006: the browser back button goes back one question', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^Je me fatigue vite/ }).click();
+  await expect(page).toHaveURL(/besoins$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quelle est votre situation ?');
+  await expect(page.getByRole('button', { name: /^Je me fatigue vite/ })).toContainText('Votre réponse actuelle');
+});
+
+test('R-004: « Passer » after choosing a wheelchair keeps the limits and says so', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Vos réponses sont gardées' })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}'));
+  expect(saved.rolling).toBe(true);
+  expect(saved.constraints.stairs).toBe('forbid');
+  await expect(page.getByText(/Toujours appliqué : en fauteuil roulant/)).toBeVisible();
+});
+
+test('R-004: a reload in the middle of the welcome keeps the answers given', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await expect(page).toHaveURL(/besoins$/);
+  await page.reload();
+  const corner = page.getByRole('complementary', { name: 'Ce que nous avons compris' });
+  await expect(corner).toContainText('En fauteuil roulant');
+  await expect(corner).toContainText('aucune marche');
+  // still nothing saved for good before the last button (the test harness itself marks a reload as a returning visit)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}').rolling)).toBeFalsy();
+});
+
+test('R-004: a slope limit can be erased and typed again, and a stricter mode says it wins', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Modifier ces limites' }).click();
+  const slope = page.getByLabel('Pente maximale en %, montée et descente');
+  await slope.click();
+  await slope.press('End');
+  await slope.press('Backspace');
+  await slope.pressSequentially('8');
+  await slope.press('Tab');
+  await expect(slope).toHaveValue('8');
+  await expect(page.getByRole('complementary', { name: 'Ce que nous avons compris' })).toContainText('le plus prudent l’emporte');
+});
+
+test('R-004 tour 3: leaving the welcome by the logo keeps a wheelchair chosen at question 1', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await expect(page).toHaveTitle(/^Question 2 sur 4/);
+  await page.locator('a.wordmark').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Vos réponses sont gardées' })).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}'));
+  expect(saved.rolling).toBe(true);
+  expect(saved.constraints.stairs).toBe('forbid');
+});
+
+test('R-004 tour 3: the home says the stricter slope that applies, not the one typed', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Modifier ces limites' }).click();
+  const slope = page.getByLabel('Pente maximale en %, montée et descente');
+  await slope.fill('8');
+  await slope.press('Tab');
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  await expect(page.locator('.trip-needs')).toContainText('applique une pente de 5\u00a0% au plus, plus prudent');
+});
+
+test('R-004 tour 3: with large text on a small phone the confirmation never covers the search button', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await firstVisit(page);
+  await page.addInitScript(() => localStorage.setItem('ttc:textScale', '2'));
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  const toast = page.locator('.toast');
+  await expect(toast).toBeVisible();
+  for (const y of [0, 300]) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    const a = await toast.boundingBox();
+    const b = await page.getByRole('button', { name: 'Trouver mon trajet' }).boundingBox();
+    expect(a && b && (a.y + a.height <= b.y || b.y + b.height <= a.y)).toBeTruthy();
+  }
+});
+
+test('R-004: a reload during step-by-step guidance offers to resume at the same step', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
+  await page.locator('.route').first().getByRole('link', { name: 'Suivre le trajet' }).click();
+  await page.getByRole('button', { name: /sans GPS|étapes/i }).first().click();
+  await page.getByRole('button', { name: 'Étape suivante' }).click();
+  await expect(page.getByText(/^Étape 2 sur/)).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Reprendre le guidage' }).click();
+  await expect(page.getByText(/^Étape 2 sur/)).toBeVisible({ timeout: 30_000 });
+});
+
+test('the account path ends with a demonstration account, and the next visit says « Bon retour »', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue');
+  await page.getByRole('button', { name: /^Créer un compte/ }).click();
+  await page.getByRole('button', { name: 'Passer cette question' }).click();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Créez votre compte');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByRole('alert')).toContainText('pseudo');
+  await page.getByLabel(/Pseudo/).fill('Camille');
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour Camille, où allons-nous aujourd’hui ?');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:demoAccount') ?? 'null')?.pseudo)).toBe('Camille');
+  // a new visit (new tab): the opening greets the person back
+  const next = await page.context().newPage();
+  await next.goto('/');
+  await expect(next.locator('#launch-greet')).toHaveText('Bon retour, Camille');
+  await expect(next).not.toHaveURL(/bienvenue/);
 });
 
 test('PERS-006: the first visit can be skipped, and it does not come back', async ({ page }) => {
   await firstVisit(page);
   await page.goto('/');
   await expect(page).toHaveURL(/#\/bienvenue$/);
-  await page.getByRole('button', { name: 'Passer et chercher un trajet' }).click();
+  await page.getByRole('button', { name: 'Chercher un trajet tout de suite' }).click();
   await expect(page.getByText('Toujours appliqué')).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Où allons-nous aujourd’hui ?');
+});
+
+test('the season assumption is said beside the form and can be turned off', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-24T10:00:00+01:00'));
+  await page.goto('/');
+  const note = page.getByRole('group', { name: 'Saison' });
+  await expect(note).toContainText('Hiver');
+  await note.getByRole('button', { name: 'Ne pas tenir compte de la saison' }).click();
+  await expect(note).toContainText('ne tiennent pas compte de la saison');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ttc:personal') ?? '{}').seasonal)).toBe(false);
+});
+
+test('R-004: in summer the season note says how shade weighs, with no button that would change nothing', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-07-15T15:00:00+02:00'));
+  await page.goto('/');
+  const note = page.getByRole('group', { name: 'Saison' });
+  await expect(note).toContainText('l’ombre des arbres pèse davantage');
+  await expect(note.getByRole('button')).toHaveCount(0);
 });
 
 test('a demonstration account stays on the device and says so', async ({ page }) => {

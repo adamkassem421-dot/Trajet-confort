@@ -214,6 +214,24 @@ répétés, copies divergentes de la mémoire des personas.
 | 111 | Transformer ses réponses, comparer les prédictions | méthode B6 et C | essai à blanc | P | idem |
 | 112 | Vérifier la passation | `essais-a-blanc/2026-12-18-recuperation.md` (7 cas) ; test `review-state` | tests exécutés + essais écrits | P | 2 cas seulement exécutés automatiquement ; l'entretien en direct reste à valider |
 
+## Partie XXIII et section 14 — Méthode permanente (§113–126, 24/12)
+| § | Exigence | Où / preuve | Vérifié comment | Statut | Manque → suite |
+|---|---|---|---|---|---|
+| 113 | Comprendre la personne, base de connaissances sourcée | `docs/research/knowledge-base.json` (KB-001…007) ; agent ttc-persona-tester | ronde R-004 (6 personas) | P | le réseau refuse la plupart des sites : aucune entrée ajoutée pendant la ronde |
+| 114 | Scénarios dynamiques, matrice tournante | prompts de la ronde R-004 (une variable par persona) | ronde R-004 | P | matrice `scenarios` à ajouter à coverage-matrix.json |
+| 115 | Observation : 11 questions, constat en 8 points | agent ttc-persona-tester | rapports R-004 | V | — |
+| 116 | Cause racine, au moins deux options | champs `root_cause`, `alternatives` (issue-register) | 30 entrées R-004 | V | — |
+| 117 | Désaccord structuré | éclaireur d'idées (contradictions), rapport de lot | ronde R-004 | P | — |
+| 118 | Carte des compétences, outils gratuits | methode-partie-xxiii.md ; fast-check intégré | tests de propriétés | V | Stryker, Storybook écartés (raisons écrites) |
+| 119 | Questions de routage | methode-partie-xxiii.md ; ttc-routing-auditor | rapport auditeur R-004 | V | — |
+| 120 | Contrôles d'ingénierie, mesure avant/après | methode-partie-xxiii.md | banc, tests | P | Lighthouse avant/après pas relancé pendant R-004 |
+| 121 | Lot de 3 tours, réconcilier, pas de chevauchement | methode-partie-xxiii.md ; ttc-improve-cycle | ronde R-004 | V | — |
+| 122 | Évaluer les évaluateurs | `agent_evaluation` (iteration-010) | fin de ronde R-004 | P | — |
+| 123 | Apprendre d'Adam : prédictions, leçons, Grill Me | product-review-notes.md | R-003 close, R-004 ouverte | P | entretien R-004 |
+| 124 | Planification étudiée, jamais activée sans accord | methode-partie-xxiii.md | — | P | proposition dans le rapport R-004 |
+| 125 | Rapport consolidé en français | message de fin de ronde | — | P | — |
+| 126 | Section 14 : source unique, index, commandes courtes, consignes, historique, contrôle de dérive, file, essais contrôlés | README, consignes.json, methode-historique.md, work-queue.json, status.mjs, tests/methodology.test.ts | tests exécutés | P | les essais « nouvelle session » et « Continue » avec un agent neuf restent dépendants de l'environnement |
+
 ## Les manques qui comptent le plus (§1–70)
 1. **Sécurité jamais auditée** (§43–47) : pas de modèle de menace, 14 scénarios jamais
    joués, pas de registre des données personnelles.

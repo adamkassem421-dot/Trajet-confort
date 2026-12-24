@@ -14,3 +14,29 @@ Conditions: touch phone, light, keyboard Enter to search; map tiles blank in off
 Working: RTE-003 text path: no walking route, F2 offered (11 min), two sentences name the unknown stretches (25 m at start, 47 m at end) without relaxing; "Plus fatigué" is per-trip ("1 réglage pour ce trajet"), 11->12 min, profile unchanged; trip kept after relax click (same screen, URL #/).
 Open: RTE-003 (acceptance met by text; map side not judgeable offline, route line not visible); new: relax button writes profile maxSlope 5->8 permanently, no confirmation/announcement, result unchanged, then offers 11 %; map legend covered by "Revenir à la liste"/"Fond" buttons at 390 px.
 Hypotheses: tired flag gives no stated change in results; ttc:personal written lazily (only after a change).
+
+## iteration-010
+Returning user, new device (empty storage), guest, "En fauteuil roulant"; winter 28/12 10 h; 1280x800 + 390x844, light.
+Journeys: welcome 4 Q, corner edit, skip, Bellecour/Terreaux -> Croix-Rousse (Terreaux stands for Hôtel de Ville), TCL card,
+per-trip relax, lift report, guidance Bellecour -> Terreaux (steps + simulated GPS), return "Bon retour".
+Working: 4 questions, limits shown and editable; no walking route with stairs once saved; per-trip relax keeps profile and has undo
+(iteration-004 open item not reproduced); "Bon retour"; winter note; off-route "Recalculer depuis ma position".
+Open: PERS-006 not fixed. New (report): skip after "fauteuil" drops all limits -> route with stairs, 18 %;
+own slope 8 % shown but 5 % routed; typing in slope field gives 15 %, summary stays 5 %; reported broken lift ignored by TCL;
+no "blocked here" in guidance, step lost on leaving; TCL option has no guidance, direction or walk-leg detail.
+Hypotheses: winter ice/cold matters for hands on push rims; backup plan (other line, paratransit) needed at a broken lift.
+Not tested: live lift status, real GPS, sunlight, gloves, web sources (proxy refused).
+
+## iteration-010 (tour 3, after fixes)
+Synthetic AI-assisted evaluation. 390x844, touch, light, winter night, guest first visit, FR keyboard.
+Journeys: welcome 4 Q + exits (keep, logo, hash, back), slope/width edit, Mon profil, planner line,
+Bellecour -> Croix-Rousse (TCL C13 / metro C, relax), -> Terreaux (details, guidance reload).
+Working: keep-answers button + message (PERS-007 main path); erase 5 type 8 (ACC-004, comma ok in FR);
+welcome says 5 % wins (PERS-009); no walking route with stairs; per-trip relax + undo, profile unchanged;
+metro C lift warning + tcl.fr link (new); guidance resume at step 2 after reload.
+Open: PERS-009 partial: planner "Toujours appliqué ... pente de 8 % au plus" while chair mode routes at 5 %;
+Mon profil no notice either. PERS-007 partial: back to welcome then "Chercher un trajet tout de suite"
+saves no-limit profile silently; logo/hash exit drops chair, route with 5 stair passages, no notice.
+PERS-006 partial: chair deduces 5 % not 8 % (Adam's open choice).
+Hypotheses: TCL still lacks direction and walk-leg detail (not retested as defect).
+Not tested: live lift status, real GPS, sunlight, gloves, 1280 px this round.
