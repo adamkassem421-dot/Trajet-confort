@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-24T10:46:32.943Z",
+ "updatedAt": "2026-12-25T10:58:00.678Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -55,12 +55,13 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-24T10:46:26.062Z",
+   "lastAttempt": "2026-12-25T10:55:11.524Z",
    "lastSuccess": "2026-12-24T10:46:26.062Z",
    "lastChange": "2026-12-24T10:46:26.062Z",
-   "state": "ok",
+   "state": "failed",
    "count": 170,
-   "hash": "5600ac1aaaad09af"
+   "hash": "5600ac1aaaad09af",
+   "error": "fetch failed"
   },
   {
    "id": "gl-bancs",
@@ -160,12 +161,13 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-24T10:46:26.663Z",
+   "lastAttempt": "2026-12-25T10:56:05.537Z",
    "lastSuccess": "2026-12-24T10:46:26.663Z",
    "lastChange": "2026-12-24T10:46:26.663Z",
-   "state": "ok",
+   "state": "failed",
    "count": 2440,
-   "hash": "bb0ef3cfcb5265c1"
+   "hash": "bb0ef3cfcb5265c1",
+   "error": "fetch failed"
   },
   {
    "id": "tcl-lignes-mf",
@@ -225,6 +227,22 @@
    "hash": "6f81e600c49d068c"
   },
   {
+   "id": "gl-commerces",
+   "label": "Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)",
+   "producer": "Métropole de Lyon",
+   "licence": "À vérifier (catalogue injoignable lors du contrôle)",
+   "url": "https://data.grandlyon.com",
+   "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
+   "refresh": "weekly",
+   "lastAttempt": "2026-12-25T10:56:59.522Z",
+   "lastSuccess": "2026-12-24T09:52:19.296Z",
+   "lastChange": "2026-12-24T09:52:19.296Z",
+   "state": "failed",
+   "count": 3627,
+   "hash": "e1be667fb98c4353",
+   "error": "fetch failed"
+  },
+  {
    "id": "gl-lieux-tourisme",
    "label": "Lieux touristiques (Apidae)",
    "producer": "ONLYLYON Tourisme et Congrès",
@@ -270,21 +288,6 @@
    "hash": "a4b0966f51d9114f"
   },
   {
-   "id": "gl-commerces",
-   "label": "Linéaires commerciaux du PLU-H (rez-de-chaussée commerçants ou d’activité)",
-   "producer": "Métropole de Lyon",
-   "licence": "À vérifier (catalogue injoignable lors du contrôle)",
-   "url": "https://data.grandlyon.com",
-   "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
-   "refresh": "weekly",
-   "lastAttempt": "2026-12-24T09:52:19.296Z",
-   "lastSuccess": "2026-12-24T09:52:19.296Z",
-   "lastChange": "2026-12-24T09:52:19.296Z",
-   "state": "ok",
-   "count": 3627,
-   "hash": "e1be667fb98c4353"
-  },
-  {
    "id": "osm-sorties",
    "label": "Bars, restaurants et lieux de nuit, avec leurs horaires quand ils sont renseignés",
    "producer": "Contributeurs OpenStreetMap",
@@ -292,12 +295,12 @@
    "url": "https://wiki.openstreetmap.org/wiki/FR:Key:opening_hours",
    "purpose": "Rues encore fréquentées le soir et la nuit : lieux ouverts tard (fermeture à 1 h par défaut, arrêté préfectoral du Rhône 2022-02-17-00002)",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-24T09:52:56.026Z",
-   "lastSuccess": "2026-12-24T09:52:56.026Z",
-   "lastChange": "2026-12-24T09:52:56.026Z",
+   "lastAttempt": "2026-12-25T10:57:53.507Z",
+   "lastSuccess": "2026-12-25T10:57:53.507Z",
+   "lastChange": "2026-12-25T10:57:53.507Z",
    "state": "ok",
    "count": 3712,
-   "hash": "c010c5f37c5d60e6"
+   "hash": "daed2c6515d66e40"
   }
  ]
 }
