@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-25T10:58:00.678Z",
+ "updatedAt": "2026-12-26T10:26:45.385Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -55,13 +55,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-25T10:55:11.524Z",
-   "lastSuccess": "2026-12-24T10:46:26.062Z",
-   "lastChange": "2026-12-24T10:46:26.062Z",
-   "state": "failed",
-   "count": 170,
-   "hash": "5600ac1aaaad09af",
-   "error": "fetch failed"
+   "lastAttempt": "2026-12-26T10:26:34.885Z",
+   "lastSuccess": "2026-12-26T10:26:34.885Z",
+   "lastChange": "2026-12-26T10:26:34.885Z",
+   "state": "ok",
+   "count": 157,
+   "hash": "e66470517c228c6c"
   },
   {
    "id": "gl-bancs",
@@ -161,13 +160,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-25T10:56:05.537Z",
-   "lastSuccess": "2026-12-24T10:46:26.663Z",
-   "lastChange": "2026-12-24T10:46:26.663Z",
-   "state": "failed",
+   "lastAttempt": "2026-12-26T10:26:35.596Z",
+   "lastSuccess": "2026-12-26T10:26:35.596Z",
+   "lastChange": "2026-12-26T10:26:35.596Z",
+   "state": "ok",
    "count": 2440,
-   "hash": "bb0ef3cfcb5265c1",
-   "error": "fetch failed"
+   "hash": "24e134b09899b6c0"
   },
   {
    "id": "tcl-lignes-mf",
@@ -234,13 +232,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-25T10:56:59.522Z",
-   "lastSuccess": "2026-12-24T09:52:19.296Z",
+   "lastAttempt": "2026-12-26T10:26:36.029Z",
+   "lastSuccess": "2026-12-26T10:26:36.029Z",
    "lastChange": "2026-12-24T09:52:19.296Z",
-   "state": "failed",
+   "state": "ok",
    "count": 3627,
-   "hash": "e1be667fb98c4353",
-   "error": "fetch failed"
+   "hash": "e1be667fb98c4353"
   },
   {
    "id": "gl-lieux-tourisme",
@@ -295,12 +292,12 @@
    "url": "https://wiki.openstreetmap.org/wiki/FR:Key:opening_hours",
    "purpose": "Rues encore fréquentées le soir et la nuit : lieux ouverts tard (fermeture à 1 h par défaut, arrêté préfectoral du Rhône 2022-02-17-00002)",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-25T10:57:53.507Z",
-   "lastSuccess": "2026-12-25T10:57:53.507Z",
-   "lastChange": "2026-12-25T10:57:53.507Z",
+   "lastAttempt": "2026-12-26T10:26:36.484Z",
+   "lastSuccess": "2026-12-26T10:26:36.484Z",
+   "lastChange": "2026-12-26T10:26:36.484Z",
    "state": "ok",
    "count": 3712,
-   "hash": "daed2c6515d66e40"
+   "hash": "b4eed410cf593b4f"
   }
  ]
 }
