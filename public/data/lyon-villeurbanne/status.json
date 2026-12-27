@@ -1,6 +1,6 @@
 {
  "area": "lyon-villeurbanne",
- "updatedAt": "2026-12-26T10:26:45.385Z",
+ "updatedAt": "2026-12-27T10:36:15.268Z",
  "sources": [
   {
    "id": "bdtopo-troncons",
@@ -55,8 +55,8 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Travaux en cours et à venir, avec dates",
    "refresh": "daily",
-   "lastAttempt": "2026-12-26T10:26:34.885Z",
-   "lastSuccess": "2026-12-26T10:26:34.885Z",
+   "lastAttempt": "2026-12-27T10:36:03.746Z",
+   "lastSuccess": "2026-12-27T10:36:03.746Z",
    "lastChange": "2026-12-26T10:26:34.885Z",
    "state": "ok",
    "count": 157,
@@ -160,12 +160,12 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Arrêts TCL accessibles (PMR, ascenseur, escalator) et lignes desservies",
    "refresh": "daily",
-   "lastAttempt": "2026-12-26T10:26:35.596Z",
-   "lastSuccess": "2026-12-26T10:26:35.596Z",
-   "lastChange": "2026-12-26T10:26:35.596Z",
+   "lastAttempt": "2026-12-27T10:36:04.707Z",
+   "lastSuccess": "2026-12-27T10:36:04.707Z",
+   "lastChange": "2026-12-27T10:36:04.707Z",
    "state": "ok",
    "count": 2440,
-   "hash": "24e134b09899b6c0"
+   "hash": "52834a10b967f53b"
   },
   {
    "id": "tcl-lignes-mf",
@@ -232,8 +232,8 @@
    "url": "https://data.grandlyon.com",
    "purpose": "Rues bordées de commerces, donc fréquentées aux heures d’ouverture (zones du PLU-H, pas les commerces réellement ouverts)",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-26T10:26:36.029Z",
-   "lastSuccess": "2026-12-26T10:26:36.029Z",
+   "lastAttempt": "2026-12-27T10:36:05.356Z",
+   "lastSuccess": "2026-12-27T10:36:05.356Z",
    "lastChange": "2026-12-24T09:52:19.296Z",
    "state": "ok",
    "count": 3627,
@@ -292,12 +292,12 @@
    "url": "https://wiki.openstreetmap.org/wiki/FR:Key:opening_hours",
    "purpose": "Rues encore fréquentées le soir et la nuit : lieux ouverts tard (fermeture à 1 h par défaut, arrêté préfectoral du Rhône 2022-02-17-00002)",
    "refresh": "weekly",
-   "lastAttempt": "2026-12-26T10:26:36.484Z",
-   "lastSuccess": "2026-12-26T10:26:36.484Z",
-   "lastChange": "2026-12-26T10:26:36.484Z",
+   "lastAttempt": "2026-12-27T10:36:05.948Z",
+   "lastSuccess": "2026-12-27T10:36:05.948Z",
+   "lastChange": "2026-12-27T10:36:05.948Z",
    "state": "ok",
-   "count": 3712,
-   "hash": "b4eed410cf593b4f"
+   "count": 3711,
+   "hash": "b13e77970bc8a5c0"
   }
  ]
 }
