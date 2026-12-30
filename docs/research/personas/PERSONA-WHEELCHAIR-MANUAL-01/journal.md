@@ -40,3 +40,10 @@ saves no-limit profile silently; logo/hash exit drops chair, route with 5 stair 
 PERS-006 partial: chair deduces 5 % not 8 % (Adam's open choice).
 Hypotheses: TCL still lacks direction and walk-leg detail (not retested as defect).
 Not tested: live lift status, real GPS, sunlight, gloves, 1280 px this round.
+
+## R-007 (30/12, live 98749a7, 390x844, évaluation simulée)
+Mission: Bellecour -> Terreaux (tient lieu d'Hôtel de Ville) en fauteuil, puis -> Croix-Rousse.
+Held: PERS-007 (garder, retour+garder, logo), PERS-009 (accueil, planificateur, profil), UX-022, GUIDE-004, TRUST-010.
+Partial: TRUST-009 (ttc:launched reste en sessionStorage après effacement; aucune donnée perso vue).
+Open: carte résultat ne dit ni marches ni pente; 76 m de départ non qualifiés sur la carte à pied; ligne « Toujours appliqué » dit 8 % puis 5 %.
+Not tested: GPS réel, 1280 px, lift.

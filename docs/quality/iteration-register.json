@@ -539,7 +539,7 @@
         "UX-026",
         "UX-027",
         "UX-028",
-        "UX-029"
+        "UX-030"
       ],
       "verified_resolved": [
         "PERS-008",
@@ -850,6 +850,126 @@
           "findings_confirmed": 2,
           "findings_rejected": 0,
           "note": "recontrôle : 5 tenus, coupures en partie (préexistant) ; mentions illisibles ouvertes (préexistant)"
+        }
+      ]
+    },
+    {
+      "id": "iteration-014",
+      "date": "2026-12-30",
+      "status": "done",
+      "objective": "Ronde automatique du mercredi (C-023) : nouvel essai des 17 correctifs « à retester » sur la version en ligne (Q-001), puis DES-013.",
+      "level": 3,
+      "level_note": "routage (libellés), interface, stockage",
+      "budget": {
+        "batch": "ronde du mercredi 30/12",
+        "max_cycles": 3,
+        "agent_runs_max": 5,
+        "plan": "tour 1 : 3 agents indépendants sur la version en ligne ; tour 2 : corrections par la session principale ; tour 3 : vérificateur indépendant. Moins d’agents que la ronde du 24/12 (15) à cause de son coût."
+      },
+      "personas": [
+        "PERSONA-WHEELCHAIR-MANUAL-01",
+        "PERSONA-NIGHT-TEEN-01"
+      ],
+      "issues_retested": [
+        "PERS-007",
+        "PERS-009",
+        "UX-023",
+        "DES-011",
+        "ACC-005",
+        "ACC-006",
+        "TRUST-008",
+        "GUIDE-004",
+        "ACC-007",
+        "RTE-008",
+        "PERS-010",
+        "TRUST-009",
+        "ACC-008",
+        "UX-028",
+        "TRUST-010",
+        "RTE-007",
+        "UX-022"
+      ],
+      "issues_new": [
+        "RTE-016",
+        "UX-030",
+        "DES-017",
+        "TRUST-011",
+        "TRUST-012"
+      ],
+      "verified_resolved": [
+        "PERS-007",
+        "PERS-009",
+        "UX-022",
+        "GUIDE-004",
+        "PERS-010",
+        "TRUST-010",
+        "ACC-006",
+        "ACC-008",
+        "UX-023",
+        "UX-028",
+        "TRUST-009",
+        "ACC-007",
+        "DES-011",
+        "DES-013",
+        "TRUST-008",
+        "RTE-007",
+        "TRUST-011",
+        "TRUST-012"
+      ],
+      "fixed": [
+        "TRUST-009",
+        "ACC-005",
+        "RTE-008",
+        "RTE-007",
+        "TRUST-008",
+        "ACC-007",
+        "DES-011",
+        "DES-013",
+        "TRUST-011",
+        "TRUST-012"
+      ],
+      "tests_added": [
+        "tests/ronde-3012.test.ts (6)",
+        "e2e « ronde 30/12 » ×4 (bureau et téléphone)"
+      ],
+      "regressions": [],
+      "checks": {
+        "tsc": "0 erreur",
+        "vitest": "231 réussis",
+        "e2e": "135 réussis, 5 ignorés",
+        "banc": "trajets identiques à main ; une ligne « % à l’ombre » retirée en hiver",
+        "mutation": "les nouveaux tests échouent si l’on remet les défauts de pente et de froid"
+      },
+      "stop_reason": "Trois tours faits ; ACC-005 (cas « Changer ») et RTE-016 attendent un arbitrage d’Adam ; RTE-008 à retester dans l’interface.",
+      "next_action": "Mise en ligne seulement si Adam la choisit sur une carte.",
+      "agent_evaluation": [
+        {
+          "agent": "ttc-accessibility-checker",
+          "run": 1,
+          "findings_confirmed": 6,
+          "findings_rejected": 0,
+          "note": "3 façons d’émuler 200 % : a trouvé que le grand texte ne suivait que le réglage du site"
+        },
+        {
+          "agent": "ttc-persona-tester",
+          "run": 1,
+          "findings_confirmed": 5,
+          "findings_rejected": 0,
+          "note": "2 personas ; TRUST-009 et TRUST-008 en partie, 3 nouveaux constats"
+        },
+        {
+          "agent": "ttc-routing-auditor",
+          "run": 1,
+          "findings_confirmed": 4,
+          "findings_rejected": 0,
+          "note": "N1, N2, N3 confirmés ; verdure d’hiver gardée en désaccord (RTE-016)"
+        },
+        {
+          "agent": "ttc-verifier",
+          "run": 1,
+          "findings_confirmed": 1,
+          "findings_rejected": 0,
+          "note": "7 vérifiés, ACC-005 cas « Changer » pas tenu, RTE-008 lecture courte non rencontrée"
         }
       ]
     }

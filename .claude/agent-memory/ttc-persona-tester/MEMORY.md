@@ -10,3 +10,5 @@
 - (R-004) page.clock.setFixedTime freezes the GSAP score count-up (« 0/100 » beside the real score): harness artefact, not a defect; prefer clock.install or reducedMotion.
 - (R-004) page.clock does not reach the routing worker, and the offline weather mock uses the real hour: override api.open-meteo.com with page.route after openApp when faking a date.
 - (R-004) Results links are now « Détails » and « Suivre le trajet »; « Signaler » radios need check({force:true}).
+- (R-007) offline() routes are per page: a second tab (return visit) must call offline() again or hits the real geocoder.
+- (R-007) Night on any spot: page.route data.geopf.fr to return custom points (e.g. 4.83435,45.77045 -> 4.8337,45.7696 crosses Passage Mermet); TCL card shows reliably with chair profile Bellecour -> Croix-Rousse.

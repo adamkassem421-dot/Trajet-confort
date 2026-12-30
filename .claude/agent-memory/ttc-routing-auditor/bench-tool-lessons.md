@@ -17,3 +17,8 @@ metadata:
 - Attribute a changed route by ablating one rule at a time in a /tmp copy (global flags), and mutation-test new unit tests the same way.
 - To isolate one commit's rule, extract base with `git archive` and import both `findRoutes` in one /tmp script, feeding the same graph and inputs; compare best-route edges. Compare `overDetourLimit` on the best route, not "any route" (an alternative can already be flagged and hide it).
 - `detour` can be exceeded legitimately when the hard-penalty route (evaluate scale 0, cost minimum) is longer than the ratio cap; recompute it before reporting a cap breach.
+- Slope warnings are de-duplicated by text ("Pente à vérifier (street)"): when fuzzing "over limit without à vérifier", match the warning by street name, not by distance, or false breaks appear.
+- Comparing cold vs mild routes also triggers the cold-stairs rule; ablate that line in a /tmp copy before blaming the cold time weight.
+- To test whether tree shade still steers routes, compare best edges on a graph whose `shade` column is zeroed (no source edit needed).
+- Mutation-test in /tmp: copy src + tests and symlink node_modules/public; methodology, review-state and e2e failures there are copy artefacts.
+- UI checks: a node script using `createRequire` on the repo's `@playwright/test`, `/usr/bin/google-chrome`, `serviceWorkers: 'block'`, and routed geocode/open-meteo lets you plan arbitrary coordinates; the relief slider's `aria-valuetext` gives per-section slopes.
