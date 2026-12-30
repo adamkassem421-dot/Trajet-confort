@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useRoute, useStore } from './store';
+import { messagesStay, useRoute, useStore } from './store';
 import { load, welcomedThisVisit } from '../services/storage';
 import { Planner } from './pages/Planner';
 import { Logo } from './components/Logo';
@@ -73,7 +73,7 @@ export function App() {
   const page = ALIASES[raw] ?? raw;
   const param = route[1] ?? '';
   const index = Number(param) || 0;
-  const { toast, identity, personal } = useStore();
+  const { toast, dismissToast, identity, personal } = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -196,6 +196,11 @@ export function App() {
       <div role="status" aria-live="polite" className={toast ? 'toast' : 'visually-hidden'}>
         {toast}
       </div>
+      {toast && messagesStay() && (
+        <button type="button" className="btn btn--quiet btn--small toast__close" onClick={dismissToast}>
+          Fermer le message
+        </button>
+      )}
       <main id="contenu" ref={main} tabIndex={-1} className={page === '' ? 'main main--planner' : 'main'}>
         <Suspense fallback={<p className="page hint">Chargement…</p>}>{view}</Suspense>
       </main>

@@ -22,8 +22,9 @@ function describe(p: ReliefPoint): string {
   const z = Math.round(p.z);
   const level = z === 0 ? 'au niveau du départ' : `${z > 0 ? '+' : '−'}${Math.abs(z)} m par rapport au départ`;
   const g = Math.abs(p.grade);
-  const slope = g < 1 ? 'plat' : `${p.grade > 0 ? 'montée' : 'descente'} à ${fmtPct(g)}`;
-  const extra = p.stairs ? ', marches' : p.verify ? ', passage à vérifier' : '';
+  const how = g < 1 ? '' : p.source === 'measured' ? ' (mesurée)' : p.source === 'short' ? ' (estimée sur un passage court, à vérifier)' : ' (estimée)';
+  const slope = g < 1 ? 'plat' : `${p.grade > 0 ? 'montée' : 'descente'} à ${fmtPct(g)}${how}`;
+  const extra = p.stairs ? ', marches' : p.verify && p.source !== 'short' ? ', passage à vérifier' : '';
   return `À ${fmtDist(p.d)} : ${level}, ${slope}${extra}`;
 }
 

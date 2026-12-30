@@ -349,7 +349,8 @@ export function RouteDetails({ route, index, reasons, outcome, onInspect }: { ro
               <span className="hint">Fonctionnement non garanti : les fontaines sont déclarées d’eau potable par Eau du Grand Lyon, sans information sur leur mise en service.</span>
             </p>
           )}
-          {route.heritage.length > 0 && (
+          {/* no visits suggested at night: the list named traboules the night rule avoids (persona nuit, ronde du 30/12) */}
+          {route.heritage.length > 0 && outcome.light.planned !== 'night' && (
             <p className="nearby">
               À voir : {route.heritage.slice(0, 5).map((h) => h.name).join(', ')}
               {route.heritage.length > 5 ? ` et ${plural(route.heritage.length - 5, 'autre lieu', 'autres lieux')}` : ''}.

@@ -1724,14 +1724,24 @@ th {
 /* large text on a small phone: a floating message would cover half the screen, so it takes its own
    place at the top of the page instead and pushes the content down (DES-011 tour 3) */
 @media (max-width: 30rem) {
-  :root[data-text-scale='1.5'] .toast,
-  :root[data-text-scale='2'] .toast {
+  :root[data-large-text] .toast {
     position: static;
     width: auto;
     max-width: none;
-    margin: var(--s-2) var(--s-3) 0;
+    margin: var(--s-2) 8px 0;
     box-shadow: none;
+    transform: none;
   }
+  /* it stays until the person closes it: a message leaving by itself made the page jump 629 px
+     under the field being read (DES-013, ronde du 30/12) */
+  :root[data-large-text] .toast__close {
+    display: block;
+  }
+}
+.toast__close {
+  display: none;
+  min-height: 44px;
+  margin: var(--space-5) 8px 0 auto;
 }
 
 /* ================= home: a real welcome, the map on demand ================= */
@@ -3678,15 +3688,14 @@ h3 {
   margin-top: 0;
 }
 
-/* large text (150 % and 200 %): the home goes back to one column, the map under the form */
-:root[data-text-scale='1.5'] .home,
-:root[data-text-scale='2'] .home {
+/* large text (150 % and more, from the site's setting or the browser's text size, set by the store):
+   the home goes back to one column, the map under the form */
+:root[data-large-text] .home {
   grid-template-columns: minmax(0, 1fr);
   max-width: 48rem;
   min-height: 0;
 }
-:root[data-text-scale='1.5'] .home__aside .map-access,
-:root[data-text-scale='2'] .home__aside .map-access {
+:root[data-large-text] .home__aside .map-access {
   min-height: 18rem;
 }
 
@@ -3837,26 +3846,22 @@ h3 {
 }
 /* large text on a narrow screen: the pictogram goes above the words, so words keep their width */
 @media (max-width: 30rem) {
-  :root[data-text-scale='1.5'] .way,
-  :root[data-text-scale='2'] .way {
+  :root[data-large-text] .way {
     flex-direction: column;
     align-items: flex-start;
     padding: var(--s-3);
   }
-  :root[data-text-scale='1.5'] .option-chips,
-  :root[data-text-scale='2'] .option-chips {
+  :root[data-large-text] .option-chips {
     flex-direction: column;
     align-items: stretch;
   }
-  :root[data-text-scale='1.5'] .option-chip,
-  :root[data-text-scale='2'] .option-chip {
+  :root[data-large-text] .option-chip {
     border-radius: var(--r-control);
     flex-wrap: wrap;
     text-align: start;
   }
   /* « déjà compris » goes under the words instead of squeezing them letter by letter (ACC-007 tour 3) */
-  :root[data-text-scale='1.5'] .option-chip__note,
-  :root[data-text-scale='2'] .option-chip__note {
+  :root[data-large-text] .option-chip__note {
     flex-basis: 100%;
     padding-inline-start: calc(20px + var(--s-2));
   }
@@ -3886,51 +3891,43 @@ h3 {
     position: static;
   }
 }
-:root[data-text-scale='1.5'] .welcome--flow,
-:root[data-text-scale='2'] .welcome--flow {
+:root[data-large-text] .welcome--flow {
   grid-template-columns: minmax(0, 1fr);
 }
-:root[data-text-scale='1.5'] .welcome__aside,
-:root[data-text-scale='2'] .welcome__aside {
+:root[data-large-text] .welcome__aside {
   position: static;
 }
 
 /* large text on a narrow screen (R-004, contrôle accessibilité P1): one column for the trip card,
    fixed side margins, so the fields keep a usable width instead of 67 px */
 @media (max-width: 30rem) {
-  :root[data-text-scale='1.5'] .home,
-  :root[data-text-scale='2'] .home {
-    padding-inline: var(--space-13);
+  /* margins in px, from the same scale: in rem they grew with the text and left 208 px to the
+     fields (ACC-007, ronde du 30/12) */
+  :root[data-large-text] .home {
+    padding-inline: 8px;
   }
-  :root[data-text-scale='1.5'] .trip-card,
-  :root[data-text-scale='2'] .trip-card {
+  :root[data-large-text] .trip-card {
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-13) var(--space-13) var(--space-3);
+    padding: 8px 8px var(--space-3);
   }
-  :root[data-text-scale='1.5'] .trip-card > .field,
-  :root[data-text-scale='2'] .trip-card > .field {
+  :root[data-large-text] .trip-card > .field {
     grid-column: 1;
   }
-  :root[data-text-scale='1.5'] .trip-card > .field::before,
-  :root[data-text-scale='1.5'] .trip-card > .field::after,
-  :root[data-text-scale='2'] .trip-card > .field::before,
-  :root[data-text-scale='2'] .trip-card > .field::after {
+  :root[data-large-text] .trip-card > .field::before,
+  :root[data-large-text] .trip-card > .field::after {
     display: none;
   }
-  :root[data-text-scale='1.5'] .trip-card .swap-btn,
-  :root[data-text-scale='2'] .trip-card .swap-btn {
+  :root[data-large-text] .trip-card .swap-btn {
     grid-column: 1;
     grid-row: 3;
     justify-self: end;
     margin: 0 0 var(--space-8);
   }
-  :root[data-text-scale='1.5'] .trip-card input,
-  :root[data-text-scale='2'] .trip-card input {
+  :root[data-large-text] .trip-card input {
     padding-inline: var(--space-8);
   }
-  :root[data-text-scale='1.5'] .submit-bar,
-  :root[data-text-scale='2'] .submit-bar {
-    padding-inline: var(--space-13);
-    margin-inline: calc(-1 * var(--space-13));
+  :root[data-large-text] .submit-bar {
+    padding-inline: 8px;
+    margin-inline: -8px;
   }
 }

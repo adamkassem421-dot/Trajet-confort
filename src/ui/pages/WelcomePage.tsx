@@ -40,8 +40,10 @@ const WAYS: { id: string; mode: string; label: string; hint: string; apply: (p: 
 const PACE_STEPS: PaceHabit[] = ['slow', 'usual', 'fast'];
 const PACE_WORDS: Record<PaceHabit, string> = { slow: 'Je prends mon temps', usual: 'Rythme habituel', fast: 'Souvent pressé', varies: 'Rythme habituel' };
 
-const go = (step: WelcomeStep) => {
-  location.hash = step ? `#/bienvenue/${step}` : '#/bienvenue';
+const go = (step: WelcomeStep, replace = false) => {
+  const hash = step ? `#/bienvenue/${step}` : '#/bienvenue';
+  if (replace) location.replace(hash);
+  else location.hash = hash;
 };
 
 /** The answers given so far, for this tab only; cleared by the last button or by « Passer ». */
@@ -198,7 +200,13 @@ export function WelcomePage({ step: rawStep = '' }: { step?: string }) {
     const target = index > 0 ? QUESTIONS[index - 1]! : '';
     const t = trail.current;
     if (t.length >= 2 && t[t.length - 2] === target) history.back();
-    else go(target);
+    // the previous question is not the entry behind this one (after a reload, a direct link or
+    // « Changer »): take this entry's place, so the browser's back button never goes forward again
+    // (ACC-005, ronde du 30/12)
+    else {
+      t.pop(); // the trail mirrors the history: this entry is the one being replaced
+      go(target, true);
+    }
   }
   function finish(e: React.FormEvent) {
     e.preventDefault();

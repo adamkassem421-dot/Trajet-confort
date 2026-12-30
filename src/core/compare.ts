@@ -55,7 +55,7 @@ export function differences(r: RouteSummary, ref: RouteSummary): Difference[] {
   if (Math.abs(dp) >= FELT.park) out.push({ key: 'park', gain: dp > 0, text: dp > 0 ? `${fmtDist(dp)} de plus dans des parcs` : `${fmtDist(-dp)} de moins dans des parcs` });
 
   const dsh = r.shadePercent - ref.shadePercent;
-  if (Math.abs(dsh) >= FELT.shade) out.push({ key: 'shade', gain: dsh > 0, text: `${r.shadePercent} % à l’ombre au lieu de ${ref.shadePercent} %` });
+  if (r.shadeCounts && ref.shadeCounts && Math.abs(dsh) >= FELT.shade) out.push({ key: 'shade', gain: dsh > 0, text: `${r.shadePercent} % à l’ombre au lieu de ${ref.shadePercent} %` });
 
   const dh = r.heritage.length - ref.heritage.length;
   if (Math.abs(dh) >= FELT.heritage)

@@ -130,6 +130,7 @@ interface Store {
   refreshReports: () => void;
   toast: string | null;
   notify: (msg: string) => void;
+  dismissToast: () => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -153,6 +154,18 @@ function loadShown(active: string): string[] {
   if (saved) return saved;
   // someone who used an accessibility mode before keeps it in view
   return DEFAULT_SHOWN_MODES.includes(active) ? DEFAULT_SHOWN_MODES : [active, ...DEFAULT_SHOWN_MODES.slice(0, 4)];
+}
+
+
+/** Root text size from which a screen counts as « large text » (150 % of the site's 17 px). */
+const LARGE_TEXT_PX = 24;
+/** True when messages sit in the page flow (large text, narrow screen) and must not vanish alone. */
+export function messagesStay(): boolean {
+  try {
+    return document.documentElement.hasAttribute('data-large-text') && window.matchMedia('(max-width: 30rem)').matches;
+  } catch {
+    return false;
+  }
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -187,6 +200,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // large text: layouts that need width (the home map beside the form) fall back to one column
     document.documentElement.dataset.textScale = String(textScale);
   }, [textScale]);
+  // large text from the site's setting OR the browser's own text size: the layouts for large text
+  // follow the text really shown (ACC-007, DES-011, ronde du 30/12)
+  useEffect(() => {
+    const root = document.documentElement;
+    const check = () => {
+      if (parseFloat(getComputedStyle(root).fontSize) >= LARGE_TEXT_PX) root.dataset.largeText = '';
+      else delete root.dataset.largeText;
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [textScale]);
   useEffect(() => applyTheme(theme), [theme]);
 
   const loadNetwork = useCallback(() => {
@@ -205,8 +230,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 5000);
+    // with large text on a phone the message sits in the page: it waits for « Fermer le message »
+    // instead of leaving by itself and moving what the person reads (DES-013, ronde du 30/12)
+    if (!messagesStay()) window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 5000);
   }, []);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const activeProfile = profiles.find((p) => p.id === activeId) ?? profiles[0]!;
   const effective = useMemo(() => effectiveProfile(activeProfile, personal), [activeProfile, personal]);
@@ -325,8 +353,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       refreshReports,
       toast,
       notify,
+      dismissToast,
     }),
-    [textScale, theme, mapStyle, identity, personal, profiles, activeProfile, effective, shownModes, places, keepHistory, recents, context, plan, when, outcome, selected, transitPick, transitFocus, network, networkError, loadNetwork, reports, refreshReports, toast, notify],
+    [textScale, theme, mapStyle, identity, personal, profiles, activeProfile, effective, shownModes, places, keepHistory, recents, context, plan, when, outcome, selected, transitPick, transitFocus, network, networkError, loadNetwork, reports, refreshReports, toast, notify, dismissToast],
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

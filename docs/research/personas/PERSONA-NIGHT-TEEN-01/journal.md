@@ -24,3 +24,10 @@ Tenu : TRUST-006, TRUST-008 (détails), PERS-010, GUIDE-004 (N1, N2, N4, N6 rég
 Non tenu : DES-011 à 200 % (message sur « Trouver mon trajet »).
 Ouverts : guidage muet sur portion sombre et passages (nouveau) ; TCL proposé à 0 h 30 sans dire si le métro circule (nouveau) ; carte résultat muette sur les passages ; N5 ; N7.
 Hypothèses : passages fermés la nuit ; métro arrêté à cette heure (non vérifié).
+
+## R-007 (30/12, live 98749a7, 390x844 sombre, horloge 02/01 0 h 30, évaluation simulée)
+Mission: Terreaux -> Croix-Rousse seule; aussi Bellecour, Saint-Jean, points Thiaffait/Donat (géocodeur simulé).
+Held: PERS-010, TRUST-010 (22 h-5 h, aussi heure saisie), GUIDE-004 (3 réglages gardés), UX-022.
+Partial: TRUST-008 (rue nommée « Rue d'Algérie » ok, passage Mermet signalé; « voie sans nom » x2 non situable).
+Open: alerte parc sans nom ni distance; « À voir » propose des traboules à 0 h 30; carte résultat muette sur l'éclairage.
+Not tested: GPS, réseau lent, batterie, lecteur d'écran.
