@@ -814,3 +814,68 @@ test('a limit loosened for one trip does not carry over to the next trip', async
   await expect(page.getByRole('button', { name: 'Remettre le réglage d’avant' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Accepter des pentes jusqu’à 8 %' })).toBeVisible();
 });
+
+// ---- ronde du mercredi 30/12 ----
+
+/** The browser's own text size at 200 % (Chrome's default font 32 px), not the site's setting. */
+async function browserLargeText(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+}
+
+test('ronde 30/12 (ACC-007): with the browser text at 200 % on a 320 px phone, the trip fields keep at least 250 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await browserLargeText(page);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-large-text', '');
+  const box = await page.getByLabel('Départ', { exact: true }).boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(250);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('ronde 30/12 (DES-013): with large text on a 320 px phone, the confirmation stays until closed and nothing jumps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await firstVisit(page);
+  await page.addInitScript(() => localStorage.setItem('ttc:textScale', '2'));
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await page.getByRole('button', { name: 'Garder ces réponses et chercher un trajet' }).click();
+  const field = page.getByLabel('Départ', { exact: true });
+  await expect(page.locator('.toast')).toBeVisible();
+  await field.scrollIntoViewIfNeeded();
+  const before = (await field.boundingBox())!.y;
+  await page.waitForTimeout(5600); // longer than the 5 s a message used to last
+  await expect(page.locator('.toast')).toBeVisible();
+  expect(Math.abs((await field.boundingBox())!.y - before)).toBeLessThanOrEqual(2);
+  await page.getByRole('button', { name: 'Fermer le message' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Vos réponses sont gardées' })).toHaveCount(0);
+});
+
+test('ronde 30/12 (TRUST-009): after « Effacer mes données » and the reload, the site keeps no key of its own', async ({ page }) => {
+  await plan(page, 'Bellecour', 'Terreaux');
+  await page.goto('/#/compte');
+  await page.getByRole('button', { name: 'Effacer mes données de cet appareil' }).click();
+  await page.getByRole('button', { name: /Confirmer/ }).click();
+  await page.waitForEvent('load');
+  await page.waitForTimeout(300);
+  const keys = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((k) => k.startsWith('ttc:')));
+  // the only keys left are the two the test harness itself puts back on every page load (offline())
+  expect(keys.filter((k) => k !== 'ttc:personal' && k !== 'ttc:welcomed')).toEqual([]);
+  // and the reload did not replay the launch screen
+  await expect(page.locator('#launch')).toHaveCount(0);
+});
+
+test('ronde 30/12 (ACC-005): after a reload, « Retour » then the browser back button never goes forward again', async ({ page }) => {
+  await firstVisit(page);
+  await page.goto('/#/bienvenue/situation');
+  await page.getByRole('button', { name: /^En fauteuil roulant/ }).click();
+  await expect(page).toHaveTitle(/^Question 2 sur 4/);
+  await page.getByRole('button', { name: /Continuer|Suivant/ }).first().click();
+  await expect(page).toHaveTitle(/^Question 3 sur 4/);
+  await page.reload();
+  await expect(page).toHaveTitle(/^Question 3 sur 4/);
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await expect(page).toHaveTitle(/^Question 2 sur 4/);
+  await page.goBack();
+  await expect(page).not.toHaveTitle(/^Question 3 sur 4/);
+});

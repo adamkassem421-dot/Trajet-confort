@@ -74,7 +74,9 @@
       (function () {
         var el = document.getElementById('launch');
         var seen = false;
-        try { seen = sessionStorage.getItem('ttc:launched') === '1'; sessionStorage.setItem('ttc:launched', '1'); } catch (e) {}
+        // a reload or a return by the browser buttons skips the launch screen; nothing is stored for it,
+        // so « Effacer mes données » leaves no ttc: key behind (TRUST-009, ronde du 30/12)
+        try { var nav = performance.getEntriesByType('navigation')[0]; seen = !!nav && (nav.type === 'reload' || nav.type === 'back_forward'); } catch (e) {}
         // already seen during this visit: no launch screen on a reload
         if (seen) { el.remove(); return; }
         window.__launchAt = Date.now();
