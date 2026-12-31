@@ -1,14 +1,15 @@
 {
   "_note": "File de travail priorisée (§14). « Continue » prend le premier élément dont blocked_by est vide. blocked_by = \"adam\" : attend sa décision, ne jamais le faire sans lui. Mise à jour à la fin de chaque lot.",
-  "updated": "2026-12-30",
+  "updated": "2026-12-31",
   "items": [
     {
       "id": "Q-018",
-      "title": "Retester RTE-008 dans l’interface sur un trajet avec une lecture courte du modèle d’altitude ; trancher ACC-005 (cas « Changer ») ; puis UX-030 (critère du mode sur la carte du résultat)",
+      "title": "Retester RTE-008 dans l’interface sur un trajet avec une lecture courte du modèle d’altitude ; trancher ACC-005 (cas « Changer ») ; puis UX-030 (critère du mode sur la carte du résultat) ; vérifier RTE-016 (verdure d’hiver) par un agent indépendant",
       "issues": [
         "RTE-008",
         "ACC-005",
-        "UX-030"
+        "UX-030",
+        "RTE-016"
       ],
       "blocked_by": ""
     },
@@ -109,14 +110,6 @@
       "title": "Idée à décider : enfants qui marchent (allure, pauses)",
       "issues": [
         "PERS-014"
-      ],
-      "blocked_by": "adam"
-    },
-    {
-      "id": "Q-019",
-      "title": "Décision d’Adam : en hiver, le couvert des arbres compte-t-il encore comme verdure pour « prendre l’air » ? (RTE-016)",
-      "issues": [
-        "RTE-016"
       ],
       "blocked_by": "adam"
     }

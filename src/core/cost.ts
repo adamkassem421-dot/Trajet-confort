@@ -430,11 +430,13 @@ export class CostModel {
       if (light === 'day' && t !== null && t >= HOT_APPARENT) soft += time * (this.hour >= 12 && this.hour < 18 ? 0.8 : 0.4);
     }
 
-    // green: parks and gardens count fully, street trees for half; parks only by day
+    // green: parks and gardens count fully, street trees for half; parks only by day. In winter
+    // (season rule on) only parks and gardens count: most street trees are bare (Adam, 31/12, RTE-016)
     const greenWeight = W(crit.green ?? 0);
     if (greenWeight > 0 && light === 'day') {
       const park = (E.park?.[e] ?? 0) / 100;
-      const green = Math.max(park, (E.shade[e]! / 100) * 0.5);
+      const trees = this.season === 'winter' ? 0 : (E.shade[e]! / 100) * 0.5;
+      const green = Math.max(park, trees);
       soft += time * (1 - green) * 0.3 * greenWeight;
     }
     // after dark, a park path may be closed: avoid it unless nothing else fits
