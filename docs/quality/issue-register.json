@@ -3587,7 +3587,7 @@
       "id": "RTE-016",
       "kind": "issue",
       "severity": "Medium",
-      "status": "Blocked",
+      "status": "Ready for retest",
       "component": "Calcul selon la saison",
       "feature_areas": [],
       "affected_personas": [],
@@ -3600,11 +3600,11 @@
       "related_user_stories": [],
       "proposed_solution": "",
       "tests": [],
-      "last_tested": "iteration-014",
+      "last_tested": "iteration-015",
       "last_verification": null,
       "regression_history": [],
-      "fixed_by": null,
-      "notes": "Bloqué sur une décision d’Adam ; l’existant est gardé."
+      "fixed_by": "session principale (31/12)",
+      "notes": "Bloqué sur une décision d’Adam ; l’existant est gardé. Décision d’Adam le 31/12 (carte) : « Seulement les parcs en hiver ». Appliqué dans core/cost.ts ; tests tests/ronde-3012.test.ts (RTE-016)."
     },
     {
       "id": "UX-030",

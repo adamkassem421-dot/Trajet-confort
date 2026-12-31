@@ -972,6 +972,41 @@
           "note": "7 vérifiés, ACC-005 cas « Changer » pas tenu, RTE-008 lecture courte non rencontrée"
         }
       ]
+    },
+    {
+      "id": "iteration-015",
+      "date": "2026-12-31",
+      "status": "done",
+      "objective": "Décision d’Adam (carte du 31/12) : en hiver, seuls les parcs et jardins comptent comme verdure (RTE-016).",
+      "level": 3,
+      "level_note": "routage (préférence nature en hiver)",
+      "budget": {
+        "batch": "décision d’Adam 31/12",
+        "max_cycles": 1,
+        "agent_runs_max": 0,
+        "plan": "correctif minimal, test de garde, banc avant/après, e2e"
+      },
+      "personas": [],
+      "issues_retested": [],
+      "issues_new": [],
+      "verified_resolved": [],
+      "fixed": [
+        "RTE-016"
+      ],
+      "tests_added": [
+        "tests/ronde-3012.test.ts (RTE-016, 2)"
+      ],
+      "regressions": [],
+      "checks": {
+        "tsc": "0 erreur",
+        "vitest": "233 réussis",
+        "e2e": "135 réussis, 5 ignorés",
+        "banc": "identique (aucun trajet du banc n’utilise la préférence nature)",
+        "mutation": "le test échoue si les arbres comptent encore en hiver"
+      },
+      "stop_reason": "Correctif fait ; vérification indépendante au prochain lot.",
+      "next_action": "Mise en ligne seulement si Adam la choisit sur une carte.",
+      "agent_evaluation": []
     }
   ]
 }

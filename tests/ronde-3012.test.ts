@@ -126,3 +126,30 @@ describe('RTE-007: winter and cold', () => {
     expect(explainDifference(shady, ref).join(' ')).toMatch(/30 % à l’ombre/);
   });
 });
+
+describe('RTE-016: in winter only parks and gardens count as greenery (Adam, 31/12)', () => {
+  const E = graph.net.edges;
+  const p = presetById('quotidien');
+  const greenInputs = (when: string, seasonal = true, green: 0 | 3 = 3): CostInputs => ({
+    profile: { ...p, seasonal, criteria: { ...p.criteria, green, environment: 0 } },
+    context: NO_CONTEXT,
+    conditions: { when: new Date(when), night: false, light: 'day', weather: weather(8) },
+    works: [],
+    reports: [],
+  });
+  const tree = E.shade.findIndex((s, i) => s >= 80 && (E.park?.[i] ?? 0) === 0 && E.kind[i] !== EdgeKind.Stairs && E.length[i]! > 200);
+  const bare = E.shade.findIndex((s, i) => s === 0 && (E.park?.[i] ?? 0) === 0 && E.kind[i] !== EdgeKind.Stairs && E.length[i]! > 200 && E.surface[i] === E.surface[tree] && E.lit[i] === E.lit[tree]);
+  // the part of the cost the green preference adds on one street, per second walked
+  const greenPart = (when: string, e: number, seasonal = true) => {
+    const on = new CostModel(graph, greenInputs(when, seasonal, 3)).evaluate(e, true);
+    const off = new CostModel(graph, greenInputs(when, seasonal, 0)).evaluate(e, true);
+    return (on.cost - off.cost) / on.time;
+  };
+  it('in winter a tree-lined street is not cheaper than a bare one for greenery', () => {
+    expect(greenPart('2026-12-31T10:00:00Z', tree)).toBeCloseTo(greenPart('2026-12-31T10:00:00Z', bare), 5);
+  });
+  it('the rest of the year, and with the season rules off, trees still count', () => {
+    expect(greenPart('2026-05-15T08:00:00Z', tree)).toBeLessThan(greenPart('2026-05-15T08:00:00Z', bare));
+    expect(greenPart('2026-12-31T10:00:00Z', tree, false)).toBeLessThan(greenPart('2026-12-31T10:00:00Z', bare, false));
+  });
+});
